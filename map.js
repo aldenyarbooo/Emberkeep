@@ -139,6 +139,52 @@ const STEED=c=>beast('horse'+c,6,5,R=>{R(0,1,5,2,c);R(4,0,2,2,c);R(0,3,1,2,c);R(
 const HART=()=>beast('deer',6,6,R=>{R(0,2,5,2,'#b07a48');R(4,1,2,2,'#b07a48');R(5,0,1,1,'#f0e4c8');R(3,0,1,1,'#f0e4c8');R(0,4,1,2,'#6a4430');R(4,4,1,2,'#6a4430')});
 const CAMEL=()=>beast('camel',8,7,R=>{R(0,3,6,2,'#c89858');R(2,2,2,1,'#c89858');R(6,1,1,3,'#c89858');R(6,0,2,2,'#c89858');R(0,5,1,2,'#94683a');R(5,5,1,2,'#94683a')});
 
+// farmland: a patchwork of small uneven fields with furrows, hedges, lanes and the odd barn.
+// [ground, furrow, light] for wheat, greens, ploughland, stubble, pasture, orchard, lavender, hay meadow
+const CROPS=[['#d9b948','#b8942f','#f0d86e'],['#93b04e','#86663c','#b0cc66'],['#9a6a40','#74492c','#b48658'],['#d6c280','#bea662','#eee0a6'],
+ ['#86a652','#769647','#9cbc64'],['#82a24e','#729244','#96b65e'],['#90a45a','#7e62a8','#b696d6'],['#a2ba5e','#90a84e','#bcd078']].map(c=>c.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))));
+const farm=(size,rich,v)=>once('farm'+size+rich+v,()=>{
+ const pad=22,[W,H]=[[80,52],[116,74],[156,98]][size].map(n=>n+pad*2),q=rnd(911+size*131+rich*57+v*17),turn=(q()-.5)*1.1,co=Math.cos(turn),si=Math.sin(turn),nx=size+3,ny=size+2,seeds=[],mix=rich?[0,0,0,3,3,2,1,0,4,7]:[0,0,1,1,2,3,4,4,5,5,7,6];
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=pad+(i+.15+q()*.7)*(W-pad*2)/nx,y=pad+(j+.15+q()*.7)*(H-pad*2)/ny;
+  seeds.push({x,y,on:((x-W/2)/(W/2-pad))**2+((y-H/2)/(H/2-pad))**2<.75+q()*.8,kind:mix[Math.floor(q()*mix.length)],along:q()<.5})}
+ const owner=(x,y)=>{if(x<2||y<2||x>=W-2||y>=H-2)return -1;const wx=x+Math.sin(y/8+v)*1.8,wy=y+Math.sin(x/11+v*2)*1.8;let best=1e9,b=0;
+  for(let k=0;k<seeds.length;k++){const a=wx-seeds[k].x,e=wy-seeds[k].y;if(a>best*1.5||-a>best*1.5||e>best*1.5||-e>best*1.5)continue;const u=a*co+e*si,w=e*co-a*si,D=Math.max(u<0?-u*.82:u*.82,w<0?-w:w);if(D<best){best=D;b=k}}
+  return seeds[b].on&&best<21?b:-1};
+ const spots=[];for(let y=4;y<H;y+=8)for(let x=4;x<W;x+=8)if(owner(x,y)>=0)spots.push([(x-W/2)/PPU,(y-H/2)/PPU]);
+ const picture=()=>{const c=mk(W,H),g=c.getContext('2d'),R=pen(g),im=g.createImageData(W,H),d=im.data,own=new Int8Array(W*H).fill(-1);
+ for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++)own[y*W+x]=owner(x,y);
+ const at=(x,y)=>x<0||y<0||x>=W||y>=H?-1:own[y*W+x];
+ const near=[[1,0],[0,1],[-1,0],[0,-1]],wide=[[2,0],[0,2],[-2,0],[0,-2]];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,o=own[i],inner=x>1&&y>1&&x<W-2&&y<H-2;
+  // bare grass with no field within two pixels needs nothing drawn
+  if(o<0&&(!inner||(own[i-1]<0&&own[i+1]<0&&own[i-W]<0&&own[i+W]<0&&own[i-2]<0&&own[i+2]<0&&own[i-W*2]<0&&own[i+W*2]<0)))continue;
+  const h=hash2(x+v*97,y+size*31);let other=null,far=1;
+  for(let k=0;k<4;k++){const n=at(x+near[k][0],y+near[k][1]);if(n!==o){other=n;break}}
+  if(other===null&&h%3===0)for(let k=0;k<4;k++){const n=at(x+wide[k][0],y+wide[k][1]);if(n!==o){other=n;far=2;break}}
+  let col=null;
+  if(o>=0){const s=seeds[o],u=x*co+y*si,w=y*co-x*si,t=(s.along?u:w)+Math.sin((s.along?w:u)/13+o)*1.4,m=((Math.floor(t)%4)+4)%4,[base,line,light]=CROPS[s.kind];
+   if(s.kind===4||s.kind===5||s.kind===7){const k=h%19;col=k<2?light:k<5?line:base}
+   else col=(s.kind===1?m>1:m===0)?line:m===2&&h%7<3?light:base}
+  if(other!==null){const pair=o<0||other<0,type=hash2(Math.min(o,other)+v*7+11,Math.max(o,other)+size*5+3)%10;
+   if(type<(pair?7:5)){const up=at(x,y-2)!==o;col=h%5===0?[104,148,80]:up?[84,130,70]:h%4?[58,100,56]:[40,72,44]}
+   else if(far===1&&o>=0){if(!pair&&type<7)col=[200,172,120];else if(o>other)col=col.map(n=>n*.68)}}
+  if(col){const j=i*4;d[j]=col[0];d[j+1]=col[1];d[j+2]=col[2];d[j+3]=255}}
+ g.putImageData(im,0,0);
+ // what stands in the fields
+ const inside=(x,y,k,m)=>at(x,y)===k&&at(x-m,y)===k&&at(x+m,y)===k&&at(x,y-m)===k&&at(x,y+m)===k;
+ const spot=(k,m)=>{for(let n=0;n<40;n++){const x=Math.floor(seeds[k].x+(q()-.5)*32),y=Math.floor(seeds[k].y+(q()-.5)*32);if(inside(x,y,k,m))return[x,y]}return null};
+ const hay=(x,y)=>{R(x-1,y+3,8,2,'#00000038');R(x,y+1,6,3,'#c49634');R(x+1,y-1,4,2,'#e4bc50');R(x+2,y-2,2,1,'#f8e084')};
+ seeds.forEach((s,k)=>{if(!s.on)return;
+  if(s.kind===5)for(let y=3;y<H-4;y+=7)for(let x=3+(y%2)*3;x<W-4;x+=7)if(inside(x,y,k,3)){R(x-1,y+2,5,2,'#00000038');disc(R,x+1,y,2,2,'#2f6a40');R(x,y-2,2,1,'#64a45c');if((x+y+v)%4===0)R(x+1,y,1,1,'#e8584a')}
+  if(s.kind===4)for(let n=0;n<3;n++){const p=spot(k,4);if(p){const [x,y]=p;R(x-2,y-1,4,3,v%3?'#f8f4ec':'#c8a070');R(x+2,y-1,1,2,'#3a2a30');R(x-2,y+2,1,1,'#3a2a30');R(x+1,y+2,1,1,'#3a2a30')}}
+  if(s.kind===7)for(let n=0;n<2;n++){const p=spot(k,4);if(p)hay(p[0]-3,p[1]-2)}
+  if(s.kind===3)for(let n=0;n<3;n++){const p=spot(k,3);if(p){const [x,y]=p;R(x-1,y+2,5,1,'#00000038');R(x-1,y-1,4,3,'#c89c40');R(x,y,2,1,'#f0d070')}}});
+ if(v%2===0){let best=-1,far=1e9;seeds.forEach((s,k)=>{const D=Math.hypot(s.x-W/2,s.y-H/2);if(s.on&&D<far){far=D;best=k}});
+  const p=best<0?null:spot(best,5);if(p){const [x,y]=p,barn=home_(v%4?'long':'house',v%4?'red':'brown','wood');R(x-barn.width/2,y+3,barn.width+3,3,'#00000040');g.drawImage(barn,Math.round(x-barn.width/2),y-5);hay(x+barn.width/2+2,y)}}
+ return c};
+ let made=null;
+ return{W,H,spots,img:()=>made||(made=picture())}});
+
 // colour of each wood seen from high up, and how closely its trees stand, in the same order as the woods
 const SEEN=[['#4f8a68','#2f6450','#1d4440',.95],['#6aa860','#457c48','#2c5838',.75],['#c0d478','#8cac52','#628040',.55],['#e8903c','#bc5a2c','#82321f',.85],
  ['#c080c0','#7c5aa0','#483a70',.7],['#4c9c58','#2c6c46','#1a4a36',.97],['#6a5a64','#453842','#2a222c',.4],['#dce8f6','#98b0c8','#6e88a6',.4],['#d4e0f2','#8ea6c0','#66809e',.36],
@@ -240,15 +286,17 @@ const scenery=()=>once('scenery',()=>{
 
  // ---- villages and holds with no names yet, each with its fields ----
  const ROOFS=['red','blue','gold','green','plum','brown'],HUES=['tan','white','wood','grey'];
- const field=(x,y,a,b,k)=>{if(at(x,y)&&at(x+a,y+b)&&at(x+a,y)&&at(x,y+b)&&!cells(used,x,y,x+a,y+b)){fields.push([x,y,a,b,k]);mark(x,y,x+a,y+b+3)}};
+ const field=(x,y,rich)=>{const size=Math.floor(r()*3),img=farm(size,rich,Math.floor(r()*4));
+  if(img.spots.some(([a,b])=>!at(x+a,y+b)||!free(x+a,y+b)))return 0;
+  fields.push([x-img.W/PPU/2,y-img.H/PPU/2,img]);for(const [a,b] of img.spots)mark(x+a-2,y+b-2,x+a+2,y+b+9);return 1};
  for(const [x,y,k] of [[140,200,0],[-300,290,1],[600,100,2],[410,900,3],[-290,760,4],[640,790,5],[30,-40,1],[1420,380,2],[1610,690,0],[-420,560,3],[520,330,5],
    [60,560,2],[205,235,4],[-235,120,0],[470,700,1],[735,430,3],[1560,120,4],[1650,330,1],[-60,985,5],[-440,340,2],[350,-120,0],[80,-215,3],[640,-195,4],[760,720,0],[-200,620,5],[1450,720,2],[-380,880,1],
    [200,620,0],[560,460,3],[-100,520,2],[320,330,1],[870,60,5],[100,920,4]]){
   const [cx,cy]=widen(x,y);village(cx,cy,9,[ROOFS[k],ROOFS[(k+2)%6]],[HUES[k%4],HUES[(k+1)%4]],40);
-  for(let i=0;i<22;i++)field(cx+(r()<.5?-1:1)*(34+r()*60)-9,cy+(r()-.5)*110,11+r()*17,8+r()*10,Math.floor(r()*4))}
+  for(let i=0,got=0;i<60&&got<6;i++){const a=r()*6.2832,q=r();got+=field(cx+Math.cos(a)*(52+q*66),cy+Math.sin(a)*(36+q*48),0)}}
  [[560,230,1],[-104,104,2],[930,190,3],[190,990,1],[60,240,0],[-350,520,1],[700,520,2],[1640,450,3],[430,-180,0],[-470,800,2],[860,420,1],[1400,150,0]].forEach(([x,y,v])=>{const [X,Y]=widen(x,y);if(dry(X,Y))landmark(A.smallKeep(v%4),X,Y)});
  for(const [x,y,a,b,k] of [[150,770,64,40,0],[220,742,52,30,1],[300,770,70,44,2],[190,850,56,38,1],[300,865,60,34,0],[355,815,46,40,3],[130,830,44,30,2],[255,905,70,30,3],[132,734,50,30,3],[350,880,40,30,2],[180,915,56,28,0],[790,115,50,28,0],[705,100,40,30,2],[660,108,36,26,1],[822,90,40,28,3]]){
-  const [X,Y]=widen(x,y);field(X,Y,a*.6,b*.6,k);for(let i=0;i<14;i++)field(X+(r()-.5)*a*5,Y+(r()-.5)*b*5,a*(.3+r()*.3),b*(.3+r()*.3),(k+i)%4)}
+  const [X,Y]=widen(x,y);for(let i=0,got=0;i<70&&got<9;i++)got+=field(X+(r()-.5)*a*6,Y+(r()-.5)*b*6,1)}
 
  // ---- mountains, far taller than anything built ----
  const peaks=(x0,y0,x1,y1,name,n,wide,gap,snowy=true)=>{
@@ -314,7 +362,7 @@ const scenery=()=>once('scenery',()=>{
 // ---------- the trees, grown only where you are looking ----------
 const chunks=new Map();
  const lone=[leaf('round',P.oakG),leaf('broad',P.oakG),leaf('small',P.lime),leaf('elm',P.deep),fir(P.green,11,17,4),fir(P.dusk,9,15,3),birch(P.birch,2),bush('#5a8a48','#3c6438','#ffd24a'),bush('#6a9a50','#4a7a3c','#ffffff'),
-  rock(['#d0cce0','#9a96a8','#6a6888'],0),rock(['#d0cce0','#9a96a8','#6a6888'],1),flowers('#ffe060'),flowers('#c0a0ff'),tuft('#5a7a40'),tuft('#7a9a50'),stump(),log()];
+  mini(rock(['#d0cce0','#9a96a8','#6a6888'],0)),mini(rock(['#d0cce0','#9a96a8','#6a6888'],1)),flowers('#ffe060'),flowers('#c0a0ff'),tuft('#5a7a40'),tuft('#7a9a50'),tuft('#6a8a48')];
 function chunk(ci,cj){
  const key=cj*1000+ci;let out=chunks.get(key);if(out){chunks.delete(key);chunks.set(key,out);return out}
  const sc=scenery();out=[];
@@ -397,14 +445,9 @@ function paint(ox,oy,W,H,ppu){
  const s=ppu/PPU,S_=v=>Math.max(1,Math.round(v*s));
  for(const [x,y,a] of sc.towns){if(x<X0-a*2||x>X1+a*2||y<Y0-a*2||y>Y1+a*2)continue;const cx=px(x),cy=py(y-2);
   disc(R,cx,cy,Math.round(a*1.3*ppu),Math.round(a*.82*ppu),'#a89a6a55');disc(R,cx,cy,Math.round(a*.8*ppu),Math.round(a*.5*ppu),'#b09c7077')}
- // ploughed and planted fields
- const CROP=[['#dcbc4a','#b49430'],['#94ae48','#6e8632'],['#c4844a','#96602e'],['#e8d476','#c6b24e'],['#a8c060','#5c8a3a']];
- for(const [x,y,a,b,k] of sc.fields){if(x>X1+20||y>Y1+20||x+a<X0-20||y+b<Y0-20)continue;const fx=px(x),fy=py(y),fw=Math.round(a*ppu),fh=Math.round(b*ppu),parts=a>36?3:2;
-  R(fx-S_(2),fy-S_(2),fw+S_(4),fh+S_(4),'#6a5030');
-  for(let q=0;q<parts;q++){const l=fx+Math.round(fw*q/parts),wd=fx+Math.round(fw*(q+1)/parts)-l-(q<parts-1?S_(2):0),top=fy+(q%2?S_(3):0),ht=fh-(q===1?S_(5):q%2?S_(3):0),[f,f2]=CROP[(k+q*2)%5];
-   R(l,top,wd,ht,f);if((k+q)%2)for(let j=2;j<wd-1;j+=4)R(l+j,top,S_(1.5),ht,f2);else for(let j=2;j<ht;j+=4)R(l,top+j,wd,S_(1.5),f2);
-   if(fine)for(let n=0;n<wd*ht/70;n++){const h=hash2(x*7+q*31+n,y*13+n);R(l+h%Math.max(1,wd-1),top+(h>>>9)%Math.max(1,ht-1),2,1,(k+q*2)%5===4?'#e86a8a':'#fff0b055')}}
-  if(fine)for(let n=0;n<(fw+fh)/6;n++){const h=hash2(x+n*17,y-n),side=h%4,t=(h>>>4)%100/100,hx=side<2?fx+fw*t:side===2?fx-4:fx+fw+2,hy=side<2?(side?fy+fh+1:fy-4):fy+fh*t;R(hx-1,hy,5,4,'#3c6438');R(hx,hy-1,3,2,'#5a8a48')}}
+ // farmland
+ g.imageSmoothingEnabled=!fine;
+ for(const [x,y,F] of sc.fields){if(x>X1||y>Y1||x+F.W/PPU<X0||y+F.H/PPU<Y0)continue;g.drawImage(F.img(),px(x),py(y),Math.round(F.W*s),Math.round(F.H*s))}
  // jetties
  for(const [x,y,len] of sc.piers){const a=px(x),b=py(y),L=Math.round(len*ppu);R(a,b,S_(8),L,'#5c3c24');for(let j=0;j<L;j+=S_(4))R(a,b+j,S_(8),S_(2),'#b08454')}
  // roads and the bridges that carry them over water

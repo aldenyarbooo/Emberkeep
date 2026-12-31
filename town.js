@@ -1,5 +1,5 @@
 // The living town: real sun and moon, real weather, and a clearing that grows as you build.
-const VW=300,VH=372,OX=30,OY=20,rad=Math.PI/180;
+const VW=268,VH=346,OX=14,OY=0,rad=Math.PI/180;
 // where the sun or moon actually is, worked out on the phone
 function skyPos(ms,lat,lon,body){
  const d=ms/864e5-10957.5,e=23.4397*rad;let l,b=0;
@@ -18,7 +18,7 @@ function skyLayer(R,t,sun,moon,night,dusk,w){
  bands.forEach((c,i)=>{R(0,i*13,W,i>4?40+OY:13,c);if(i)for(let x=0;x<W;x+=2){R(x,i*13-1,1,1,c);if(x%4===0)R(x+1,i*13-3,1,1,c)}});
  if(night){const r=rnd(5),n=Math.round(110*Math.max(0,1-w.cloud/90));for(let i=0;i<n;i++){const x=r()*W,y=r()*(70+OY),tw=(i+t)%11;if(tw)R(x,y,1,1,i%4?'#9aa2cc':'#fff');if(i%17===0&&tw){R(x-1,y,3,1,'#cfd6ff');R(x,y-1,1,3,'#cfd6ff')}}}
  // low in the sky means it sits behind the mountains, so it rises and sets over them
- const place=p=>[W/2+p.az/125*138,60+OY-p.alt*.66];
+ const place=p=>[W/2+p.az/125*(W/2-12),60+OY-p.alt*.66];
  if(sun.alt>-4){const [x,y]=place(sun),low=sun.alt<9;
   if(w.cloud>85){disc(R,x,y,9,9,'#ffffff1c');disc(R,x,y,6,6,'#d8d4c8aa')}
   else{disc(R,x,y,14,14,'#ffffff14');disc(R,x,y,11,11,'#ffffff22');disc(R,x,y,8,8,low?'#ff9d52':'#ffdf6a');disc(R,x-1,y-1,5,5,low?'#ffbd70':'#ffef9e');disc(R,x-2,y-2,2,2,'#fffbe0')}}
@@ -176,13 +176,13 @@ function drawTown(cv,o){
  const leaf=leafTree(se);
  for(const [k,x,y,s] of trees)add(hash(Math.round(x)+':'+Math.round(y))%5===0?leaf:kinds[k],x+((t+s+48)%24<12?0:1),y);
  const deco=(img,x,y)=>add(img,Math.round(x-img.width/2),y-img.height);
- deco(twRuin(),-8,304);deco(twRock(),96,330);deco(twRock(),250,348);deco(twRock(),-18,200);deco(twStump(),228,276);deco(twStump(),-12,336);
+ deco(twRuin(),2,304);deco(twRock(),96,330);deco(twRock(),240,344);deco(twRock(),-4,200);deco(twStump(),228,276);deco(twStump(),0,336);
  for(const [x,y] of [[34,310],[40,326],[80,326],[88,312]])deco(twReed(),x,y);
  for(const y of [112,178,246,300,348])deco(twReed(),sx(y)-4-(y-90)*.025,y);
  deco(twWood(),91,171);deco(twLog(),101,194);deco(twLog(),141,188);
  if(n>=1){deco(twBarrel(),146,213);deco(twBarrel(),154,215);deco(twCrate(),150,222);deco(twSign(),135,296);deco(twLamp(),104,284);deco(twLamp(),131,322)}
  if(n>=2){deco(twCrow(),174,320);for(let x=136;x<=182;x+=9){deco(tw('post',2,6,R=>R(0,0,2,6,'#c29061')),x,305);deco(tw('post',2,6,R=>R(0,0,2,6,'#c29061')),x,335)}for(const y of [303,333])deco(tw('rail',46,1,R=>R(0,0,46,1,'#a8784c')),159,y)}
- if(n>=3){deco(twBoat(),sx(268)-1,274);deco(twLamp(),181,268);deco(twLamp(),98,348)}
+ if(n>=3){deco(twBoat(),sx(268)-1,274);deco(twLamp(),181,268);deco(twLamp(),98,344)}
  if(n>=4){deco(twHive(),188-28,344);deco(twHive(),172,346);deco(twCrate(),76,216)}
  if(b.lodge)deco(twRack(),188,206);
  if(b.smithy)deco(twAnvil(),147,238);
@@ -228,7 +228,7 @@ function drawTown(cv,o){
  {const y=120+Math.round((Math.sin(t/41)+1)*30);twDuck(R,Math.round(sx(y)),y,t,2,false)}
  if(t%47<6){const y=232,x=Math.round(sx(y)),a=t%47;R(x-2+a,y-Math.round(Math.sin(a/5*3.14)*6),3,2,'#c4e4f4');if(a>3)R(x+2,y,4,1,'#ffffff')}
  if(n>=1&&!o.raid){const u=(t%120)/60,x=Math.round(u<1?92+u*22:114-(u-1)*22);twDog(R,x,201,t>>1,u>=1)}
- if(n>=2)[[136,340],[145,346],[127,333]].forEach(([x,y],i)=>twChick(R,x+Math.round(Math.sin((t+i*40)/23)*4),y,t,i));
+ if(n>=2)[[136,338],[145,340],[127,332]].forEach(([x,y],i)=>twChick(R,x+Math.round(Math.sin((t+i*40)/23)*4),y,t,i));
  const dark=night||dusk;
  lamps.forEach(([x,y,wd,h,c])=>{disc(R,x+wd/2,y+h/2,dark?wd+3:wd,dark?h+2:h,(c||'#ffb84a')+'26');if(dark)R(x,y,wd,h,c||'#ffd96a')});
  glows(R,t,dark,b);
