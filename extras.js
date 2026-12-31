@@ -59,13 +59,20 @@ const TIERS=[[7,'Banner'],[30,'Stone pillar'],[100,'Golden statue']];
 const TIER_COL={might:'#c0394a',lore:'#3a6ac0',wits:'#d8a030',spirit:'#8a5ac8',resolve:'#3f8a5a'};
 const MON_SPOTS=[[109,206],[133,206],[109,222],[133,222],[109,237],[133,237],[96,198],[147,197]];
 const tierOfDays=n=>TIERS.filter(t=>n>=t[0]).length;
-const monuments=()=>S.habits.map(h=>({h,n:total(h),tier:tierOfDays(total(h)),col:TIER_COL[feedOf(h)]||'#c0394a'})).filter(m=>m.tier).sort((a,b)=>b.tier-a.tier||b.n-a.n).slice(0,8);
+// habits you are quitting count your longest run of held days, so a monument once raised stays
+function bestRun(h){
+ let best=0,run=0,prev=0;
+ for(const k of Object.keys(S.log).sort()){if(S.log[k][h.id]!==1)continue;const d=Date.parse(k);run=d-prev===864e5?run+1:1;prev=d;best=Math.max(best,run)}
+ return best;
+}
+const monDays=h=>h.type==='bad'?bestRun(h):total(h);
+const monuments=()=>S.habits.map(h=>({h,n:monDays(h),tier:tierOfDays(monDays(h)),col:TIER_COL[feedOf(h)]||'#c0394a'})).filter(m=>m.tier).sort((a,b)=>b.tier-a.tier||b.n-a.n).slice(0,8);
 const monumentArt=(tier,col)=>once('mon'+tier+col,()=>tier===1?sprite(8,16,R=>{R(1,0,1,16,'#8a5a3a');R(0,15,3,1,'#5f3d29');R(2,1,5,8,col);R(2,1,5,1,'#ffd24a');R(4,4,1,2,'#ffe9a0');R(2,9,2,1,col);R(5,9,2,1,col)})
  :tier===2?sprite(8,17,R=>{R(1,6,6,9,'#8a87a0');R(5,6,2,9,'#6a6780');R(0,15,8,2,'#57546a');R(0,5,8,1,'#d8d0e8');R(2,8,2,4,col);R(3,1,2,4,'#ff7a28');R(3,2,1,3,'#ffd24a');R(4,0,1,2,'#ffd24a')})
  :sprite(11,19,R=>{R(1,14,9,4,'#8a87a0');R(0,17,11,2,'#57546a');R(1,14,9,1,'#d8d0e8');R(4,1,3,3,'#ffd24a');R(3,4,5,6,'#e8b030');R(4,10,1,4,'#d8a020');R(6,10,1,4,'#d8a020');R(9,0,1,10,'#ffe9a0');R(8,5,2,1,'#e8b030');R(1,5,2,5,col);R(4,5,3,1,'#fff4c0')}));
 function monumentList(){
- const rows=S.habits.map(h=>{const n=total(h),t=tierOfDays(n),next=TIERS[t];
-  return `<div class="entry"><b>${esc(h.name)}</b><div class="dim">${t?TIERS[t-1][1]+' raised':'No monument yet'} · ${n} day${n===1?'':'s'}${next?' · '+next[1].toLowerCase()+' at '+next[0]:''}</div></div>`}).join('');
+ const rows=S.habits.map(h=>{const n=monDays(h),t=tierOfDays(n),next=TIERS[t],row=h.type==='bad'?' in a row':'';
+  return `<div class="entry"><b>${esc(h.name)}</b><div class="dim">${t?TIERS[t-1][1]+' raised':'No monument yet'} · ${n} day${n===1?'':'s'}${row}${next?' · '+next[1].toLowerCase()+' at '+next[0]:''}</div></div>`}).join('');
  return fold('monuments','Monuments · '+monuments().length,rows||'<div class="dim">Add a habit to begin.</div>');
 }
 
@@ -85,7 +92,7 @@ const RUMORS={
 };
 let taps=0;
 function rumor(id){
- if(id.startsWith('mon')){const m=monuments()[+id.slice(3)];return m?`A ${TIERS[m.tier-1][1].toLowerCase()} for ${esc(m.h.name)}: ${m.n} days. You did that.`:''}
+ if(id.startsWith('mon')){const m=monuments()[+id.slice(3)];return m?`A ${TIERS[m.tier-1][1].toLowerCase()} for ${esc(m.h.name)}: ${m.n} days${m.h.type==='bad'?' in a row':''}. You did that.`:''}
  if(id==='dragon')return DRAGON_LINES[dragonStage()][taps++%DRAGON_LINES[dragonStage()].length];
  const r=RUMORS[id];if(!r)return'';
  const hr=new Date().getHours(),k=kindOf(sky.code),extra=[];
