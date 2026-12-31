@@ -105,7 +105,7 @@ function drawTown(cv,o){
  const sites=[],hits=[],tap=(id,n,x,y,img)=>hits.push({id,n,x,y,w:img.width,h:img.height});
  if(b.palisade)tap('palisade',BUILDINGS.palisade.n,cx-rx,cy+ry-14,{width:rx*2,height:14});
  // every building keeps its own spot (middle of its doorstep), however big it grows
- const SPOT={longhouse:[121,165],watch:[180,144],lodge:[179,188],herbs:[74,193],smithy:[169,234],trade:[93,236],shrine:[33,164],archive:[144,125]};
+ const SPOT={longhouse:[121,165],watch:[180,144],lodge:[179,188],herbs:[74,193],smithy:[169,234],trade:[93,236],shrine:[33,164],archive:[144,125],towers:[194,218],gate:[119,256],bell:[153,160],barracks:[55,226]};
  const spot=(id,art,l)=>[Math.round(SPOT[id][0]-art.width/2)-(l>2&&id==='smithy'?7:0),SPOT[id][1]-art.height];
  for(const id in SPOT){
   const have=lv(id);
@@ -118,6 +118,7 @@ function drawTown(cv,o){
  }
  if(!b.longhouse){const art=ftent(['#5a4a78','#3a2e58']);put(art,101,166);tap('tent','Your tent',101,166,art)}
  (o.monuments||[]).forEach((m,i)=>{const art=monumentArt(m.tier,m.col),x=Math.round(MON_SPOTS[i][0]-art.width/2),y=MON_SPOTS[i][1]-art.height;put(art,x,y);tap('mon'+i,'Monument',x,y,art)});
+ (o.marks||[]).forEach((m,i)=>{const x=Math.round(m.x-m.art.width/2),y=m.y-m.art.height;put(m.art,x,y);tap('mark'+i,m.n,x,y,m.art)});
  tap('fire','Your fire',111,168,{width:20,height:18});
  const dr=o.dragon;
  if(dr){const art=dr.stage===4?perchArt(dr.color):dragonArt(dr.stage,dr.color),spotD=[[106,190],[106,190],[104,192],[50,248],[92,128]][dr.stage],x=Math.round(spotD[0]-art.width/2),y=spotD[1]-art.height;
@@ -133,7 +134,7 @@ function drawTown(cv,o){
  add(fOak(),12,104);
  const near=(x,y)=>paths.some(pts=>pts.some((p,i)=>{if(!i)return false;const [ax,ay]=pts[i-1],dx=p[0]-ax,dy=p[1]-ay,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-ax-u*dx,y-ay-u*dy)<8}));
  const kinds=[tPine('#24504c','#193a40','#3a7066'),tPine('#1c3f46','#132e3a','#2f5c5c'),tPine('#2c5a48','#1f4038','#4a7c5c')];
- const trees=once('forest'+rx+Object.entries(b).sort()+'|'+Object.keys(c).sort()+'|'+(o.monuments||[]).length+(o.dragon?o.dragon.stage:''),()=>{const jr=rnd(21),list=[];
+ const trees=once('forest'+rx+Object.entries(b).sort()+'|'+Object.keys(c).sort()+'|'+(o.marks||[]).map(m=>m.k)+'|'+(o.monuments||[]).length+(o.dragon?o.dragon.stage:''),()=>{const jr=rnd(21),list=[];
   for(let gy=84,row=0;gy<H;gy+=7,row++)for(let gx=-6+(row%2)*4;gx<W;gx+=8){
    const x=gx+jr()*4-2,y=gy+jr()*3-1,mx=x+5,my=y+13,k=Math.floor(jr()*3),edge=jr()*.35;
    if(((mx-cx)/rx)**2+((my-cy)/(my>cy&&n?Math.min(84,ry+20):ry))**2<1+edge)continue;
@@ -174,6 +175,8 @@ function drawTown(cv,o){
  glows(R,t,dark,b);
  for(const s of sites){const x=Math.round(s.x+s.w/2)-9,y=Math.max(2,Math.round(s.y)-6);R(x-1,y-1,20,5,'#0b0710');R(x,y,18,3,'#3a2f45');R(x,y,Math.max(1,Math.round(18*s.p)),3,'#ffc44a');R(x,y,Math.max(1,Math.round(18*s.p)),1,'#fff0a0');
   if(dark)disc(R,Math.round(s.x+s.w-2),Math.round(s.foot)-4,8,5,'#ffb04a2a')}
+ // visitors wait by the fire
+ (o.guests||[]).forEach((v,i)=>{const col={moss:'#3f7048',crimson:'#a3243a',midnight:'#3a3a98',gold:'#c98a24',snow:'#b8c4e0'}[v.cloak],x=104+i*32,y=178+i*2;folk(x,y,col,'#2b1c18');R(x,y-6-((t>>2)%2),2,3,'#ffd24a');R(x,y-2-((t>>2)%2),2,1,'#ffd24a');hits.push({id:'guest'+i,n:v.n,x:x-3,y:y-8,w:8,h:14})});
  const fx=121,fy=182;
  if(dark){disc(R,fx,fy,32+t%2,21,'#ff9a3c10');disc(R,fx,fy,22+t%2,14,'#ff9a3c18');disc(R,fx,fy,11,8,'#ffb04a34')}
  [[-4,1],[-2,3],[2,3],[4,1],[-3,-1],[3,-1]].forEach(([x,y])=>R(fx+x,fy+y,2,1,'#8d8893'));R(fx-3,fy+1,7,2,'#6b4530');
@@ -188,6 +191,12 @@ function drawTown(cv,o){
  if(w.kind==='rain'||w.kind==='storm'){const m=Math.round(70+Math.min(1,w.precip/3)*130),slant=Math.min(3,w.wind/12);for(let i=0;i<m;i++){const y=(i*61+t*23)%H,x=((i*47-y*slant*.3)%W+W)%W;R(x,y,1,3,'#b4ccf088');R(x-slant/2,y+3,1,2,'#b4ccf066')}}
  if(w.kind==='snow')for(let i=0;i<110;i++){const y=(i*61+t*(2+i%3))%H,x=(((i*47+Math.sin((t+i)/5)*4+t*w.wind/25)%W)+W)%W;R(x,y,i%4?1:2,i%4?1:2,'#f4f7ff')}
  if(w.kind==='storm'&&(t%57<1||t%57===3))R(0,0,W,H,'rgba(236,236,255,.45)');
+ // damaged buildings burn and smoke until they are mended
+ for(const id of o.damage||[]){const h=hits.find(x=>x.id===id);if(!h)continue;const cx_=Math.round(h.x+h.w/2),cy_=Math.round(h.y+h.h*.6);
+  for(const dx of [-6,4]){const f=3+(t+dx+9)%3;R(cx_+dx,cy_-f,3,f,'#ee6426');R(cx_+dx+1,cy_-f+1,1,f-1,'#ffd24a')}
+  for(let i=0;i<4;i++){const a=(t+i*3)%12;disc(R,cx_+a*.6,cy_-6-a*2,1+a/4,1+a/4,`rgba(60,52,70,${.7-a*.05})`)}}
+ // raiders coming up the south road
+ if(o.raid!=null)for(let i=0;i<7;i++){const x=Math.round(102+(i*13)%38),y=Math.round(262+o.raid*14+(i%3)*6+((t+i)%2));R(x,y,3,4,'#2a1018');R(x,y-2,3,2,'#c0394a');R(x+4,y-5,1,6,'#5a3a28');disc(R,x+4,y-6,3,3,'#ff9a3c33');R(x+3,y-7,2,2,'#ffb13a')}
  if(o.festival)bunting(R,t);
  if(o.lanterns)lanterns(R,t);
  if(o.fireworks)fireworks(R,t);

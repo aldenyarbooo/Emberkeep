@@ -193,7 +193,7 @@ function animate(){
   const [lat,lon]=whereAmI(),kind=kindOf(sky.code),h=heroOpts(S.hero,S.equip);
   const cloud=sky.cloud??25;
   const away=who=>!!S.dead[who]||(!!busy(who)&&busy(who).id!=='rest');
-  drawTown(town,{...townExtras(),festival:!!festival(),ms:Date.now(),frame,built:S.built,building:Object.fromEntries(Object.entries(S.building).map(([id,w])=>[id,Math.min(1,(Date.now()-w.t0)/(w.t1-w.t0))])),lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
+  drawTown(town,{...townExtras(),...lifeTown(),festival:!!festival(),ms:Date.now(),frame,built:S.built,building:Object.fromEntries(Object.entries(S.building).map(([id,w])=>[id,Math.min(1,(Date.now()-w.t0)/(w.t1-w.t0))])),lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
    weather:{kind,cloud,wind:sky.wind??8,precip:sky.precip??1}});
  }
  const wyrm=$('#wyrm');if(wyrm)drawWyrm(wyrm,frame);
@@ -229,6 +229,7 @@ document.addEventListener('input',e=>{const p=e.target.dataset.hero;if(p){S.hero
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){weather();render()}});
 
 views.character=withDragon(views.character);
+views.town=withLife(views.town);
 dress();
 render();
 weather();

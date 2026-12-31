@@ -109,6 +109,7 @@ function conditions(id){
  add((q.sk==='wits'?lv('longhouse'):0)+(id==='patrol'?lv('palisade'):0)+(id==='hunt'?lv('lodge'):0)+(id==='forage'?lv('herbs'):0)+(q.sk==='might'?lv('smithy'):0)+(id==='patrol'||id==='gully'?lv('watch'):0)+(q.sk==='spirit'?lv('shrine'):0)+(q.sk==='lore'?lv('archive'):0)+(lv('trade')>1&&(id==='wenlow'||id==='ilvane')?1:0),'your town');
  add(rested()?1:0,'well rested');
  add(dragonBonus(),'your dragon');
+ for(const b of Object.keys(S.damage||{}))if(damaged(b))add(-1,'damaged '+BUILDINGS[b].n.toLowerCase());
  add(carrying('locket')?2:0,'locket');
  add(S.luck?3:0,'heron’s luck');
  return out;
@@ -133,7 +134,7 @@ function todaysJobs(){
  return S.jobs.ids;
 }
 const storyOpen=q=>{const c=nextMain();return !!c&&c.id===q.ch&&!S.did[q.id]&&!S.q.some(r=>r.id===q.id)};
-const openQuest=q=>q.ch?storyOpen(q):JOBS.includes(q)?todaysJobs().includes(q.id):(!q.req||B(q.req))&&(!q.after||S.st.done[q.after]);
+const openQuest=q=>q.ch?storyOpen(q):JOBS.includes(q)?todaysJobs().includes(q.id):(!q.req||B(q.req))&&(!q.after||S.st.done[q.after])&&(!q.chain||(!S.did[q.id]&&(!q.prev||!!S.did[q.prev])));
 const hoursFor=q=>Math.round((q.id==='rest'&&lv('longhouse')?[2,1.5,1][lv('longhouse')-1]:q.h)*(carrying('hourglass')?.8:1)*10)/10;
 // long shots pay extra if they come off: 2 for risky, 4 for grim
 const longShot=odds=>odds>=4?0:odds>=2?2:4;
@@ -167,6 +168,7 @@ function collect(i){
  // a story quest counts however it went; going well leaves you ready for the chapter
  if(q.ch&&tier<2&&!S.st.done[q.ch]){S.prep[q.ch]=(S.prep[q.ch]||0)+1;notes.push('+1 in the chapter ahead')}
  if(tier<3||q.ch){S.did[q.id]=(S.did[q.id]||0)+1;if(typeof q.at==='string')see(q.at)}
+ if(q.prize&&tier<3){earn(8);notes.push(q.prize)}
  report(q.n+' · '+['Great success','Success','Poor luck','Went badly'][tier],q.o[tier],NAMES[who]+' · '+notes.join(' · '));
  save();
 }
@@ -181,12 +183,13 @@ const questsView=()=>{
  const card=q=>{
   const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
   const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Done today':'';
-  return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':JOBS.includes(q)?'job':q.id))}<div class="grow"><b>${q.n}</b>${q.ch?`<div class="dim">${q.need?'The story waits on this.':'Limited time. Optional, and gone once the chapter ends.'} Go well for +1 in that chapter.</div>`:''}
+  return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':JOBS.includes(q)?'job':q.id))}<div class="grow"><b>${q.n}</b>${q.chain?`<div class="dim">${q.cname} · part ${q.part} of ${q.parts}</div>`:''}${q.ch?`<div class="dim">${q.need?'The story waits on this.':'Limited time. Optional, and gone once the chapter ends.'} Go well for +1 in that chapter.</div>`:''}
   <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')+(longShot(odds)?tag('o1','+'+longShot(odds)+' gold if it works'):'')}</div></div>
   ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div>
   ${why.length?`<div class="why">${why.map(([v,w])=>tag(v>0?'o2':'o0',(v>0?'+':'−')+Math.abs(v)+' '+w)).join('')}</div>`:''}</div>`};
- const open=QUESTS.filter(openQuest),closed=QUESTS.filter(q=>q.req&&!B(q.req)),story=STORY_QUESTS.filter(openQuest),ids=todaysJobs(),jobs=JOBS.filter(j=>ids.includes(j.id));
+ const open=QUESTS.filter(q=>!q.chain&&openQuest(q)),chains=QUESTS.filter(q=>q.chain&&openQuest(q)),closed=QUESTS.filter(q=>q.req&&!B(q.req)),story=STORY_QUESTS.filter(openQuest),ids=todaysJobs(),jobs=JOBS.filter(j=>ids.includes(j.id));
  return (out?'<h2>Out now</h2>'+out:'')
+ +(chains.length?'<h2>Quest chains</h2>'+chains.map(card).join(''):'')
  +`<h2>Send</h2><div class="chips">${people().map(w=>`<button class="${w===sender?'on':''}" data-p="who" data-id="${w}">${NAMES[w]}${busy(w)?' · away':wounded(w)?' · hurt':''}</button>`).join('')}</div>
  <div class="dim" style="margin-bottom:8px">Each quest once a day. <span class="odds o2">Green</span> chips help you today, <span class="odds o0">red</span> ones hurt.</div>
  ${wounded(sender)?card(REST):''}${story.length?'<h2>For the story</h2>'+story.map(card).join(''):''}
