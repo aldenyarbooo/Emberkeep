@@ -35,7 +35,7 @@ function eventCard(){
 // ---- helpers ----
 const heroName=()=>S.hero.name||'Unnamed leader';
 const townName=()=>S.hero.town||'Your camp';
-const has=(id,item)=>item.c===0||!!S.owned[id];
+const has=(id,item)=>(item.c===0&&!item.story)||!!S.owned[id];
 const portrait=()=>'<canvas id="me" width="32" height="30" role="img" aria-label="Your character"></canvas>';
 const rank=()=>{const n=Object.keys(BUILDINGS).filter(b=>S.built[b]).length;return n>=9?'Citadel':n>=7?'Stronghold':n>=5?'Town':n>=3?'Village':n>=1?'Steading':'Camp'};
 const placeState=p=>p.start||(p.by&&S.built[p.by])||S.seen[p.id]?'known':p.rumor?'rumored':'hidden';

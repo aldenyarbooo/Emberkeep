@@ -18,6 +18,8 @@ function upgrade(d){
  // cloaks are gone: hand back the gold spent on them
  for(const [id,cost] of Object.entries({crimson:8,midnight:8,gold:18,snow:12,lamp:15}))if(d.owned[id]){d.spent-=cost;delete d.owned[id]}
  delete d.equip.cloak;
+ // take off anything that was never earned
+ for(const [slot,list,start] of [['weapon',WEAPONS,'knife'],['armor',ARMOR,'clothes']]){const id=d.equip[slot],x=list[id];if(!x||((x.c>0||x.story)&&!d.owned[id]))d.equip[slot]=start}
  return d}
 let S;
 try{S=upgrade(JSON.parse(localStorage.getItem(KEY))||fresh())}catch(e){S=fresh()}
