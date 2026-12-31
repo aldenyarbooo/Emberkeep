@@ -271,10 +271,11 @@ const skillsCard=()=>'<h2>Strengths</h2><div class="card">'+Object.entries(SKILL
   +'<div class="dim">Ranks never go down. A +1 means you showed up on four of the last seven days.</div></div>';
 function banner(){
  const back_=S.q.filter(r=>Date.now()>=r.t1).length;
- return (back_?`<div class="card event row"><span class="grow">${back_>1?back_+' quests are':'A quest is'} waiting to be collected.</span><button data-p="go" data-id="quests">See</button></div>`:'')
+ return Object.keys(S.newBuilt).filter(id=>BUILDINGS[id]).map(id=>`<div class="card event row"><span class="grow">${BUILDINGS[id].n}: building finished.</span><button data-a="tab" data-id="town">See</button></div>`).join('')
+  +(back_?`<div class="card event row"><span class="grow">${back_>1?back_+' quests are':'A quest is'} waiting to be collected.</span><button data-p="go" data-id="quests">See</button></div>`:'')
   +(storyReady()?'<div class="card event row"><span class="grow">The story is waiting for you.</span><button data-p="go" data-id="story">Read</button></div>':'');
 }
-const badge=id=>id==='story'&&(questsReady()||storyReady())?'<b class="badge"></b>':'';
+const badge=id=>(id==='story'&&(questsReady()||storyReady()))||(id==='town'&&Object.keys(S.newBuilt).length)?'<b class="badge"></b>':'';
 // little travellers on the world map
 function travellers(){
  const home=PLACES[0];
@@ -301,8 +302,8 @@ setInterval(()=>{
  if(document.hidden)return;
  document.querySelectorAll('[data-until]').forEach(el=>el.textContent=left(+el.dataset.until));
  document.querySelectorAll('[data-from]').forEach(el=>el.style.width=Math.min(100,(Date.now()-el.dataset.from)/(el.dataset.to-el.dataset.from)*100)+'%');
- const now=S.q.filter(r=>Date.now()>=r.t1).length;
- if(now!==ready&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ready=now;render()}
+ const now=S.q.filter(r=>Date.now()>=r.t1).length,built=Object.values(S.building).some(w=>Date.now()>=w.t1);
+ if((now!==ready||built)&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ready=now;render()}
 },1000);
 
 // ---------- steps and sleep ----------

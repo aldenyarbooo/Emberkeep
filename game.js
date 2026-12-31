@@ -63,15 +63,18 @@ function residents(k){
  return here.length?here.map(([id,who,a,b,c])=>{const r=busy(who),line=S.dead[who]?gone[who]:r?(r.id==='rest'?'Resting.':'Away: '+questById(r.id).n.toLowerCase()+'.'):wounded(who)?'Wounded, and pretending otherwise.':c;
   return `<div class="card row">${face(id)}<div class="grow"><b>${a}</b> <span class="dim">${S.dead[who]?'Gone':b}</span><div>${line}</div></div></div>`}).join(''):'<div class="card dim">Nobody else lives here yet. Some buildings draw people in.</div>';
 }
+const siteCard=([id,w])=>`<div class="card row" style="margin-top:10px">${icon(buildingArt(id),'house')}<div class="grow"><b>${BUILDINGS[id].n}</b><div class="dim">Being built · <span data-until="${w.t1}">${left(w.t1)}</span> left</div><div class="track"><i data-from="${w.t0}" data-to="${w.t1}" style="width:${Math.min(100,(Date.now()-w.t0)/(w.t1-w.t0)*100)}%"></i></div></div></div>`;
+const buildState=(id,b)=>S.built[id]?(S.newBuilt[id]?tag('o2','Just finished'):'<span class="dim">Built</span>'):S.building[id]?'<span class="dim">Building</span>':buyButton('built',id,b.c);
 views.town=()=>{
  const k=kindOf(sky.code),words={clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',snow:'Snow',storm:'Storm'};
  return `<div class="dim">${esc(rank())} on the edge of the Mossdeep</div><h2 class="first">${esc(townName())}</h2><div class="framed"><canvas id="town" width="${VW}" height="${VH}" role="img" aria-label="Your settlement"></canvas></div>
+ ${Object.entries(S.building).map(siteCard).join('')}
  <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?'Updates when online':'Real weather and exact sun and moon. Sends a rough location to Open-Meteo.'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
  <h2>Residents</h2>${residents(k)}
  <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas></div>
  <div class="row" style="margin:6px 0"><span class="dim grow">Drag to explore, pinch to zoom, tap a mark.</span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
  <div class="card" id="place">${placeInfo()}</div>
- <h2>Build</h2>${Object.entries(BUILDINGS).filter(([id,b])=>revealed('built',id,b)).map(([id,b])=>`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div><div class="dim perk">${PERKS[id]}</div></div>${S.built[id]?'<span class="dim">Built</span>':buyButton('built',id,b.c)}</div>`).join('')}${Object.entries(BUILDINGS).some(([id,b])=>!revealed('built',id,b))?unknown():''}`;
+ <h2>Build</h2>${Object.entries(BUILDINGS).filter(([id,b])=>revealed('built',id,b)).map(([id,b])=>`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div><div class="dim perk">${PERKS[id]}</div>${S.built[id]||S.building[id]?'':`<div class="dim">Takes ${b.h} hours to build.</div>`}</div>${buildState(id,b)}</div>`).join('')}${Object.entries(BUILDINGS).some(([id,b])=>!revealed('built',id,b))?unknown():''}`;
 };
 
 // ---- character and shop ----
@@ -111,13 +114,15 @@ views.shop=()=>{
 
 // ---- controls ----
 function buy(type,id){
- const item=type==='built'?BUILDINGS[id]:type==='pots'?POTIONS[id]:WEAPONS[id]||ARMOR[id],again=type==='pots';
- if(!item||(!again&&(S[type][id]||!revealed(type,id,item)))||(again&&!S.st.done[item.from])||gold()<item.c)return;
- ask(`Spend ${item.c} gold on ${item.n}?`,()=>{
-  if((!again&&S[type][id])||gold()<item.c)return;
+ const item=type==='built'?BUILDINGS[id]:type==='pots'?POTIONS[id]:WEAPONS[id]||ARMOR[id],again=type==='pots',work=type==='built';
+ const taken=()=>!again&&(!!S[type][id]||(work&&!!S.building[id]));
+ if(!item||taken()||(!again&&!revealed(type,id,item))||(again&&!S.st.done[item.from])||gold()<item.c)return;
+ ask(`Spend ${item.c} gold on ${item.n}?`+(work?` It takes ${item.h} hours to build.`:''),()=>{
+  if(taken()||gold()<item.c)return;
   S.spent=(Number(S.spent)||0)+item.c;
-  if(again)pot(id);else{S[type][id]=true;if(type==='owned')S.equip[WEAPONS[id]?'weapon':'armor']=id}
-  save();render();
+  if(again)pot(id);else if(work)S.building[id]={t0:Date.now(),t1:Date.now()+item.h*36e5};
+  else{S.owned[id]=true;S.equip[WEAPONS[id]?'weapon':'armor']=id}
+  save();render();if(work)scrollTo(0,0);
  });
 }
 function zoom(f,cx=.5,cy=.5){
@@ -130,7 +135,7 @@ function panned(dx,dy){
  map.y=Math.max(-60,Math.min(820-map.w*.76,map.y+dy));
  showMap();
 }
-const showMap=()=>{const c=$('#mapc');if(c)drawMap(c,map,PLACES,placeState,picked,travellers())};
+const showMap=()=>{const c=$('#mapc');if(c)drawMap(c,map,PLACES,placeState,picked,travellers(),Object.keys(S.building).length>0)};
 const fingers=new Map();let moved=0;
 document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('#map'))return;
@@ -171,7 +176,7 @@ function animate(){
   const [lat,lon]=whereAmI(),kind=kindOf(sky.code),h=heroOpts(S.hero,S.equip);
   const cloud=sky.cloud??25;
   const away=who=>!!S.dead[who]||(!!busy(who)&&busy(who).id!=='rest');
-  drawTown(town,{ms:Date.now(),frame,built:S.built,lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
+  drawTown(town,{ms:Date.now(),frame,built:S.built,building:Object.fromEntries(Object.entries(S.building).map(([id,w])=>[id,Math.min(1,(Date.now()-w.t0)/(w.t1-w.t0))])),lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
    weather:{kind,cloud,wind:sky.wind??8,precip:sky.precip??1}});
  }
  const me=$('#me');

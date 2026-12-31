@@ -10,7 +10,7 @@ const fresh=()=>({v:2,habits:[
  {id:'f',name:'The Whisperer',type:'bad'},
  {id:'g',name:'The Veil',type:'bad'}],log:{},why:{},notes:{},
  hero:{name:'',town:'',skin:1,hair:1,style:0},owned:{},pots:{},luck:false,clear:'',equip:{weapon:'knife',armor:'clothes',art:''},built:{},spent:0,
- health:{},goals:{steps:8000,sleep:7},
+ health:{},goals:{steps:8000,sleep:7},building:{},newBuilt:{},
  seed:Math.floor(Math.random()*1e9),q:[],did:{},daily:{},earned:0,hurt:{},dead:{},relics:{},seen:{},reports:[],st:{done:{},cur:null,flags:{},log:[]}});
 // older saves and backups keep their history and gain the new fields
 function upgrade(d){
@@ -102,7 +102,12 @@ const TABS={tasks:'Tasks',story:'Story',town:'Town',character:'Hero',shop:'Shop'
 const views={
  tasks:()=>`<div class="seg">${Object.keys(taskViews).map(n=>`<button class="${n===sub?'on':''}" data-a="sub" data-id="${n}">${n}</button>`).join('')}</div>${taskViews[sub]()}`
 };
+// building takes real time; anything whose clock has run out is finished
+function finishBuilds(){
+ for(const [id,w] of Object.entries(S.building))if(Date.now()>=w.t1){delete S.building[id];S.built[id]=true;S.newBuilt[id]=true;save()}
+}
 function render(){
+ finishBuilds();
  const theme=tab==='story'&&ssub==='quests'?'quests':tab;
  document.body.dataset.tab=theme;
  document.querySelector('meta[name=theme-color]').content=THEMES[theme].head;
@@ -114,7 +119,7 @@ function render(){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const {a,id,t}=b.dataset,k=key(day(back));
- if(a==='tab'){tab=id;back=0;editing=null;scrollTo(0,0)}
+ if(a==='tab'){if(tab==='town'&&id!=='town'){S.newBuilt={};save()}tab=id;back=0;editing=null;scrollTo(0,0)}
  else if(a==='sub'){sub=id;back=0;editing=null}
  else if(a==='day')back=back?0:1;
  else if(a==='do'||a==='held'||a==='slip'){

@@ -44,6 +44,22 @@ function glows(R,t,dark,b){
  if(b.palisade)[[52,166],[96,126],[150,128],[188,176],[68,222],[174,232],[103,240],[137,240]].forEach(([x,y],i)=>{R(x,y,1,6,'#3a2420');const h=2+(t+i)%3;disc(R,x,y-1,dark?6:3,dark?5:2,'#ff9a3c22');R(x-1,y-h+1,3,h,'#ff7a28');R(x,y-h,1,h,'#ffd24a')});
 }
 // o: {ms, frame, built, lat, lon, hero:{hair, cloak}, weather:{kind, cloud, wind, precip}}
+// a building site: footings, scaffolding and walls that rise as the work goes on
+const siteArt=(w,h,stage)=>once('site'+w+'x'+h+'s'+stage,()=>{
+ const wall=Math.max(2,Math.round((h-9)*[.14,.36,.6][stage])),base=h-5,top=Math.max(1,base-wall-8);
+ const art=sprite(w,h,R=>{
+  R(1,h-4,w-2,4,'#5a4030');R(1,h-4,w-2,1,'#8a6848');
+  for(let x=2;x<w-4;x+=4)R(x,base,3,2,'#8a87a0');
+  R(4,base-wall,w-8,wall,'#9a6a44');for(let y=base-wall+2;y<base;y+=3)R(4,y,w-8,1,'#6a4430');
+  R((w>>1)-2,base-Math.min(wall,7),4,Math.min(wall,7),'#2a1612');
+  for(const x of [2,w-4]){R(x,top,2,h-4-top,'#d9ab74');R(x+1,top,1,h-4-top,'#a8784c')}
+  for(let y=top+2;y<base-wall;y+=7)R(2,y,w-4,1,'#d9ab74');
+  R(2,base-wall-1,w-4,1,'#d9ab74');
+  if(stage===2)for(let i=0;i<=(w>>1)-4;i++){const y=base-wall-1-Math.round(i*7/((w>>1)-4||1));R(4+i,y,2,1,'#c29061');R(w-6-i,y,2,1,'#c29061')}
+ });
+ art.top=top;return art;
+});
+const stake=()=>once('stake',()=>sprite(2,3,R=>{R(0,0,2,3,'#d9ab74');R(1,0,1,3,'#a8784c')}));
 function drawTown(cv,o){
  const g=cv.getContext('2d'),R=pen(g),t=o.frame,b=o.built,w=o.weather,W=VW,H=VH;
  g.imageSmoothingEnabled=false;
@@ -58,19 +74,25 @@ function drawTown(cv,o){
  for(let i=0;i<900;i++){const x=r()*W,y=89+r()*190;P(x,y,1,1,i%3?'#365140':'#6a8c68')}
  if(w.kind==='snow')for(let i=0;i<60;i++){const x=r()*W,y=92+r()*186,k=2+r()*6;disc(P,x,y,k,k/3,'#c4cde0');disc(P,x-1,y-1,k*.6,k/5,'#eef2fa')}
  // the clearing is small at first and widens with every building
- const n=Object.keys(b).length,cx=120,cy=180,rx=b.palisade?86:Math.min(86,36+n*9),ry=b.palisade?64:Math.min(64,25+n*6);
+ const c=o.building||{},n=Object.keys(b).length,m=n+Object.keys(c).length,wallAt=b.palisade||'palisade' in c,cx=120,cy=180,rx=wallAt?86:Math.min(86,36+m*9),ry=wallAt?64:Math.min(64,25+m*6);
  const sx=y=>212+Math.sin(y/21)*8-(y-90)*.05;
  for(let y=88;y<H;y++){const x=sx(y),k=2+(y-90)*.025;P(x-k-1,y,k*2+2,1,'#7c8c80');P(x-k,y,k*2,1,'#34608c');P(x-k,y,1,1,'#356f9a')}
  for(let i=0;i<26;i++){const y=92+(i*23+t*2)%186;P(sx(y)-2+(i*5)%5,y,2,1,'#cdeaf7')}
  const paths=[],dirt=pts=>{paths.push(pts);for(const [c,s] of [['#2e2a3a',3],['#7c768a',2]])for(let i=0;i<pts.length-1;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],m=Math.ceil(Math.hypot(bx-ax,by-ay));for(let j=0;j<=m;j++)P(ax+(bx-ax)*j/m+Math.sin((ay+(by-ay)*j/m)/6)-s/2,ay+(by-ay)*j/m,s+1,s,c)}};
  dirt([[116,282],[124,250],[114,222],[121,196],[121,184]]);
  if(n){disc(P,121,184,17,10,'#2e2a3a');disc(P,121,184,15,9,'#7c768a')}else disc(P,121,184,11,7,'#6e6478');
- if(b.longhouse)dirt([[121,184],[120,160]]);if(b.lodge)dirt([[130,184],[152,178],[174,183]]);if(b.herbs)dirt([[110,184],[92,180],[76,188]]);if(b.smithy)dirt([[128,190],[150,220],[164,230]]);if(b.trade)dirt([[115,196],[94,226]]);if(b.watch)dirt([[132,180],[156,150],[175,134]]);
+ const at=id=>b[id]||id in c;
+ if(at('longhouse'))dirt([[121,184],[120,160]]);if(at('lodge'))dirt([[130,184],[152,178],[174,183]]);if(at('herbs'))dirt([[110,184],[92,180],[76,188]]);if(at('smithy'))dirt([[128,190],[150,220],[164,230]]);if(at('trade'))dirt([[115,196],[94,226]]);if(at('watch'))dirt([[132,180],[156,150],[175,134]]);
  if(n){const cr=rnd(8);for(let i=0;i<260;i++){const x=96+cr()*50,y=174+cr()*20;if(((x-121)/15)**2+((y-184)/9)**2<1)P(x,y,2,1,i%2?'#a29cb0':'#575066')}}
  if(n>=4){const y=150,x=sx(y);dirt([[132,180],[170,152],[x-6,y]]);P(x-8,y-4,16,7,'#8a5c3e');for(let i=-7;i<8;i+=3)P(x+i,y-4,1,7,'#5f3d29');P(x-8,y-5,16,1,'#c29061');P(x-8,y+3,16,1,'#5f3d29')}
  const items=[],add=(img,x,y,extra)=>items.push({img,x,y,base:y+img.height,extra});
  const open=[];// room cut out of the forest for each building
  const put=(img,x,y,extra)=>{add(img,x,y,extra);open.push([x-6,y+4,x+img.width+2,y+img.height+8])};
+ const sites=[];// each one is drawn where the finished building will stand
+ const site=(id,done,x,y)=>{if(!(id in c))return;const p=c[id],art=siteArt(done.width-2,done.height-2,p<.34?0:p<.67?1:2);
+  put(art,x,y);add(tPile(),x-5,y+done.height-7);sites.push({p,x,y:y+art.top,w:art.width,foot:y+art.height})};
+ site('longhouse',tavern(),97,121);site('watch',mtower(),168,88);site('lodge',hall(),161,154);site('herbs',witch(),58,153);
+ site('smithy',forge(),150,200);site('trade',bazaar(),80,214);site('shrine',shrine(),23,140);site('archive',archive(),128,93);
  if(b.longhouse)put(tavern(),97,121,'smoke');else put(ftent(['#5a4a78','#3a2e58']),101,166);
  if(b.watch)put(mtower(),168,88);
  if(b.lodge){put(hall(),161,154);add(tPile(),153,190)}
@@ -81,12 +103,14 @@ function drawTown(cv,o){
  if(n>=5){put(ftent(['#3f6a66','#27484a']),140,144);put(ftent(['#7a3448','#541e34']),72,142);
   P(120,228,30,22,'#5a4030');for(let y=230;y<249;y+=4){P(121,y,28,1,'#3e2c22');for(let x=123;x<148;x+=3)P(x,y-1,1,2,'#c8a84a')}open.push([114,218,148,252])}
  if(!n){add(tPile(),97,184);P(128,190,9,3,'#7a4f33');P(128,190,9,1,'#a8744a')}
- if(b.shrine){dirt([[108,176],[82,168],[60,162],[40,162]]);put(shrine(),23,140);open.push([18,136,46,170])}
- if(b.archive){dirt([[128,172],[134,140],[143,122]]);put(archive(),128,93)}
+ if(at('shrine')){dirt([[108,176],[82,168],[60,162],[40,162]]);open.push([18,136,46,170])}
+ if(b.shrine)put(shrine(),23,140);
+ if(at('archive'))dirt([[128,172],[134,140],[143,122]]);
+ if(b.archive)put(archive(),128,93);
  add(fOak(),12,104);
  const near=(x,y)=>paths.some(pts=>pts.some((p,i)=>{if(!i)return false;const [ax,ay]=pts[i-1],dx=p[0]-ax,dy=p[1]-ay,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-ax-u*dx,y-ay-u*dy)<8}));
  const kinds=[tPine('#24504c','#193a40','#3a7066'),tPine('#1c3f46','#132e3a','#2f5c5c'),tPine('#2c5a48','#1f4038','#4a7c5c')];
- const trees=once('forest'+rx+Object.keys(b).sort(),()=>{const jr=rnd(21),list=[];
+ const trees=once('forest'+rx+Object.keys(b).sort()+'|'+Object.keys(c).sort(),()=>{const jr=rnd(21),list=[];
   for(let gy=84,row=0;gy<H;gy+=7,row++)for(let gx=-6+(row%2)*4;gx<W;gx+=8){
    const x=gx+jr()*4-2,y=gy+jr()*3-1,mx=x+5,my=y+13,k=Math.floor(jr()*3),edge=jr()*.35;
    if(((mx-cx)/rx)**2+((my-cy)/(my>cy&&n?Math.min(84,ry+20):ry))**2<1+edge)continue;
@@ -95,7 +119,10 @@ function drawTown(cv,o){
    list.push([k,x,y,row*3+gx])}
   return list});
  for(const [k,x,y,s] of trees)add(kinds[k],x+((t+s+48)%24<12?0:1),y);
- if(b.palisade)for(let a=0;a<6.28;a+=.07){const x=cx+Math.cos(a)*(rx-7),y=cy+Math.sin(a)*(ry-6);if(Math.abs(x-119)>9&&Math.abs(x-sx(y))>7&&!(b.watch&&y<150&&x>158)&&!(b.archive&&y<135&&x>124&&x<162))add(wallBlock(),x-2,y-7)}
+ const ring=a=>[cx+Math.cos(a)*(rx-7),cy+Math.sin(a)*(ry-6)],upto=b.palisade?1:c.palisade;
+ if(wallAt){let i=0;for(let a=0;a<6.28;a+=.07,i++){const [x,y]=ring(a);if(!(Math.abs(x-119)>9&&Math.abs(x-sx(y))>7&&!(at('watch')&&y<150&&x>158)&&!(at('archive')&&y<135&&x>124&&x<162)))continue;
+   if(a/6.28<upto)add(wallBlock(),x-2,y-7);else if(i%3===0)add(stake(),x-1,y-2)}
+  if(!b.palisade){const [x,y]=ring(upto*6.28);sites.push({p:upto,x:x-9,y:y-9,w:16,foot:y+4})}}
  items.sort((p,q)=>p.base-q.base);
  const lamps=[],smokes=[];
  for(const it of items){if(it.img.width>14)disc(P,it.x+it.img.width/2+1,it.base-2,it.img.width*.45,2,'#00000030');L.drawImage(it.img,Math.round(it.x),Math.round(it.y));
@@ -105,6 +132,11 @@ function drawTown(cv,o){
  const folk=(x,y,c,h)=>{P(x-1,y+4,4,1,'#00000050');P(x,y,2,2,'#f0b890');P(x,y,2,1,h);P(x,y+2,2,2,c);P(x+(t%2),y+4,1,1,'#3a2418')};
  const walk=(a,z,off)=>{const u=Math.abs(((t+off)%48)/24-1);return a+(z-a)*u};
  const away=o.away||{};
+ // a worker hammering at every site
+ for(const s of sites){const x=Math.round(s.x+s.w+2),y=Math.round(s.foot-6),up=(t+Math.round(s.x))%6<3;
+  folk(x,y,'#e8642a','#ffd24a');
+  if(up){P(x+2,y-2,1,4,'#8a5c3e');P(x+1,y-4,4,2,'#d8e0f0')}
+  else{P(x-3,y+2,3,1,'#8a5c3e');P(x-5,y+1,2,3,'#d8e0f0');P(x-6,y-1,1,1,'#ffe08a');P(x-7,y+2,1,1,'#ffb13a');P(x-4,y-2,1,1,'#fff4c0')}}
  if(!away.hero)folk(walk(108,132,0),188,o.hero.cloak,o.hero.hair);
  if(b.lodge&&!away.kestra)folk(walk(134,170,12),walk(181,180,12),'#9a5c30','#2b1c18');
  if(b.herbs&&!away.orrin)folk(walk(80,110,30),walk(188,183,30),'#4450a0','#e8e6e4');
@@ -114,6 +146,8 @@ function drawTown(cv,o){
  const dark=night||dusk;
  lamps.forEach(([x,y,wd,h,c])=>{disc(R,x+wd/2,y+h/2,dark?wd+3:wd,dark?h+2:h,(c||'#ffb84a')+'26');if(dark)R(x,y,wd,h,c||'#ffd96a')});
  glows(R,t,dark,b);
+ for(const s of sites){const x=Math.round(s.x+s.w/2)-9,y=Math.max(2,Math.round(s.y)-6);R(x-1,y-1,20,5,'#0b0710');R(x,y,18,3,'#3a2f45');R(x,y,Math.max(1,Math.round(18*s.p)),3,'#ffc44a');R(x,y,Math.max(1,Math.round(18*s.p)),1,'#fff0a0');
+  if(dark)disc(R,Math.round(s.x+s.w-2),Math.round(s.foot)-4,8,5,'#ffb04a2a')}
  const fx=121,fy=182;
  if(dark){disc(R,fx,fy,32+t%2,21,'#ff9a3c10');disc(R,fx,fy,22+t%2,14,'#ff9a3c18');disc(R,fx,fy,11,8,'#ffb04a34')}
  [[-4,1],[-2,3],[2,3],[4,1],[-3,-1],[3,-1]].forEach(([x,y])=>R(fx+x,fy+y,2,1,'#8d8893'));R(fx-3,fy+1,7,2,'#6b4530');
