@@ -98,13 +98,14 @@ Habits(){
  <div class="row"><button data-a="export">Save backup</button><button data-a="import">Restore</button></div></div>`;
 }};
 
-const TABS={tasks:'Tasks',quests:'Quests',town:'Town',character:'Hero',shop:'Shop',story:'Story'};
+const TABS={tasks:'Tasks',story:'Story',town:'Town',character:'Hero',shop:'Shop'};
 const views={
  tasks:()=>`<div class="seg">${Object.keys(taskViews).map(n=>`<button class="${n===sub?'on':''}" data-a="sub" data-id="${n}">${n}</button>`).join('')}</div>${taskViews[sub]()}`
 };
 function render(){
- document.body.dataset.tab=tab;
- document.querySelector('meta[name=theme-color]').content=THEMES[tab].head;
+ const theme=tab==='story'&&ssub==='quests'?'quests':tab;
+ document.body.dataset.tab=theme;
+ document.querySelector('meta[name=theme-color]').content=THEMES[theme].head;
  $('#top').innerHTML=`<h1>${tab==='tasks'?(sub==='Today'?(back?'Yesterday':'Emberkeep'):sub):TABS[tab]}</h1><span class="gold" aria-label="${gold()} gold"><span class="coin"></span>${gold()}</span>`;
  $('#view').innerHTML=views[tab]();
  $('#nav').innerHTML=Object.entries(TABS).map(([id,n])=>`<button class="${id===tab?'on':''}" data-a="tab" data-id="${id}">${navIcon(id)}${n}${badge(id)}</button>`).join('');

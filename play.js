@@ -146,24 +146,25 @@ function collect(i){
 function report(t,x,r){S.reports.unshift({t,x,r});S.reports.length=Math.min(8,S.reports.length)}
 const left=ms=>{const s=Math.max(0,Math.ceil((ms-Date.now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m?m+'m '+s%60+'s':s+'s'};
 let sender='hero';
-views.quests=()=>{
+const questsView=()=>{
  if(!people().includes(sender))sender='hero';
  const out=S.q.map((r,i)=>{const q=questById(r.id);if(!q)return'';const done=Date.now()>=r.t1,p=Math.min(1,(Date.now()-r.t0)/(r.t1-r.t0));
   return `<div class="card ${done?'event':''}"><div class="row"><div class="grow"><b>${q.n}</b><div class="dim">${NAMES[r.who]||''} · ${done?'Back, waiting for you':`<span data-until="${r.t1}">${left(r.t1)}</span> left`}</div></div>${done?`<button data-p="collect" data-i="${i}">Collect</button>`:''}</div><div class="track"><i data-from="${r.t0}" data-to="${r.t1}" style="width:${p*100}%"></i></div></div>`}).join('');
  const free=!busy(sender),today=key(day(0));
  const card=q=>{
   const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
-  const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Done for today':'';
-  return `<div class="card"><div class="row"><div class="grow"><b>${q.n}</b><div class="dim">${rest?'Heals wounds · '+hoursFor(q)+'h':hoursFor(q)+'h · '+SKILLS[q.sk]+' · <span class="odds o'+(odds>=4?2:odds>=2?1:0)+'">'+oddsWord(odds)+'</span>'}</div>
-  ${why.length?`<div class="dim">${why.map(([v,w])=>(v>0?'+':'−')+Math.abs(v)+' '+w).join(', ')}</div>`:''}</div>
-  ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div></div>`};
+  const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Done today':'';
+  return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.id))}<div class="grow"><b>${q.n}</b>
+  <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')}</div></div>
+  ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div>
+  ${why.length?`<div class="why">${why.map(([v,w])=>tag(v>0?'o2':'o0',(v>0?'+':'−')+Math.abs(v)+' '+w)).join('')}</div>`:''}</div>`};
  const open=QUESTS.filter(openQuest),closed=QUESTS.filter(q=>q.req&&!B(q.req));
- return (out?'<h2 class="first">Out now</h2>'+out:'')
- +`<h2 ${out?'':'class="first"'}>Send</h2><div class="chips">${people().map(w=>`<button class="${w===sender?'on':''}" data-p="who" data-id="${w}">${NAMES[w]}${busy(w)?' · away':wounded(w)?' · hurt':''}</button>`).join('')}</div>
- <div class="dim" style="margin-bottom:8px">Each quest can be run once a day. Your habits, gear, town, companions, the weather, the hour and the moon all change the odds. Gold is spent when they leave.</div>
+ return (out?'<h2>Out now</h2>'+out:'')
+ +`<h2>Send</h2><div class="chips">${people().map(w=>`<button class="${w===sender?'on':''}" data-p="who" data-id="${w}">${NAMES[w]}${busy(w)?' · away':wounded(w)?' · hurt':''}</button>`).join('')}</div>
+ <div class="dim" style="margin-bottom:8px">Each quest once a day. <span class="odds o2">Green</span> chips help you today, <span class="odds o0">red</span> ones hurt.</div>
  ${wounded(sender)?card(REST):''}${open.map(card).join('')}
  ${closed.length?'<div class="card dim">Farther places open as your town grows.</div>':''}
- ${S.reports.length?'<h2>Reports</h2>'+S.reports.map(r=>`<div class="card"><b>${esc(r.t)}</b><div>${esc(r.x)}</div><div class="dim">${esc(r.r)}</div></div>`).join(''):''}`;
+ ${S.reports.length?'<h2>Latest report</h2>'+report_(S.reports[0])+(S.reports.length>1?fold('reports','Older reports · '+(S.reports.length-1),S.reports.slice(1).map(report_).join('')):''):''}`;
 };
 
 // ---------- story ----------
@@ -203,43 +204,77 @@ function pick(i,sure){
 }
 const chapterNo=c=>{const i=MAIN.indexOf(c);return i<10?'Chapter '+(i+1):'Act II · Chapter '+(i-9)};
 const chapterName=c=>c.side?'A quieter tale · '+c.n:chapterNo(c)+' · '+c.n;
+const tag=(c,t)=>`<span class="tag ${c}">${t}</span>`;
+const report_=r=>{const [n,how]=r.t.split(' · ');return `<div class="card"><b>${esc(n)}</b> ${how?tag(how==='Great success'||how==='Success'?'o2':how==='Poor luck'?'o1':'o0',esc(how)):''}<div>${esc(r.x)}</div><div class="dim">${esc(r.r)}</div></div>`};
+const opened=new Set();
+const fold=(id,title,body)=>`<details class="card fold" data-fold="${id}" ${opened.has(id)?'open':''}><summary>${title}</summary><div class="inside">${body}</div></details>`;
+document.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id)e.target.open?opened.add(id):opened.delete(id)},true);
+const SCENE_OF={c1:'fire',c2:'road',c3:'fire',c4:'felled',c5:'lamps',c6:'oak',c7:'stair',c8:'fire',c9:'snow',c10:'oak',d1:'barge',d2:'road',d3:'lamps',d4:'palace',d5:'felled',d6:'snow',d7:'oak',d8:'city',d9:'city',d10:'tower',s1:'fire',s2:'hearth',s3:'hearth',s4:'oak',s5:'river',s6:'hearth',s7:'road',
+ 'c1.oak':'oak','c1.named':'oak','c1.heard':'oak','c1.silent':'oak','c1.dream':'tower','c10.end':'tower','d9.barge':'barge','d9.grieve':'barge','d9.sangdown':'barge','d9.lostb':'barge','d9.broken':'barge','d9.tore':'barge','d9.smashed':'barge'};
+const picture=(ch,node)=>`<img class="scene" src="${sceneArt(SCENE_OF[ch+'.'+node]||SCENE_OF[ch]||'fire')}" alt="">`;
+const CAST=[['lodge','Kestra',/Kestra/],['herbs','Orrin',/Orrin/],['pip','Pip',/\bPip\b/],['sefa','Sefa',/Sefa/],['seraphe','Seraphe',/Seraphe|the queen/i],['hesper','Hesper',/Hesper/],['brannoc','Brannoc',/Brannoc/]];
+const castRow=text=>{const here_=CAST.filter(c=>c[2].test(text));return here_.length?`<div class="cast">${here_.map(([id,n])=>`<figure>${face(id)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`:''};
+const spoken=s=>esc(s).replace(/“[^”]*”?/g,m=>`<span class="say">${m}</span>`);
+function outcome(note){
+ const m=/^You chose: (.*?)(?: · (Might|Lore|Wits|Spirit|Resolve) (held|was not enough))?$/.exec(note||'');
+ if(!m)return'';
+ return `<div class="outcome"><div class="dim">You chose: ${esc(m[1])}</div>${m[2]?tag(m[3]==='held'?'o2':'o0',m[2]+(m[3]==='held'?' succeeded':' failed')):''}</div>`;
+}
+function progress(c){
+ const i=c?MAIN.indexOf(c):MAIN.length-1,first=i<10?0:10,done=MAIN.slice(first,first+10).filter(x=>S.st.done[x.id]).length;
+ return `<div class="progress"><span>${first?'Act II':'Act I'}</span><div class="pips">${MAIN.slice(first,first+10).map(x=>`<i class="${S.st.done[x.id]?'done':x===c?'now':''}"></i>`).join('')}</div><span class="dim">${done} of 10</span></div>`;
+}
 function chapterCard(){
  const cur=S.st.cur,ch=chapterById(cur.ch),n=ch&&ch.nodes[cur.node];
  if(!n){S.st.cur=null;return''}
+ const text=n.t().filter(Boolean).filter(t=>!/^END OF ACT/.test(t)),ending=n.t().find(t=>/^END OF ACT/.test(t||''));
  const choices=(n.c||[]).map((c,i)=>{if(c.if&&!c.if())return'';
-  const tags=[c.chk&&SKILLS[c.chk[0]]+' · '+oddsWord(checkOdds(c)),c.cost&&c.cost+' gold',c.grim&&'A life is at stake'].filter(Boolean).join(' · ');
-  return `<button class="choice" data-p="pick" data-i="${i}" ${c.cost&&gold()<c.cost?'disabled':''}>${c.l}${tags?`<small>${tags}</small>`:''}</button>`}).join('');
- return `<h2 class="first">${chapterName(ch)}</h2><div class="card story" id="scene">${cur.note?`<div class="dim" style="margin-bottom:10px">${esc(cur.note)}</div>`:''}${n.t().filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div>${n.end?([...Object.values(BUILDINGS),...Object.values(WEAPONS),...Object.values(ARMOR),...Object.values(POTIONS)].some(x=>x.from===ch.id)?'<div class="card event">Something new has turned up in your town or your shop.</div>':'')+'<button class="main" data-p="close">Close the chapter</button>':choices}`;
+  const odds=c.chk&&checkOdds(c);
+  const tags=(c.chk?tag('sk-'+c.chk[0],SKILLS[c.chk[0]])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds)):'')+(c.cost?tag('o1',c.cost+' gold'):'')+(c.grim?tag('o0','A life is at stake'):'');
+  return `<button class="choice" data-p="pick" data-i="${i}" ${c.cost&&gold()<c.cost?'disabled':''}><span>${c.l}</span>${tags?`<small>${tags}</small>`:''}</button>`}).join('');
+ const found=[...Object.values(BUILDINGS),...Object.values(WEAPONS),...Object.values(ARMOR),...Object.values(POTIONS)].some(x=>x.from===ch.id);
+ return `<div class="card story" id="scene"><div class="chap">${ch.side?'A quieter tale':chapterNo(ch)}<b>${ch.n}</b></div>${picture(ch.id,cur.node)}${outcome(cur.note)}${castRow(text.join(' '))}${text.map(t=>`<p>${spoken(t)}</p>`).join('')}${ending?`<div class="actend">${ending}</div>`:''}</div>`
+ +(n.end?(found?'<div class="card event">Something new has turned up in your town or your shop.</div>':'')+'<button class="main" data-p="close">Close the chapter</button>':`<h2>What do you do?</h2>${choices}`);
 }
-views.story=()=>{
+function lockedCard(c){
+ const i=MAIN.indexOf(c),need_=[];
+ if(c.days){const have=Math.min(c.days,litSince(S.st.done[MAIN[i-1].id]));need_.push(`<div class="need ${have>=c.days?'met':''}"><div class="grow">Days with a deed done<div class="pips">${Array.from({length:c.days},(_,k)=>`<i class="${k<have?'done':''}"></i>`).join('')}</div></div><span>${have} / ${c.days}</span></div>`)}
+ if(c.quest){const ok=!!S.did[c.quest];need_.push(`<div class="need ${ok?'met':''}"><div class="grow">Quest: ${questById(c.quest).n}</div>${ok?'<span>Done</span>':'<button data-p="sub" data-id="quests">Go</button>'}</div>`)}
+ return `<div class="card story"><div class="chap">${chapterNo(c)} · Locked<b>???</b></div>${need_.join('')}</div>`;
+}
+const storyView=()=>{
  let main='';
+ const c=S.st.cur?chapterById(S.st.cur.ch):null,next=nextMain();
  if(S.st.cur)main=chapterCard();
  if(!S.st.cur){
-  const c=nextMain();
-  if(!c)main='<h2 class="first">Act II is complete</h2><div class="card">Act III has not been written into the world yet. Your keeper, your choices and your dead will be remembered.</div>';
-  else{const w=waiting(c);
-   main=`<h2 class="first">${chapterNo(c)}</h2><div class="card">${w.length?'<b>Not yet.</b>'+w.map(x=>`<div class="dim">• ${x}</div>`).join(''):`<b>${c.n}</b><button class="main" data-p="begin" data-id="${c.id}" style="margin-top:8px">Begin</button>`}</div>`}
-  main+=sideReady().map(s=>`<div class="card event"><b>A quieter tale</b><div>${s.n}</div><button class="main" data-p="begin" data-id="${s.id}" style="margin-top:8px">Listen</button></div>`).join('');
+  if(!next)main='<div class="card story"><div class="chap">The end, for now<b>Act II is complete</b></div><p>Act III has not been written into the world yet. Your keeper, your choices and your dead will be remembered.</p></div>';
+  else if(waiting(next).length)main=lockedCard(next);
+  else main=`<div class="card story"><div class="chap">${chapterNo(next)}<b>${next.n}</b></div>${picture(next.id,next.start)}<button class="main" data-p="begin" data-id="${next.id}">Begin</button></div>`;
+  main+=sideReady().map(s=>`<div class="card event row"><div class="grow"><div class="dim">A quieter tale</div><b>${s.n}</b></div><button data-p="begin" data-id="${s.id}">Listen</button></div>`).join('');
  }
  const found=Object.keys(RELICS).filter(r=>S.relics[r]),lore=Object.entries(BUILDINGS).filter(([id])=>S.built[id]);
- return `<div class="dim" style="margin-bottom:10px">The world of Orrowen · year 312 after the Quiet</div>${main}
- ${S.st.log.length?'<h2>Journal</h2><div class="card">'+S.st.log.slice().reverse().map(([t,x])=>`<div style="margin-bottom:8px"><b>${esc(t)}</b><div class="dim">${esc(x)}</div></div>`).join('')+'</div>':''}
- <h2>Curiosities · ${found.length} of ${Object.keys(RELICS).length}</h2><div class="card">${found.length?found.map(r=>`<div style="margin-bottom:8px"><b>${RELICS[r][0]}</b><div class="dim">${RELICS[r][1]}</div></div>`).join(''):'<div class="dim">Quests and choices turn things up.</div>'}</div>
- <h2>Prologue</h2><div class="card story"><details><summary>The stone under the fire</summary>${PROLOGUE.map(p=>`<p>${p}</p>`).join('')}</details></div>
- <h2>Lore</h2>${lore.length?lore.map(([,b])=>`<div class="card"><b>${b.lore[0]}</b><div>${b.lore[1]}</div></div>`).join(''):'<div class="card dim">Build in the Town tab to learn more about the world.</div>'}`;
+ const entry=(t,x)=>`<div class="entry"><b>${t}</b><div class="dim">${x}</div></div>`;
+ return progress(c&&!c.side?c:next)+main+'<h2>Your book</h2>'
+ +(S.st.log.length?fold('journal','Journal · '+S.st.log.length,S.st.log.slice().reverse().map(([t,x])=>entry(esc(t),esc(x))).join('')):'')
+ +fold('relics','Curiosities · '+found.length+' of '+Object.keys(RELICS).length,found.length?found.map(r=>entry(RELICS[r][0],RELICS[r][1])).join(''):'<div class="dim">Quests and choices turn things up.</div>')
+ +fold('lore','Lore of the world · '+lore.length,lore.length?lore.map(([,b])=>entry(b.lore[0],b.lore[1])).join(''):'<div class="dim">Build in the Town tab to learn more about the world.</div>')
+ +fold('prologue','Prologue',`<div class="story">${PROLOGUE.map(x=>`<p>${x}</p>`).join('')}</div>`);
 };
+let ssub='story';
+const questsReady=()=>S.q.some(r=>Date.now()>=r.t1);
+views.story=()=>`<div class="seg">${[['story','Story',storyReady()],['quests','Quests',questsReady()]].map(([id,n,dot])=>`<button class="${ssub===id?'on':''}" data-p="sub" data-id="${id}">${n}${dot&&ssub!==id?'<b class="badge"></b>':''}</button>`).join('')}</div>${ssub==='quests'?questsView():storyView()}`;
 
 // ---------- what other tabs show ----------
 const skillsCard=()=>'<h2>Strengths</h2><div class="card">'+Object.entries(SKILLS).map(([a,n])=>{
   const r=rankOf(a),t=tally(a),from=S.habits.filter(h=>feedOf(h)===a).map(h=>esc(h.name)).join(', '),p=r>=10?1:(t-need(a,r))/(need(a,r+1)-need(a,r));
-  return `<div style="margin-bottom:10px"><div class="row"><b>${n} <span class="rank">${r}${momentum(a)?' +1':''}</span></b><span class="dim">${r>=10?'Mastered':need(a,r+1)-t+' more to rank '+(r+1)}</span></div><div class="track"><i style="width:${p*100}%"></i></div><div class="dim">${from?'Fed by '+from:'No habit feeds this yet'}</div></div>`}).join('')
+  return `<div style="margin-bottom:10px"><div class="row"><b class="sk-${a}">${n} <span class="rank">${r}${momentum(a)?' +1':''}</span></b><span class="dim">${r>=10?'Mastered':need(a,r+1)-t+' more to rank '+(r+1)}</span></div><div class="track sk-${a}"><i style="width:${p*100}%;background:currentColor"></i></div><div class="dim">${from?'Fed by '+from:'No habit feeds this yet'}</div></div>`}).join('')
   +'<div class="dim">Ranks never go down. A +1 means you showed up on four of the last seven days.</div></div>';
 function banner(){
  const back_=S.q.filter(r=>Date.now()>=r.t1).length;
  return (back_?`<div class="card event row"><span class="grow">${back_>1?back_+' quests are':'A quest is'} waiting to be collected.</span><button data-p="go" data-id="quests">See</button></div>`:'')
   +(storyReady()?'<div class="card event row"><span class="grow">The story is waiting for you.</span><button data-p="go" data-id="story">Read</button></div>':'');
 }
-const badge=id=>(id==='quests'&&S.q.some(r=>Date.now()>=r.t1))||(id==='story'&&storyReady())?'<b class="badge"></b>':'';
+const badge=id=>id==='story'&&(questsReady()||storyReady())?'<b class="badge"></b>':'';
 // little travellers on the world map
 function travellers(){
  const home=PLACES[0];
@@ -257,7 +292,8 @@ document.addEventListener('click',e=>{
  else if(p==='begin'){begin(id);render();scrollTo(0,0);return}
  else if(p==='pick'){pick(+i);render();scrollTo(0,0);return}
  else if(p==='close'){S.st.cur=null;save();render();scrollTo(0,0);return}
- else if(p==='go'){tab=id;scrollTo(0,0)}
+ else if(p==='go'){tab='story';ssub=id;scrollTo(0,0)}
+ else if(p==='sub'){ssub=id;scrollTo(0,0)}
  render();
 });
 let ready=S.q.filter(r=>Date.now()>=r.t1).length;
