@@ -218,7 +218,7 @@ const grand=(id,base)=>once('grand'+id,()=>{
  R(w/2-4,h-4,8,1,'#d8d0e8');R(w/2-6,h-2,12,1,'#d8d0e8');
  for(const x of [4,w-7]){const y=ty+13;R(x,y,3,7,roof[0]);R(x,y,3,1,'#d8b25a');R(x+1,y+2,1,3,'#ffcf4a');R(x,y+7,1,1,roof[0]);R(x+2,y+7,1,1,roof[0])}
  const gem=(x,y,col,core)=>{R(x,y,3,5,col);R(x-1,y+1,5,3,col);R(x+1,y+1,1,3,core)};
- if(id==='longhouse'||id==='trade')for(let x=11,i=0;x<w-11;x+=4,i++){const y=by+4+Math.round(Math.sin(Math.PI*(x-10)/(w-20))*4);R(x-1,y-1,4,1,'#3a2420');R(x,y,2,2,id==='trade'?['#ff6a8a','#ffcf4a','#7dff9a'][i%3]:'#ffd96a')}
+ if(id==='longhouse'||id==='trade')for(let x=11,i=0;x<w-11;x+=4,i++){const y=by+(id==='longhouse'?24:4)+Math.round(Math.sin(Math.PI*(x-10)/(w-20))*(id==='longhouse'?3:4));R(x-1,y-1,4,1,'#3a2420');R(x,y,2,2,id==='trade'?['#ff6a8a','#ffcf4a','#7dff9a'][i%3]:'#ffd96a')}
  if(id==='lodge')[[-4,3],[-6,2],[-7,0],[-5,0],[4,3],[6,2],[7,0],[5,0]].forEach(([x,y])=>R(w/2+x-1,by+y,2,2,'#f0e6c8'));
  if(id==='herbs')gem(w-13,1,'#7dff9a','#eaffd8');
  if(id==='watch'){disc(R,w/2,4,4,4,'#8ef0ff55');for(const x of [3,w-6]){R(x,ty-3,3,4,'#ff7a28');R(x+1,ty-5,1,4,'#ffd24a')}}
