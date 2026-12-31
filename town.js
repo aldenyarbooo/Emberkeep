@@ -188,6 +188,7 @@ function drawTown(cv,o){
  if(w.kind==='rain'||w.kind==='storm'){const m=Math.round(70+Math.min(1,w.precip/3)*130),slant=Math.min(3,w.wind/12);for(let i=0;i<m;i++){const y=(i*61+t*23)%H,x=((i*47-y*slant*.3)%W+W)%W;R(x,y,1,3,'#b4ccf088');R(x-slant/2,y+3,1,2,'#b4ccf066')}}
  if(w.kind==='snow')for(let i=0;i<110;i++){const y=(i*61+t*(2+i%3))%H,x=(((i*47+Math.sin((t+i)/5)*4+t*w.wind/25)%W)+W)%W;R(x,y,i%4?1:2,i%4?1:2,'#f4f7ff')}
  if(w.kind==='storm'&&(t%57<1||t%57===3))R(0,0,W,H,'rgba(236,236,255,.45)');
+ if(o.festival)bunting(R,t);
  if(o.lanterns)lanterns(R,t);
  if(o.fireworks)fireworks(R,t);
  if(dr&&dr.stage===4){const u=(o.ms%40000)/9000;if(u<1)g.drawImage(flyingArt(dr.color,(t>>2)%2),Math.round(250-u*300),Math.round(30+Math.sin(u*6)*8))}

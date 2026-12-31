@@ -132,14 +132,14 @@ const letter=id=>LETTERS.find(l=>l.id===id);
 function mailCheck(){
  const m=S.mail;m.done=m.done||{};
  if(m.open||(m.last&&Object.entries(S.log).filter(([k,d])=>k>m.last&&Object.values(d).includes(1)).length<3))return;
- const next=LETTERS.find(l=>m.done[l.id]==null&&(!l.need||m.done[l.need]!=null));
+ const next=LETTERS.find(l=>m.done[l.id]==null&&(!l.need||m.done[l.need]!=null||S.st.done[l.need]));
  if(next){m.open=next.id;save()}
 }
 function answer(i){
  const m=S.mail,l=letter(m.open),c=l&&l.c[i];if(!c)return;
  const g=c[2]||0;if(g<0&&gold()<-g)return;
  if(g<0)S.spent=(Number(S.spent)||0)-g;if(g>0)earn(g);
- m.done[l.id]=i;m.open='';m.show=l.id;m.last=key(day(0));save();sfx(g>0?'coin':'tap');
+ if(c[3])bond(c[3]);m.done[l.id]=i;m.open='';m.show=l.id;m.last=key(day(0));save();sfx(g>0?'coin':'tap');
 }
 function mailCard(){
  const m=S.mail,shown=m.show&&letter(m.show),l=m.open&&letter(m.open);
