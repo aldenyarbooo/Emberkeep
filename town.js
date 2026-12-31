@@ -14,7 +14,7 @@ function skyLayer(R,t,sun,moon,night,dusk,w){
  const bands=night?(grey?['#12141f','#181a28','#1f2231','#27293a','#2f3244','#383b4e']:['#0a0d26','#0f1332','#161a40','#1f2450','#2a2f60','#353a70'])
   :sun.alt<1?(grey?['#2a2a44','#3c3854','#524662','#6a546c','#836470','#9a7874']:['#262458','#3f336c','#6b4278','#a5527a','#d96d68','#f29a5e'])
   :dusk?(grey?['#46506e','#5a6280','#74748c','#908694','#aa9a98','#c0ae9c']:['#3f5e9c','#6a78b0','#9c8ab0','#d0969a','#eeab7c','#ffd08a'])
-  :(grey?['#404860','#4e576e','#5e677c','#70788c','#868e9e','#a0a7b2']:['#2c3f7a','#38528c','#48699c','#6084aa','#83a2b8','#b0c2c8']);
+  :(grey?['#5c6c8c','#6c7c9a','#7e8eaa','#92a2bc','#aab8cc','#c4d0de']:['#3b7bd4','#4b91e2','#60a7ec','#7cbcf2','#9dd2f6','#c6e8fb']);
  bands.forEach((c,i)=>{R(0,i*13,W,i>4?40:13,c);if(i)for(let x=0;x<W;x+=2){R(x,i*13-1,1,1,c);if(x%4===0)R(x+1,i*13-3,1,1,c)}});
  if(night){const r=rnd(5),n=Math.round(110*Math.max(0,1-w.cloud/90));for(let i=0;i<n;i++){const x=r()*W,y=r()*70,tw=(i+t)%11;if(tw)R(x,y,1,1,i%4?'#9aa2cc':'#fff');if(i%17===0&&tw){R(x-1,y,3,1,'#cfd6ff');R(x,y-1,1,3,'#cfd6ff')}}}
  // low in the sky means it sits behind the mountains, so it rises and sets over them
