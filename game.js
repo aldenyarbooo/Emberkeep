@@ -63,6 +63,7 @@ function residents(k){
  return here.length?here.map(([id,who,a,b,c])=>{const r=busy(who),line=S.dead[who]?gone[who]:r?(r.id==='rest'?'Resting.':'Away: '+questById(r.id).n.toLowerCase()+'.'):wounded(who)?'Wounded, and pretending otherwise.':c;
   return `<div class="card row">${face(id)}<div class="grow"><b>${a}</b> <span class="dim">${S.dead[who]?'Gone':b}</span><div>${line}</div></div></div>`}).join(''):'<div class="card dim">Nobody else lives here yet. Some buildings draw people in.</div>';
 }
+const buildTime=h=>h===1?'1 hour':h===24?'a full day':h===36?'a day and a half':h+' hours';
 const siteCard=([id,w])=>`<div class="card row" style="margin-top:10px">${icon(buildingArt(id),'house')}<div class="grow"><b>${BUILDINGS[id].n}</b><div class="dim">Being built · <span data-until="${w.t1}">${left(w.t1)}</span> left</div><div class="track"><i data-from="${w.t0}" data-to="${w.t1}" style="width:${Math.min(100,(Date.now()-w.t0)/(w.t1-w.t0)*100)}%"></i></div></div></div>`;
 const buildState=(id,b)=>S.built[id]?(S.newBuilt[id]?tag('o2','Just finished'):'<span class="dim">Built</span>'):S.building[id]?'<span class="dim">Building</span>':buyButton('built',id,b.c);
 views.town=()=>{
@@ -74,7 +75,7 @@ views.town=()=>{
  <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas></div>
  <div class="row" style="margin:6px 0"><span class="dim grow">Drag to explore, pinch to zoom, tap a mark.</span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
  <div class="card" id="place">${placeInfo()}</div>
- <h2>Build</h2>${Object.entries(BUILDINGS).filter(([id,b])=>revealed('built',id,b)).map(([id,b])=>`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div><div class="dim perk">${PERKS[id]}</div>${S.built[id]||S.building[id]?'':`<div class="dim">Takes ${b.h} hours to build.</div>`}</div>${buildState(id,b)}</div>`).join('')}${Object.entries(BUILDINGS).some(([id,b])=>!revealed('built',id,b))?unknown():''}`;
+ <h2>Build</h2>${Object.entries(BUILDINGS).filter(([id,b])=>revealed('built',id,b)).map(([id,b])=>`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div><div class="dim perk">${PERKS[id]}</div>${S.built[id]||S.building[id]?'':`<div class="dim">Takes ${buildTime(b.h)} to build.</div>`}</div>${buildState(id,b)}</div>`).join('')}${Object.entries(BUILDINGS).some(([id,b])=>!revealed('built',id,b))?unknown():''}`;
 };
 
 // ---- character and shop ----
@@ -117,7 +118,7 @@ function buy(type,id){
  const item=type==='built'?BUILDINGS[id]:type==='pots'?POTIONS[id]:WEAPONS[id]||ARMOR[id],again=type==='pots',work=type==='built';
  const taken=()=>!again&&(!!S[type][id]||(work&&!!S.building[id]));
  if(!item||taken()||(!again&&!revealed(type,id,item))||(again&&!S.st.done[item.from])||gold()<item.c)return;
- ask(`Spend ${item.c} gold on ${item.n}?`+(work?` It takes ${item.h} hours to build.`:''),()=>{
+ ask(`Spend ${item.c} gold on ${item.n}?`+(work?` It takes ${buildTime(item.h)} to build.`:''),()=>{
   if(taken()||gold()<item.c)return;
   S.spent=(Number(S.spent)||0)+item.c;
   if(again)pot(id);else if(work)S.building[id]={t0:Date.now(),t1:Date.now()+item.h*36e5};
