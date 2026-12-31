@@ -44,10 +44,9 @@ function raidPlan(){
 function raidResolve(){
  const r=S.raid;if(!r||Date.now()<r.t)return false;
  // habits count for the day of the raid, even if you look later
- fight={kind:r.kind,end:0};
  const late=key(day(0))!==key(new Date(r.t)),def=defense()-(late?habitsOn(key(day(0)))-habitsOn(key(new Date(r.t))):0),[name]=RAIDERS[r.kind],roll=die6(S.seed+'fight'+r.day);
  S.raid=null;
- if(def+roll>=r.str+2){earn(3);fight.won=true;report(name+' at the gates · Success','Your town held. They left quicker than they came, and dropped a few things on the way.','+3 gold')}
+ if(def+roll>=r.str+2){earn(3);report(name+' at the gates · Success','Your town held. They left quicker than they came, and dropped a few things on the way.','+3 gold')}
  else{
   const up=Object.keys(S.built).filter(id=>S.built[id]&&!damaged(id));let lost;
   if(up.length&&hash(S.seed+'hit'+r.day)%3){const id=up[hash(S.seed+'which'+r.day)%up.length];S.damage=S.damage||{};S.damage[id]=true;lost=BUILDINGS[id].n+' was damaged. Repair it in the Town tab.'}
@@ -153,36 +152,23 @@ const withLife=view=>()=>view().replace('<h2>Residents</h2>',raidCard()+repairCa
 const lifeTown=()=>({marks:townMarks(),damage:Object.keys(S.damage||{}).filter(damaged),raid:S.raid?{kind:S.raid.kind,p:raidNear(),traps:S.raid.traps}:null,guests:visitorsToday().map(v=>({id:v.id,n:v.n,cloak:v.p.cloak,waiting:answered(v.id)===undefined}))});
 
 // ---------- what you see in the town and on the map ----------
-let fight=null;                 // the last raid, replayed once when you look at the town
 const arrived={};               // when each visitor first walked into view
 const raidNear=()=>{const r=S.raid,from=r.from||r.t-6*36e5;return Math.max(0,Math.min(1,(Date.now()-from)/(r.t-from||1)))};
 const CLOAK={moss:'#4a8a5a',crimson:'#c22e48',midnight:'#4a4ac0',gold:'#e0a030',snow:'#d0d8f0'};
 function person(R,x,y,v,t,walking){
- const c=CLOAK[v.cloak],kid=v.id==='child',o='#150c1a',s=walking?t%2:0;
- y+=kid?2:0;
- R(x-3,y,8,1,'#00000066');
- R(x-2,y-(kid?9:12),6,kid?9:12,o);                       // outline
- R(x-1,y-(kid?8:11),4,3,'#f0b890');R(x-1,y-(kid?8:11),4,1,'#3a2418');
- R(x-1,y-(kid?5:8),4,kid?3:5,c);
- R(x-1+s,y-2,1,2,'#3a2418');R(x+2-s,y-2,1,2,'#3a2418');
- if(v.id==='peddler'){R(x+3,y-9,4,5,o);R(x+3,y-8,3,3,'#a9764a')}
- if(v.id==='bard'){R(x+2,y-7,3,3,'#c29061');R(x+4,y-10,1,4,'#8a5a3a')}
- if(v.id==='soldier'){R(x+4,y-15,1,15,'#8a5a3a');R(x+4,y-16,1,2,'#e8eef8');R(x-1,y-11,4,2,'#b4bccc')}
- if(v.id==='pilgrim'||v.id==='shepherd'){R(x-4,y-13,1,13,'#a9764a');R(x-4,y-13,2,1,'#a9764a')}
- if(v.id==='shepherd'){R(x+5,y-3,5,3,'#f0ece4');R(x+9,y-4,2,2,'#2a2430')}
- if(v.id==='tinker'){R(x+3,y-5,3,3,'#8a96a8')}
-}
-function foe(R,x,y,kind,t,i,disc_){
- const o='#150c1a',s=(t+i)%2;
- if(kind===0){ // wolves
-  R(x-1,y-6,11,7,o);R(x,y-5,8,3,'#9a96a8');R(x+6,y-7,4,4,'#9a96a8');R(x+7,y-8,1,1,'#9a96a8');R(x+8,y-6,1,1,'#ffd24a');R(x-2,y-6+s,2,2,'#9a96a8');R(x+1+s,y-2,1,2,'#6a6678');R(x+6-s,y-2,1,2,'#6a6678');return}
- if(kind===3){ // marsh lamps
-  const h=y-6-(t+i*3)%4;disc_(R,x+2,h,5,5,'#5affd033');disc_(R,x+2,h,3,3,'#5affd066');R(x+1,h-1,3,3,'#d8fff0');R(x+2,h+3,1,3,'#2a5a50');return}
- const body=['','#5a3a48','#c0552a','','#2a5a8a'][kind];
- R(x-2,y-13,7,14,o);R(x-1,y-11,4,3,'#f0b890');R(x-1,y-8,4,5,body);R(x-1+s,y-2,1,2,'#2a1a14');R(x+2-s,y-2,1,2,'#2a1a14');
- if(kind===1){R(x-1,y-12,4,2,body);disc_(R,x+6,y-11,4,4,'#ff9a3c44');R(x+5,y-9,1,6,'#8a5a3a');R(x+5,y-12,2,3,'#ffb13a');R(x+5,y-11,1,1,'#fff4c0')}
- if(kind===2){R(x-1,y-12,4,2,'#b4bccc');R(x+5,y-17,1,16,'#8a5a3a');R(x+5,y-18,3,2,'#e8eef8');R(x+7,y-17,1,3,'#e8eef8')}
- if(kind===4){R(x-1,y-12,4,2,'#e8eef8');R(x-4,y-8,4,5,'#c8b070');R(x-3,y-7,2,3,'#8a5a3a');R(x+5,y-11,1,8,'#8a5a3a');R(x+5,y-12,3,3,'#e8eef8')}
+ const c=CLOAK[v.cloak],kid=v.id==='child',o='#150c1a',s=walking?t%2:0,h=kid?8:10;
+ y+=kid?1:0;
+ R(x-2,y-1,6,1,'#00000066');
+ R(x-2,y-h,5,h,o);                                       // outline
+ R(x-1,y-h+1,3,3,'#f0b890');R(x-1,y-h+1,3,1,'#3a2418');
+ R(x-1,y-h+4,3,h-6,c);
+ R(x-1+s,y-2,1,2,'#3a2418');R(x+1-s,y-2,1,2,'#3a2418');
+ if(v.id==='peddler'){R(x+2,y-8,3,4,o);R(x+2,y-7,2,2,'#a9764a')}
+ if(v.id==='bard'){R(x+2,y-6,2,2,'#c29061');R(x+3,y-8,1,3,'#8a5a3a')}
+ if(v.id==='soldier'){R(x+3,y-12,1,12,'#8a5a3a');R(x+3,y-13,1,2,'#e8eef8');R(x-1,y-h+1,3,1,'#b4bccc')}
+ if(v.id==='pilgrim'||v.id==='shepherd'){R(x-3,y-11,1,11,'#a9764a');R(x-3,y-11,2,1,'#a9764a')}
+ if(v.id==='shepherd'){R(x+4,y-3,4,3,'#f0ece4');R(x+7,y-4,2,2,'#2a2430')}
+ if(v.id==='tinker'){R(x+2,y-5,2,3,'#8a96a8')}
 }
 function lifeScene(R,t,o,hits,disc_){
  const now=Date.now();
@@ -197,28 +183,11 @@ function lifeScene(R,t,o,hits,disc_){
   const k=key(day(0))+v.id;arrived[k]=arrived[k]||now+i*900;
   const f=Math.max(0,Math.min(1,(now-arrived[k])/4500)),tx=i?142:96,x=Math.round(119+(tx-119)*Math.max(0,f*2-1)),y=Math.round(262+(190-262)*Math.min(1,f*2));
   person(R,x,y,v,t,f<1);
-  if(v.waiting&&f===1){const b=(t>>2)%2;R(x-1,y-21-b,4,8,'#150c1a');R(x,y-20-b,2,4,'#ffd24a');R(x,y-15-b,2,1,'#ffd24a')}
-  hits.push({id:'guest'+i,n:v.n,x:x-4,y:y-16,w:10,h:18});
+  if(v.waiting&&f===1){const b=(t>>2)%2;R(x-1,y-18-b,3,7,'#150c1a');R(x,y-17-b,1,3,'#ffd24a');R(x,y-13-b,1,1,'#ffd24a')}
+  hits.push({id:'guest'+i,n:v.n,x:x-4,y:y-14,w:10,h:16});
  });
- // raiders creep up from the trees as the hour draws near
- if(o.raid){
-  const p=o.raid.p,y=Math.round(279-p*9);
-  [[72,0],[88,3],[150,1],[166,4],[60,-2]].slice(0,3+Math.round(p*2)).forEach(([x,dy],i)=>foe(R,x+Math.round(p*(x<119?12:-12)),y+Math.min(0,dy),o.raid.kind,t,i,disc_));
-  hits.push({id:'foe',n:RAIDERS[o.raid.kind][0],x:56,y:y-18,w:124,h:20});
- }
- // the fight itself
- if(fight){
-  fight.end=fight.end||now+14000;
-  if(now>fight.end){fight=null;return}
-  const left_=(fight.end-now)/14000,flee=fight.won&&left_<.4?(0.4-left_)*200:0,through=!fight.won&&left_<.45?(.45-left_)*80:0;
-  [[92,268],[106,272],[128,269],[143,273],[78,272]].forEach(([x,y],i)=>foe(R,Math.round(x+(x<119?-flee:flee)),Math.round(y-through+((t+i*2)%4<2?-2:0)),fight.kind,t,i,disc_));
-  if(left_>.35){
-   for(let i=0;i<5;i++){const a=((t*3+i*7)%20)/20,sx=i%2?188:60,x=Math.round(sx+(98+i*11-sx)*a),y=Math.round(216+(262-216)*a);R(x,y,3,1,'#fff2cf');R(x+(sx<119?-2:3),y-1,2,1,'#c29061')}
-   for(let i=0;i<4;i++)if((t+i*3)%5<2){const x=96+i*15,y=256+(i%2)*6;R(x-2,y,5,1,'#fff4c0');R(x,y-2,1,5,'#fff4c0');R(x,y,1,1,'#ff7a28')}
-  }
- }
 }
-const WAY=[[-190,30],[-40,180],[190,-10],[140,140],[150,-130]];  // where each kind marches from
+const WAY=[[-118,24],[-36,86],[122,-8],[100,76],[96,-78]];  // where each kind marches from
 const RAID_ICON=[['o.....o','oo...oo','ooooooo','oyoooyo','ooooooo','.oowoo.','..ooo..'],['...e...','..eye..','..eee..','...o...','...o...','...o...','...o...'],['..www..','.wwwww.','.wrrrw.','.ooooo.','.orrro.','..ooo..','.......'],['..ccc..','.cwwwc.','.cwwwc.','.cwwwc.','..ccc..','...c...','...c...'],['...w...','...ww..','...www.','...w...','ooooooo','.ooooo.','..ooo..']];
 function mapRaid(marker,X,Y,names){
  const r=S.raid;if(!r)return;

@@ -51,7 +51,7 @@ const buyButton=(type,id,cost,req)=>req&&!S.built[req]?`<span class="dim">Needs 
 
 // ---- town and map ----
 const home=PLACES[0];
-const homeView=()=>({x:home.x-230,y:home.y-175,w:460});
+const homeView=()=>({x:home.x-135,y:home.y-108,w:270});
 let map=homeView(),picked='home';
 function placeInfo(){
  const p=PLACES.find(x=>x.id===picked)||home,st=placeState(p);
@@ -141,15 +141,15 @@ function buy(type,id){
  });
 }
 function zoom(f,cx=.5,cy=.5){
- const w=Math.max(220,Math.min(2400,map.w*f));
+ const w=Math.max(130,Math.min(2660,map.w*f));
  map={x:map.x+(map.w-w)*cx,y:map.y+(map.w-w)*.76*cy,w};
  panned(0,0);
 }
 function panned(dx,dy){
  // keep inside the painted world, centred when the view is wider than it
  const fit=(v,lo,hi,size)=>size>hi-lo?(lo+hi-size)/2:Math.max(lo,Math.min(hi-size,v));
- map.x=fit(map.x+dx,-700,1780,map.w);
- map.y=fit(map.y+dy,-500,1180,map.w*.76);
+ map.x=fit(map.x+dx,MAP_X,MAP_X+MAP_W,map.w);
+ map.y=fit(map.y+dy,MAP_Y,MAP_Y+MAP_H,map.w*.76);
  showMap();
 }
 const showMap=()=>{const c=$('#mapc');if(c)drawMap(c,map,PLACES,placeState,picked,travellers(),Object.keys(S.building).length>0)};
@@ -219,7 +219,7 @@ document.addEventListener('click',e=>{
  else if(g==='look'){S.hero[prop]=+v;save()}
  else if(g==='zin'){zoom(.75);return}
  else if(g==='zout'){zoom(1.33);return}
- else if(g==='world'){map={x:-700,y:-500,w:2400};panned(0,0);return}
+ else if(g==='world'){map={x:MAP_X,y:MAP_Y,w:MAP_W};panned(0,0);return}
  else if(g==='homeview'){map=homeView();picked='home';$('#place').innerHTML=placeInfo();panned(0,0);return}
  else if(g==='skyoff'){sky={};keepSky()}
  else if(g==='skyon'){navigator.geolocation.getCurrentPosition(p=>{sky={at:[p.coords.latitude.toFixed(1),p.coords.longitude.toFixed(1)]};keepSky();render();weather(true)},()=>tell('Location was not allowed, so the sky follows the clock only.'));return}
