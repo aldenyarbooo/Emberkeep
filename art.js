@@ -163,9 +163,84 @@ function itemArt(id){return once('icon'+id,()=>{
   if(id==='locket'){line(2,0,6,5,GOLD);line(11,0,7,5,GOLD);R(4,6,6,7,GOLD);R(3,7,8,5,GOLD);R(5,8,4,3,'#2a1a14');R(4,7,2,1,SHINE)}
  },'#150c1a');
 })}
-function buildingArt(id){
- if(id==='palisade')return once('icon-wall',()=>{const c=mk(24,22),g=c.getContext('2d'),R=pen(g);[0,6,12,18].forEach((x,i)=>{g.drawImage(wallBlock(),x,12+(i%2));g.drawImage(wallBlock(),x,6+(i%2))});[1,19].forEach(x=>{R(x+1,3,1,6,'#3a2420');R(x,1,3,3,'#ff7a28');R(x+1,0,1,2,'#ffd24a')});return c});
- return{longhouse:tavern,lodge:hall,herbs:witch,smithy:forge,watch:mtower,trade:bazaar,shrine,archive}[id]();
+// ---------- building levels: wooden huts first, grand halls last ----------
+const STRAW=['#b99a4e','#8e7236','#e0c878'];
+const logs=(R,x,y,w,h)=>{R(x,y,w,h,'#8a5a3a');for(let j=y+2;j<y+h;j+=3)R(x,j,w,1,'#5f3d29');for(let j=y;j<y+h-1;j+=3){R(x,j,2,2,'#d9ab74');R(x+w-2,j,2,2,'#d9ab74')}};
+const thatch=(R,cx,top,bot,half,c)=>{for(let y=top;y<=bot;y++){const w=Math.max(2,Math.round(half*(y-top+1)/(bot-top+1)));R(cx-w,y,w*2,1,c[0]);R(cx,y,w,1,c[1]);if((y-top)%3===2)for(let x=cx-w+1;x<cx+w;x+=3)R(x,y,1,1,c[2])}
+ for(let x=cx-half;x<cx+half;x+=2)R(x,bot+1,1,1,c[1]);R(cx-2,top-2,1,3,'#8a5a3a');R(cx+1,top-2,1,3,'#8a5a3a')};
+const door=(R,x,y,h)=>{R(x,y,6,h,'#2a1612');R(x+1,y+1,4,h-1,'#6a3c24');R(x+1,y+1,1,h-1,'#54301e');R(x+4,y+(h>>1),1,1,'#ffcf4a')};
+const HUTS={
+ longhouse:()=>{const c=sprite(38,30,R=>{
+   R(27,3,5,14,'#6a6780');R(30,3,2,14,'#4c4964');R(26,2,7,2,'#8a87a0');logs(R,5,17,28,12);thatch(R,19,5,17,18,STRAW);door(R,16,21,8);
+   R(0,18,6,1,'#3a2420');R(0,18,1,11,'#3a2420');R(1,20,5,5,'#6a3c24');R(2,21,2,3,'#ffcf4a');R(4,22,1,1,'#ffcf4a');
+   R(33,23,4,6,'#7a4f33');R(33,24,4,1,'#3a2420');R(33,27,4,1,'#3a2420')});c.smoke=[30,3];return windows(c,[[9,22,3,3],[26,22,3,3]])},
+ lodge:()=>windows(sprite(31,26,R=>{
+   logs(R,4,14,20,11);thatch(R,14,5,14,14,['#5a6a3a','#3e4a2a','#8a9a5c']);door(R,11,18,7);
+   [[10,3],[9,2],[8,1],[8,0],[9,0],[17,3],[18,2],[19,1],[19,0],[18,0],[10,1],[17,1]].forEach(([x,y])=>R(x,y,1,1,'#e8dcc0'));
+   R(25,14,1,11,'#3a2420');R(30,14,1,11,'#3a2420');R(25,14,6,1,'#3a2420');R(26,16,4,6,'#b08058');R(27,17,2,4,'#8a5c3e')}),[[7,19,2,2]]),
+ herbs:()=>{const c=sprite(26,26,R=>{
+   logs(R,7,14,16,11);thatch(R,15,4,14,10,['#5f7a48','#42583a','#9ab874']);door(R,12,18,7);
+   [[8,15,'#7fcf5a'],[10,15,'#b39ae0'],[20,15,'#e8627a'],[22,15,'#7fcf5a']].forEach(([x,y,k])=>{R(x,y,1,1,'#c9b27a');R(x,y+1,2,3,k)});
+   disc(R,3,21,3,3,'#2c2a38');R(1,18,5,1,'#7dff9a');R(2,16,1,1,'#7dff9a');R(1,24,1,1,'#2c2a38');R(5,24,1,1,'#2c2a38')});c.smoke=[4,16];return windows(c,[[20,20,2,2,'#6ae890']])},
+ smithy:()=>{const c=sprite(32,24,R=>{
+   R(2,8,2,15,'#5f3d29');R(21,8,2,15,'#5f3d29');R(26,1,4,12,'#6a6780');R(25,0,6,2,'#8a87a0');
+   for(let x=0;x<25;x++){const y=8-Math.round(x*5/24);R(x,y,1,4,x%4===0?'#5f3d29':'#9a6a44');R(x,y+4,1,1,'#3a2420')}
+   R(22,12,10,11,'#6a6780');R(28,12,4,11,'#4c4964');R(22,12,10,1,'#8a87a0');R(24,16,6,6,'#1c0e10');
+   R(8,17,8,2,'#54505e');R(6,17,2,1,'#54505e');R(10,19,4,2,'#2c2a38');R(9,21,6,2,'#2c2a38');R(17,19,4,4,'#7a4f33');R(17,19,4,1,'#3ac8e8')});c.smoke=[28,1];return windows(c,[[25,17,3,3,'#ff7a28']])},
+ watch:()=>{const c=sprite(19,36,R=>{
+   for(let i=0;i<8;i++){R(5+i,22+i,1,1,'#5f3d29');R(12-i,22+i,1,1,'#5f3d29')}
+   R(3,16,2,20,'#8a5a3a');R(14,16,2,20,'#8a5a3a');R(7,17,1,19,'#c29061');R(11,17,1,19,'#c29061');for(let y=19;y<35;y+=3)R(8,y,3,1,'#c29061');
+   R(1,14,17,3,'#9a6a44');R(1,16,17,1,'#5f3d29');R(2,9,1,5,'#5f3d29');R(16,9,1,5,'#5f3d29');R(2,11,15,1,'#8a5a3a');thatch(R,9,3,8,9,STRAW)});c.win=[[9,11,2,2,'#ffcf4a']];
+   const R=pen(c.getContext('2d'));R(9,11,2,2,'#ffcf4a');return c},
+ trade:()=>sprite(25,19,R=>{
+   R(3,4,1,13,'#5f3d29');R(19,4,1,13,'#5f3d29');for(let x=1;x<22;x++)R(x,2,1,x%4<2?5:4,x%6<3?'#c8b890':'#9a8a62');
+   R(2,11,19,6,'#7a4f33');R(2,11,19,1,'#c29061');R(2,14,19,1,'#5f3d29');R(5,9,3,2,'#e8a040');R(10,9,3,2,'#c0394a');R(15,9,3,2,'#7fcf5a');
+   R(21,13,4,5,'#9a6a44');R(21,15,4,1,'#5f3d29');disc(R,1,15,1,2,'#c8b890')}),
+ shrine:()=>{const c=sprite(16,18,R=>{
+   R(2,15,12,3,'#57546a');R(5,3,6,12,'#8a87a0');R(6,2,4,1,'#8a87a0');R(9,3,2,12,'#6a6780');R(7,6,1,5,'#8ef0ff');R(6,8,3,1,'#8ef0ff');
+   for(const x of [2,13]){R(x,12,1,3,'#e8e0d0');R(x,10,1,2,'#ffd24a')}});c.win=[[8,7,1,5,'#8ef0ff']];return c},
+ archive:()=>windows(sprite(29,26,R=>{
+   logs(R,4,14,20,11);thatch(R,14,4,14,14,['#8a7a58','#66593e','#c0b088']);door(R,11,18,7);
+   R(11,9,6,4,'#f0e6c8');R(11,9,1,4,'#c8b890');R(16,9,1,4,'#c8b890');R(13,10,2,1,'#6a4430');
+   R(24,22,5,3,'#a3243a');R(24,20,4,2,'#3a5a98');R(25,18,3,2,'#3f7048')}),[[7,19,2,2],[21,19,2,2]])
+};
+const ROOFS={longhouse:['#7a2f46','#541c34','#b0506a'],lodge:['#2f5248','#20383a','#4a7a68'],herbs:['#553a80','#38245c','#8c6ab8'],smithy:['#44486a','#2a2c48','#7a7ea0'],
+ watch:['#2f4a86','#1e2f60','#5a7ac0'],trade:['#6a3470','#451e52','#a060a8'],shrine:['#2f6a5a','#1e463c','#6ab89a'],archive:['#7a5a30','#54401e','#c29a52']};
+const turret=(c,th)=>once('turret'+c[0]+th,()=>sprite(10,th,R=>{R(1,9,8,th-9,'#8a87a0');R(5,9,4,th-9,'#6a6780');for(let y=13;y<th-3;y+=4)R(1,y,8,1,'#57546a');R(0,th-2,10,2,'#57546a');spireRoof(R,5,3,10,4,c);R(3,th-10,3,5,'#24161f');R(4,th-9,1,3,'#ffd96a')}));
+// the last level: the hall raised on stone, with towers, banners and something of its own
+const grand=(id,base)=>once('grand'+id,()=>{
+ const roof=ROOFS[id],w=base.width+16,h=base.height+10,c=mk(w,h),g=c.getContext('2d'),R=pen(g);
+ const th=Math.max(20,Math.round(base.height*.7)),t=turret(roof,th),ty=h-2-t.height,bx=8,by=h-4-base.height;
+ g.drawImage(t,0,ty);g.drawImage(t,w-t.width,ty);
+ if(id==='smithy'){R(bx+5,by+1,5,14,'#4a475c');R(bx+4,by,7,2,'#8a87a0')}
+ g.drawImage(base,bx,by);
+ R(2,h-6,w-4,5,'#6a6780');R(2,h-6,w-4,1,'#b4aec4');for(let x=6;x<w-4;x+=6)R(x,h-5,1,4,'#4c4964');R(2,h-1,w-4,1,'#24161f');
+ R(w/2-4,h-4,8,1,'#d8d0e8');R(w/2-6,h-2,12,1,'#d8d0e8');
+ for(const x of [4,w-7]){const y=ty+13;R(x,y,3,7,roof[0]);R(x,y,3,1,'#d8b25a');R(x+1,y+2,1,3,'#ffcf4a');R(x,y+7,1,1,roof[0]);R(x+2,y+7,1,1,roof[0])}
+ const gem=(x,y,col,core)=>{R(x,y,3,5,col);R(x-1,y+1,5,3,col);R(x+1,y+1,1,3,core)};
+ if(id==='longhouse'||id==='trade')for(let x=11,i=0;x<w-11;x+=4,i++){const y=by+4+Math.round(Math.sin(Math.PI*(x-10)/(w-20))*4);R(x-1,y-1,4,1,'#3a2420');R(x,y,2,2,id==='trade'?['#ff6a8a','#ffcf4a','#7dff9a'][i%3]:'#ffd96a')}
+ if(id==='lodge')[[-4,3],[-6,2],[-7,0],[-5,0],[4,3],[6,2],[7,0],[5,0]].forEach(([x,y])=>R(w/2+x-1,by+y,2,2,'#f0e6c8'));
+ if(id==='herbs')gem(w-13,1,'#7dff9a','#eaffd8');
+ if(id==='watch'){disc(R,w/2,4,4,4,'#8ef0ff55');for(const x of [3,w-6]){R(x,ty-3,3,4,'#ff7a28');R(x+1,ty-5,1,4,'#ffd24a')}}
+ if(id==='shrine')gem(w/2-1,0,'#8ef0ff','#e8feff');
+ if(id==='archive'){disc(R,w/2,4,3,3,'#ffcf4a');R(w/2-1,2,2,2,'#fff4c0')}
+ c.win=(base.win||[]).map(([x,y,...r])=>[x+bx,y+by,...r]).concat([[4,ty+th-9,1,3],[w-t.width+4,ty+th-9,1,3]]);
+ const chimney={longhouse:[bx+11,by+4],herbs:[bx+25,by+13],smithy:[bx+30,by+1]}[id];if(chimney)c.smoke=chimney;
+ return c;
+});
+// the three kinds of wall
+const stakeBlock=()=>once('stakes',()=>sprite(5,8,R=>{for(const x of [0,3]){R(x,2,2,6,'#9a6a44');R(x+1,2,1,6,'#6a4430');R(x,1,1,1,'#d9ab74')}R(2,3,1,5,'#7a4f33');R(0,4,5,1,'#4a2e20')}));
+const highBlock=()=>once('high',()=>sprite(5,11,R=>{R(0,2,5,9,'#8a87a0');R(3,2,2,9,'#6a6780');R(0,5,5,1,'#4c4964');R(0,8,5,1,'#4c4964');R(0,0,2,2,'#b4aec4');R(3,0,2,2,'#8a87a0')}));
+const wallTower=()=>once('wtower',()=>sprite(11,22,R=>{R(1,9,9,13,'#8a87a0');R(6,9,4,13,'#6a6780');R(1,9,9,1,'#b4aec4');spireRoof(R,5,3,9,5,['#7a2f46','#541c34','#b0506a']);R(4,13,3,4,'#ffd96a')}));
+const wallArt=l=>l>=3?highBlock():l===2?wallBlock():stakeBlock();
+function buildingArt(id,level=1){
+ level=Math.max(1,Math.min(3,level));
+ if(id==='palisade')return once('icon-wall'+level,()=>{const b=wallArt(level),c=mk(24,level>1?22:b.height+1),g=c.getContext('2d'),R=pen(g);
+  [0,6,12,18].forEach((x,i)=>{g.drawImage(b,x,c.height-b.height-(i%2));if(level>1)g.drawImage(b,x,16-b.height+(i%2))});
+  if(level>1)[1,19].forEach(x=>{R(x+1,3,1,6,'#3a2420');R(x,1,3,3,'#ff7a28');R(x+1,0,1,2,'#ffd24a')});return c});
+ if(level===1)return once('hut'+id,HUTS[id]);
+ const base={longhouse:tavern,lodge:hall,herbs:witch,smithy:forge,watch:mtower,trade:bazaar,shrine,archive}[id]();
+ return level===2?base:grand(id,base);
 }
 const icon=(c,cls='')=>`<span class="pic ${cls}"><img src="${url(c)}" alt="" style="width:${c.width*(c.width>26||c.height>26?1:c.width>18||c.height>18?2:3)}px"></span>`;
 // small portraits for the people who live with you

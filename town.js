@@ -59,6 +59,12 @@ const siteArt=(w,h,stage)=>once('site'+w+'x'+h+'s'+stage,()=>{
  });
  art.top=top;return art;
 });
+const scaffoldArt=(w,h,stage)=>once('scaf'+w+'x'+h+'s'+stage,()=>sprite(w,h,R=>{
+ const top=Math.round(h*(.55-.22*stage)),arm=Math.max(8,Math.round(w*.24));
+ for(const x of [1,w-3]){R(x,top,2,h-top,'#d9ab74');R(x+1,top,1,h-top,'#a8784c')}
+ for(let i=0;i<=stage;i++){const y=h-9-i*Math.floor(h*.22);for(const x of [0,w-arm]){R(x,y,arm,2,'#c29061');R(x,y+2,arm,1,'#6a4430')}}
+ R(0,h-2,arm,2,'#8a87a0');R(w-arm,h-2,arm,2,'#8a87a0');
+}));
 const stake=()=>once('stake',()=>sprite(2,3,R=>{R(0,0,2,3,'#d9ab74');R(1,0,1,3,'#a8784c')}));
 function drawTown(cv,o){
  const g=cv.getContext('2d'),R=pen(g),t=o.frame,b=o.built,w=o.weather,W=VW,H=VH;
@@ -74,7 +80,7 @@ function drawTown(cv,o){
  for(let i=0;i<900;i++){const x=r()*W,y=89+r()*190;P(x,y,1,1,i%3?'#365140':'#6a8c68')}
  if(w.kind==='snow')for(let i=0;i<60;i++){const x=r()*W,y=92+r()*186,k=2+r()*6;disc(P,x,y,k,k/3,'#c4cde0');disc(P,x-1,y-1,k*.6,k/5,'#eef2fa')}
  // the clearing is small at first and widens with every building
- const c=o.building||{},n=Object.keys(b).length,m=n+Object.keys(c).length,wallAt=b.palisade||'palisade' in c,cx=120,cy=180,rx=wallAt?86:Math.min(86,36+m*9),ry=wallAt?64:Math.min(64,25+m*6);
+ const lv=id=>Number(b[id])||0,c=o.building||{},n=Object.keys(b).length,m=n+Object.keys(c).length,wallAt=b.palisade||'palisade' in c,cx=120,cy=180,rx=wallAt?86:Math.min(86,36+m*9),ry=wallAt?64:Math.min(64,25+m*6);
  const sx=y=>212+Math.sin(y/21)*8-(y-90)*.05;
  for(let y=88;y<H;y++){const x=sx(y),k=2+(y-90)*.025;P(x-k-1,y,k*2+2,1,'#7c8c80');P(x-k,y,k*2,1,'#34608c');P(x-k,y,1,1,'#356f9a')}
  for(let i=0;i<26;i++){const y=92+(i*23+t*2)%186;P(sx(y)-2+(i*5)%5,y,2,1,'#cdeaf7')}
@@ -88,29 +94,32 @@ function drawTown(cv,o){
  const items=[],add=(img,x,y,extra)=>items.push({img,x,y,base:y+img.height,extra});
  const open=[];// room cut out of the forest for each building
  const put=(img,x,y,extra)=>{add(img,x,y,extra);open.push([x-6,y+4,x+img.width+2,y+img.height+8])};
- const sites=[];// each one is drawn where the finished building will stand
- const site=(id,done,x,y)=>{if(!(id in c))return;const p=c[id],art=siteArt(done.width-2,done.height-2,p<.34?0:p<.67?1:2);
-  put(art,x,y);add(tPile(),x-5,y+done.height-7);sites.push({p,x,y:y+art.top,w:art.width,foot:y+art.height})};
- site('longhouse',tavern(),97,121);site('watch',mtower(),168,88);site('lodge',hall(),161,154);site('herbs',witch(),58,153);
- site('smithy',forge(),150,200);site('trade',bazaar(),80,214);site('shrine',shrine(),23,140);site('archive',archive(),128,93);
- if(b.longhouse)put(tavern(),97,121,'smoke');else put(ftent(['#5a4a78','#3a2e58']),101,166);
- if(b.watch)put(mtower(),168,88);
- if(b.lodge){put(hall(),161,154);add(tPile(),153,190)}
- if(b.herbs){put(witch(),58,153,'smoke');for(let i=0;i<4;i++){P(56,196+i*4,24,2,'#4a3038');for(let x=58;x<79;x+=4)P(x,195+i*4,2,2,['#7fcf5a','#e8627a','#f2c14e','#b39ae0'][i])}open.push([50,188,82,212])}
- if(b.smithy)put(forge(),150,200,'smoke');
- if(b.trade)put(bazaar(),80,214);
+ const sites=[];
+ // every building keeps its own spot (middle of its doorstep), however big it grows
+ const SPOT={longhouse:[121,165],watch:[180,144],lodge:[179,188],herbs:[74,193],smithy:[169,234],trade:[93,236],shrine:[33,164],archive:[144,125]};
+ const spot=(id,art,l)=>[Math.round(SPOT[id][0]-art.width/2)-(l>2&&id==='smithy'?7:0),SPOT[id][1]-art.height];
+ for(const id in SPOT){
+  const have=lv(id);
+  if(have){const art=buildingArt(id,have),[x,y]=spot(id,art,have);put(art,x,y,have>1&&['longhouse','herbs','smithy'].includes(id)?'smoke':0)}
+  if(!(id in c))continue;
+  // a new building goes up from its footings; an upgrade gets scaffolding around what is there
+  const p=c[id],stage=p<.34?0:p<.67?1:2,next=buildingArt(id,have+1),[x,y]=spot(id,next,have+1);
+  const art=have?scaffoldArt(next.width-2,next.height-2,stage):siteArt(next.width-2,next.height-2,stage);
+  put(art,x,y);add(tPile(),x-5,y+next.height-7);sites.push({p,x,y:y+(have?0:art.top),w:art.width,foot:y+art.height});
+ }
+ if(!b.longhouse)put(ftent(['#5a4a78','#3a2e58']),101,166);
+ if(b.lodge)add(tPile(),153,190);
+ if(b.herbs){for(let i=0;i<4;i++){P(56,196+i*4,24,2,'#4a3038');for(let x=58;x<79;x+=4)P(x,195+i*4,2,2,['#7fcf5a','#e8627a','#f2c14e','#b39ae0'][i])}open.push([50,188,82,212])}
  if(n>=3)put(fwell(),96,156);
  if(n>=5){put(ftent(['#3f6a66','#27484a']),140,144);put(ftent(['#7a3448','#541e34']),72,142);
   P(120,228,30,22,'#5a4030');for(let y=230;y<249;y+=4){P(121,y,28,1,'#3e2c22');for(let x=123;x<148;x+=3)P(x,y-1,1,2,'#c8a84a')}open.push([114,218,148,252])}
  if(!n){add(tPile(),97,184);P(128,190,9,3,'#7a4f33');P(128,190,9,1,'#a8744a')}
  if(at('shrine')){dirt([[108,176],[82,168],[60,162],[40,162]]);open.push([18,136,46,170])}
- if(b.shrine)put(shrine(),23,140);
  if(at('archive'))dirt([[128,172],[134,140],[143,122]]);
- if(b.archive)put(archive(),128,93);
  add(fOak(),12,104);
  const near=(x,y)=>paths.some(pts=>pts.some((p,i)=>{if(!i)return false;const [ax,ay]=pts[i-1],dx=p[0]-ax,dy=p[1]-ay,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-ax-u*dx,y-ay-u*dy)<8}));
  const kinds=[tPine('#24504c','#193a40','#3a7066'),tPine('#1c3f46','#132e3a','#2f5c5c'),tPine('#2c5a48','#1f4038','#4a7c5c')];
- const trees=once('forest'+rx+Object.keys(b).sort()+'|'+Object.keys(c).sort(),()=>{const jr=rnd(21),list=[];
+ const trees=once('forest'+rx+Object.entries(b).sort()+'|'+Object.keys(c).sort(),()=>{const jr=rnd(21),list=[];
   for(let gy=84,row=0;gy<H;gy+=7,row++)for(let gx=-6+(row%2)*4;gx<W;gx+=8){
    const x=gx+jr()*4-2,y=gy+jr()*3-1,mx=x+5,my=y+13,k=Math.floor(jr()*3),edge=jr()*.35;
    if(((mx-cx)/rx)**2+((my-cy)/(my>cy&&n?Math.min(84,ry+20):ry))**2<1+edge)continue;
@@ -119,14 +128,16 @@ function drawTown(cv,o){
    list.push([k,x,y,row*3+gx])}
   return list});
  for(const [k,x,y,s] of trees)add(kinds[k],x+((t+s+48)%24<12?0:1),y);
- const ring=a=>[cx+Math.cos(a)*(rx-7),cy+Math.sin(a)*(ry-6)],upto=b.palisade?1:c.palisade;
+ const ring=a=>[cx+Math.cos(a)*(rx-7),cy+Math.sin(a)*(ry-6)],upto=c.palisade;
+ const have=lv('palisade'),next='palisade' in c?have+1:0;
  if(wallAt){let i=0;for(let a=0;a<6.28;a+=.07,i++){const [x,y]=ring(a);if(!(Math.abs(x-119)>9&&Math.abs(x-sx(y))>7&&!(at('watch')&&y<150&&x>158)&&!(at('archive')&&y<135&&x>124&&x<162)))continue;
-   if(a/6.28<upto)add(wallBlock(),x-2,y-7);else if(i%3===0)add(stake(),x-1,y-2)}
-  if(!b.palisade){const [x,y]=ring(upto*6.28);sites.push({p:upto,x:x-9,y:y-9,w:16,foot:y+4})}}
+   const l=next&&a/6.28<upto?next:have;
+   if(l){const art=wallArt(l);add(art,x-2,y+3-art.height);if(l>2&&[7,37,54,83].includes(i))add(wallTower(),x-5,y-17)}else if(i%3===0)add(stake(),x-1,y-2)}
+  if(next){const [x,y]=ring(upto*6.28);sites.push({p:upto,x:x-9,y:y-9,w:16,foot:y+4})}}
  items.sort((p,q)=>p.base-q.base);
  const lamps=[],smokes=[];
  for(const it of items){if(it.img.width>14)disc(P,it.x+it.img.width/2+1,it.base-2,it.img.width*.45,2,'#00000030');L.drawImage(it.img,Math.round(it.x),Math.round(it.y));
-  if(it.img.win)it.img.win.forEach(([x,y,wd,h,c])=>lamps.push([it.x+x+1,it.y+y+1,wd,h,c]));if(it.extra==='smoke')smokes.push([it.x+it.img.width-5,it.y])}
+  if(it.img.win)it.img.win.forEach(([x,y,wd,h,c])=>lamps.push([it.x+x+1,it.y+y+1,wd,h,c]));if(it.img.smoke)smokes.push([it.x+it.img.smoke[0],it.y+it.img.smoke[1]]);else if(it.extra==='smoke')smokes.push([it.x+it.img.width-5,it.y])}
  for(let i=0;i<30;i++){const x=cx-rx*.7+(i*47)%(rx*1.4),y=cy+ry*.35+(i*13)%(ry*.5);if(Math.abs(x-119)>12&&w.kind!=='snow')P(x,y,1,1,['#fff','#f2c14e','#e88aa0','#8fb4ff'][i%4])}
  // tiny people stroll the paths
  const folk=(x,y,c,h)=>{P(x-1,y+4,4,1,'#00000050');P(x,y,2,2,'#f0b890');P(x,y,2,1,h);P(x,y+2,2,2,c);P(x+(t%2),y+4,1,1,'#3a2418')};

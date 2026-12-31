@@ -103,8 +103,10 @@ const views={
  tasks:()=>`<div class="seg">${Object.keys(taskViews).map(n=>`<button class="${n===sub?'on':''}" data-a="sub" data-id="${n}">${n}</button>`).join('')}</div>${taskViews[sub]()}`
 };
 // building takes real time; anything whose clock has run out is finished
+const MAX_LEVEL=3;
+function lv(id){return Number(S.built[id])||0}// older saves stored true, which counts as 1
 function finishBuilds(){
- for(const [id,w] of Object.entries(S.building))if(Date.now()>=w.t1){delete S.building[id];S.built[id]=true;S.newBuilt[id]=true;save()}
+ for(const [id,w] of Object.entries(S.building))if(Date.now()>=w.t1){delete S.building[id];S.built[id]=lv(id)+1;S.newBuilt[id]=true;save()}
 }
 function render(){
  finishBuilds();

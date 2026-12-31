@@ -22,7 +22,7 @@ const F=k=>S.st.flags[k];
 const QD=id=>S.did[id]||0;
 const set=(k,v=true)=>{S.st.flags[k]=v};
 const earn=n=>{S.earned=(Number(S.earned)||0)+n};
-const hurt=(who,h)=>{if(O())h/=2;if(who==='hero')h*=1-guardCut(ARMOR[S.equip.armor]||ARMOR.clothes);S.hurt[who]=Math.max(S.hurt[who]||0,Date.now()+h*36e5)};
+const hurt=(who,h)=>{if(O())h/=1+lv('herbs');if(who==='hero')h*=1-guardCut(ARMOR[S.equip.armor]||ARMOR.clothes);S.hurt[who]=Math.max(S.hurt[who]||0,Date.now()+h*36e5)};
 const wounded=who=>(S.hurt[who]||0)>Date.now();
 const die=who=>{S.dead[who]=true;S.q=S.q.filter(q=>q.who!==who)};
 const give=id=>{S.owned[id]=true;if(ARTIFACTS[id]&&!S.equip.art)S.equip.art=id};
@@ -55,8 +55,16 @@ function statLine(id){
 const oddsWord=n=>n>=6?'Certain':n>=4?'Likely':n>=2?'Risky':'Grim';
 
 // ---------- timed quests ----------
-const PERKS={longhouse:'Wiser trading (+1 Wits quests) and faster rest.',palisade:'Safer patrols (+1) and nights at the edge.',lodge:'Better hunting (+1).',
- herbs:'Better foraging (+1) and wounds heal twice as fast.',shrine:'+1 to Spirit, on quests and in the story.',archive:'+1 to Lore, on quests and in the story.',smithy:'+1 on every Might quest.',watch:'Far quests, and better patrols and scouting (+1).',trade:'Sea voyages, and +1 gold from trading.'};
+const PERKS={
+ longhouse:l=>`+${l} on Wits quests. Rest takes ${['2 hours','1.5 hours','1 hour'][l-1]}.`,
+ palisade:l=>`+${l} on patrols. Safer nights at the edge.`,
+ lodge:l=>`+${l} on hunting.`,
+ herbs:l=>`+${l} on foraging. Wounds heal ${l+1}x faster.`,
+ smithy:l=>`+${l} on every Might quest.`,
+ watch:l=>`Far quests. +${l} on patrols and scouting.`,
+ trade:l=>['Sea voyages. +1 gold from trading.','Sea voyages. +1 gold from trading, and +1 on trade trips.','Sea voyages. +2 gold from trading, and +1 on trade trips.'][l-1],
+ shrine:l=>`+${l} to Spirit, on quests and in the story.`,
+ archive:l=>`+${l} to Lore, on quests and in the story.`};
 const QUESTS=[
  {id:'marsh',n:'Wade into Lantern Fen',cost:4,h:7,sk:'spirit',d:8,at:'fen',after:'d2',loot:['wick'],
   o:['A lamp lit itself as you passed, and the fen folk fed you for it.','Cut reeds and carried oil for fair pay.','Went in circles until the lamps were lit.','Something under the water took hold of your boot.']},
@@ -98,7 +106,7 @@ function conditions(id){
  if(moonFull(Date.now()))add({vigil:2,hunt:1}[id],'full moon');
  add((EVENT_MODS[eventFor(key(day(0)))[0]]||{})[id],'today: '+eventFor(key(day(0)))[0].toLowerCase());
  const q=questById(id);
- add((B('longhouse')&&q.sk==='wits'?1:0)+(B('palisade')&&id==='patrol'?1:0)+(B('lodge')&&id==='hunt'?1:0)+(B('herbs')&&id==='forage'?1:0)+(B('smithy')&&q.sk==='might'?1:0)+(B('watch')&&(id==='patrol'||id==='gully')?1:0)+(B('shrine')&&q.sk==='spirit'?1:0)+(B('archive')&&q.sk==='lore'?1:0),'your town');
+ add((q.sk==='wits'?lv('longhouse'):0)+(id==='patrol'?lv('palisade'):0)+(id==='hunt'?lv('lodge'):0)+(id==='forage'?lv('herbs'):0)+(q.sk==='might'?lv('smithy'):0)+(id==='patrol'||id==='gully'?lv('watch'):0)+(q.sk==='spirit'?lv('shrine'):0)+(q.sk==='lore'?lv('archive'):0)+(lv('trade')>1&&(id==='wenlow'||id==='ilvane')?1:0),'your town');
  add(rested()?1:0,'well rested');
  add(carrying('locket')?2:0,'locket');
  add(S.luck?3:0,'heron’s luck');
@@ -114,7 +122,7 @@ function questScore(q,who){
 const tierOf=(sc,d,roll)=>{const m=sc+roll-d;return m>=3||(roll===6&&m>=0)?0:m>=0||roll===6?1:m>=-3?2:3};
 const goodOdds=(q,who)=>[1,2,3,4,5,6].filter(r=>tierOf(questScore(q,who),q.d,r)<2).length;
 const openQuest=q=>(!q.req||B(q.req))&&(!q.after||S.st.done[q.after]);
-const hoursFor=q=>Math.round((q.id==='rest'&&B('longhouse')?2:q.h)*(carrying('hourglass')?.8:1)*10)/10;
+const hoursFor=q=>Math.round((q.id==='rest'&&lv('longhouse')?[2,1.5,1][lv('longhouse')-1]:q.h)*(carrying('hourglass')?.8:1)*10)/10;
 function sendOn(id,who){
  const q=questById(id);
  if(!q||busy(who)||!people().includes(who)||(id==='rest'?!wounded(who):wounded(who)||!openQuest(q)||S.daily[id]===key(day(0))||gold()<q.cost))return;
@@ -132,7 +140,7 @@ function collect(i){
  if(run.id==='rest'){delete S.hurt[who];report(q.n,NAMES[who]+(who==='hero'?' are':' is')+' on '+(who==='hero'?'your':'their')+' feet again.','');save();return}
  const tier=tierOf(run.sc,q.d,die6(run.seed));
  let g=[q.cost+2,q.cost+1,Math.floor(q.cost/2),0][tier];
- if(tier<2&&B('trade')&&(q.id==='wenlow'||q.id==='ilvane'))g++;
+ if(tier<2&&(q.id==='wenlow'||q.id==='ilvane'))g+=lv('trade')>2?2:Math.min(1,lv('trade'));
  if(tier<2&&carrying('coin'))g++;
  earn(g);
  const notes=[g?'+'+g+' gold':'No gold'];
@@ -144,7 +152,7 @@ function collect(i){
  save();
 }
 function report(t,x,r){S.reports.unshift({t,x,r});S.reports.length=Math.min(8,S.reports.length)}
-const left=ms=>{const s=Math.max(0,Math.ceil((ms-Date.now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m?m+'m '+s%60+'s':s+'s'};
+const left=ms=>{const s=Math.max(0,Math.ceil((ms-Date.now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>=24?Math.floor(h/24)+'d '+h%24+'h':h?h+'h '+m+'m':m?m+'m '+s%60+'s':s+'s'};
 let sender='hero';
 const questsView=()=>{
  if(!people().includes(sender))sender='hero';
@@ -189,7 +197,7 @@ function begin(id){
  const c=chapterById(id);if(!c||S.st.cur||S.st.done[id]||(c.side?!c.when():c!==nextMain()||waiting(c).length))return;
  S.st.cur={ch:id,node:c.start,note:''};enter(c,c.start);save();
 }
-function checkScore(c){const [a]=c.chk;return 1+skill(a)+gear(a)+(carrying('unlit')?1:0)+(S.clear===key(day(0))?3:0)+(c.ally&&here(c.ally)&&!wounded(c.ally)?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(B('shrine')&&a==='spirit'?1:0)+(B('archive')&&a==='lore'?1:0)+(rested()?1:0)}
+function checkScore(c){const [a]=c.chk;return 1+skill(a)+gear(a)+(carrying('unlit')?1:0)+(S.clear===key(day(0))?3:0)+(c.ally&&here(c.ally)&&!wounded(c.ally)?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(a==='spirit'?lv('shrine'):0)+(a==='lore'?lv('archive'):0)+(rested()?1:0)}
 const passes=(c,r)=>r===6||checkScore(c)+r>=c.chk[1];
 const checkOdds=c=>[1,2,3,4,5,6].filter(r=>passes(c,r)).length;
 function pick(i,sure){
@@ -271,7 +279,7 @@ const skillsCard=()=>'<h2>Strengths</h2><div class="card">'+Object.entries(SKILL
   +'<div class="dim">Ranks never go down. A +1 means you showed up on four of the last seven days.</div></div>';
 function banner(){
  const back_=S.q.filter(r=>Date.now()>=r.t1).length;
- return Object.keys(S.newBuilt).filter(id=>BUILDINGS[id]).map(id=>`<div class="card event row"><span class="grow">${BUILDINGS[id].n}: building finished.</span><button data-a="tab" data-id="town">See</button></div>`).join('')
+ return Object.keys(S.newBuilt).filter(id=>BUILDINGS[id]).map(id=>`<div class="card event row"><span class="grow">${BUILDINGS[id].n}: ${lv(id)>1?'now level '+lv(id):'building finished'}.</span><button data-a="tab" data-id="town">See</button></div>`).join('')
   +(back_?`<div class="card event row"><span class="grow">${back_>1?back_+' quests are':'A quest is'} waiting to be collected.</span><button data-p="go" data-id="quests">See</button></div>`:'')
   +(storyReady()?'<div class="card event row"><span class="grow">The story is waiting for you.</span><button data-p="go" data-id="story">Read</button></div>':'');
 }
