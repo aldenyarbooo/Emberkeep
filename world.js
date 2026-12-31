@@ -65,7 +65,7 @@ const PLACES=[
  {id:'home',n:'Your settlement',x:330,y:470,start:1,d:'Where you lit your first fire, over a stone that should not be warm.'},
  {id:'oak',n:'Grandmother Oak',x:262,y:415,start:1,d:'Wider than any hall. You lower your voice near it without knowing why.'},
  {id:'ford',n:'Heron Ford',x:398,y:505,start:1,d:'Shallow water, good fishing and old wheel ruts that lead nowhere.'},
- {id:'wenlow',n:'Wenlow',x:468,y:425,by:'watch',rumor:'Smoke downriver. Someone else lives out there.',d:'A mill village that pays no lord and asks few questions.'},
+ {id:'wenlow',n:'Wenlow',x:515,y:410,by:'watch',rumor:'Smoke downriver. Someone else lives out there.',d:'A mill village that pays no lord and asks few questions.'},
  {id:'stair',n:'The Hollow Stair',x:205,y:535,by:'lodge',rumor:'No birds sing in the western gully.',d:'Cut steps spiral into the roots. They are not forest work.'},
  {id:'pass',n:'The Weeping Pass',x:478,y:228,by:'watch',d:'The only road north. Meltwater runs down its walls all year.'},
  {id:'skarn',n:'Skarn Hold',x:372,y:178,by:'watch',rumor:'Lights high in the Hoarfangs.',d:'A fortress carved into the mountain. Its gate has been shut since autumn.'},
