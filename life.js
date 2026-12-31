@@ -3,7 +3,7 @@
 // ---------- buildings for defense ----------
 Object.assign(BUILDINGS,{
  towers:{n:'Arrow towers',c:14,hours:[3,12,36],d:'Archers on high ground. Helps you win raids.',lore:['The Grey Volley','Lowmarch archers once held a ford for a whole day with four dozen arrows. They are still proud of the arithmetic.']},
- gate:{n:'Great gate',c:12,hours:[2,10,30],d:'Oak and iron across the south road. Helps you win raids.',lore:['The open door','River custom says a gate is barred against weapons, never against hunger.']},
+ gate:{n:'Great gate',c:12,hours:[2,10,30],d:'Oak and iron across the south path. Helps you win raids.',lore:['The open door','River custom says a gate is barred against weapons, never against hunger.']},
  bell:{n:'War bell',c:10,hours:[2,8,24],d:'Calls friendly neighbours to help when raiders come.',lore:['Three strokes','One stroke for fire, two for flood, three for come now. Nobody rings three lightly.']},
  barracks:{n:'Barracks',c:18,hours:[5,16,48],d:'Beds and drills for a town watch. Helps you win raids.',lore:['The levy','The Four Roads oath asked for wall from someone. Walls, the old people say, means the ones who stand on them.']}});
 Object.assign(PERKS,{towers:l=>`+${2*l} to defense.`,gate:l=>`+${2*l} to defense.`,bell:l=>`+${l} to defense, and +${l} for every friend who answers.`,barracks:l=>`+${2*l} to defense.`});
@@ -16,11 +16,11 @@ const baseBuildingArt=buildingArt;
 buildingArt=(id,level=1)=>{const l=Math.max(1,Math.min(3,level));return DEF_ART[id]?once('def'+id+l,()=>DEF_ART[id](l)):baseBuildingArt(id,level)};
 
 // ---------- raids ----------
-const RAIDERS=[['Wolves','A pack is circling closer in the trees.'],['Road thieves','Torches have been seen on the south road.'],['Chain guards','Men with billhooks are asking where you keep your stores.'],['Marsh things','Cold lamps are drifting up from the fen.'],['Salt Crown raiders','A boat has been dragged up the river bank.']];
+const RAIDERS=[['Wolves','A pack is circling closer in the trees.'],['Road thieves','Torches have been seen down the south path.'],['Chain guards','Men with billhooks are asking where you keep your stores.'],['Marsh things','Cold lamps are drifting up from the fen.'],['Salt Crown raiders','A boat has been dragged up the river bank.']];
 const RAID_CHANCE=40,TRAP_COST=2;
 const damaged=id=>!!(S.damage||{})[id];
 const sound_=id=>damaged(id)?0:lv(id);
-const friends=()=>Object.keys(NEIGHBOURS).filter(k=>(F('f_'+k)||0)>=1).length;
+const friends=()=>Object.keys(NEIGHBOURS).filter(k=>(F('f_'+k)||0)>=1&&!(k==='tobin'&&F('fled'))).length;
 const companions=()=>people().length-1;
 function habitsOn(k){const L=S.log[k]||{};return S.habits.filter(h=>L[h.id]===1).length}
 function defenseParts(){
@@ -30,6 +30,8 @@ function defenseParts(){
 const defense=()=>defenseParts().reduce((n,p)=>n+p[0],0);
 const raidWins=()=>[1,2,3,4,5,6].filter(r=>defense()+r>=S.raid.str+2).length;
 // raids come often, always with a few hours' warning, and never because of anything you missed
+// chain guards only march while there is a chain
+const raidKinds=()=>[0,1,3,4,...(S.st.done.fr1&&!F('peaceful')?[2]:[])];
 function raidPlan(){
  const today=key(day(0));
  if(S.raid||S.raidDay===today)return;
@@ -37,7 +39,7 @@ function raidPlan(){
  if((litDays()>=2||Object.keys(S.built).length)&&hash(S.seed+'raid'+today)%100<RAID_CHANCE){
   const d=new Date();d.setHours(12+hash(S.seed+'hour'+today)%9,hash(S.seed+'min'+today)%60,0,0);
   const t=Math.max(d.getTime(),Date.now()+(3+sound_('watch'))*36e5),grown=Math.min(9,Math.floor(litDays()/7))+Object.keys(S.built).length;
-  S.raid={day:today,t,from:Date.now(),kind:hash(S.seed+'kind'+today)%RAIDERS.length,str:3+grown+hash(S.seed+'str'+today)%4,traps:false};
+  S.raid={day:today,t,from:Date.now(),kind:raidKinds()[hash(S.seed+'kind'+today)%raidKinds().length],str:3+grown+hash(S.seed+'str'+today)%4,traps:false};
  }
  save();
 }
@@ -75,9 +77,9 @@ const V=(id,n,p,say,a,b,from)=>({id,n,p,say,a,b,from});
 const VISITORS=[
  V('odile','Odile Farrow',look(1,3,2,1,'clothes','gold'),'“I was passing. I was not passing. I made too much bread.”',['Share a meal','She leaves you half a sack and all the news.',1],['Ask for gossip','“The Redleaf miller’s son is learning the fiddle. Pray for Redleaf.”',0],'odile'),
  V('hamo','Hamo Penrose',look(2,1,0,0,'leather','moss'),'“The wheel is greased. I did not know what else to do with a free afternoon.”',['Sit with him','You say very little, and he seems to think it was a fine visit.',0],['Walk your stores with him','He shows you how to stack grain so the damp cannot reach it.',1],'hamo'),
- V('corin','Corin Vell',look(1,2,1,2,'mail','crimson'),'“Only a neighbour calling. What fine walls. How many watch them at night?”',['Answer honestly','He thanks you warmly, and you wonder about it for hours.',2],['“Enough.”','“I am sure,” he says, smiling.',0],'corin'),
+ V('corin','Corin Vell',look(1,2,1,2,'mail','crimson'),'“Only a neighbour calling. What a fine fire. And who watches it at night?”',['Answer honestly','He thanks you warmly, and you wonder about it for hours.',2],['“Enough.”','“I am sure,” he says, smiling.',0],'corin'),
  V('maren','Maren Aldous',look(0,0,1,1,'leather','midnight'),'“Do not stand up. I have had people standing up at me all week.”',['Pour her something','She stays an hour and laughs twice.',0],['Talk about walls','She sketches a better gate in the ashes, and leaves a coin for timber.',2],'maren'),
- V('tobin','Tobin Crane',look(1,4,0,0,'clothes','snow'),'“I check other people’s ledgers now. It is very restful. Shall I check yours?”',['Let him','He finds two coins you had counted wrong.',2],['Decline politely','“Wise,” he says, without any offence.',0],'tobin'),
+ V('tobin','Tobin Crane',look(1,4,0,0,'clothes','snow'),'“I have grown very fond of an honest ledger. Shall I look over yours?”',['Let him','He finds two coins you had counted wrong.',2],['Decline politely','“Wise,” he says, without any offence.',0],'tobin'),
  V('peddler','A peddler',look(2,2,2,1,'leather','crimson'),'“A lucky knot, two gold. Luckier than it looks, which is not hard.”',['Buy the knot','He ties it on your doorpost. That evening you find a coin you had lost. Three, in fact.',1],['Not today','He shoulders his pack without a grudge.',0]),
  V('bard','A travelling singer',look(0,1,1,2,'robe','gold'),'“A song for supper? I know forty, and six of them end well.”',['Give supper','The song is about a town that kept its fire. It is not yet quite about yours.',0],['Ask for news','“Grain is dear downriver, and someone is buying rope. A great deal of rope.”',0]),
  V('child','A girl with a basket',look(1,0,2,1,'clothes','moss'),'“My goat is missing. She is brown and rude. Will you look?”',['Help look for her','You find the goat eating a fence. The girl pays you with great seriousness.',2,1],['Point her to the ford','She nods and marches off.',0]),
@@ -85,9 +87,11 @@ const VISITORS=[
  V('pilgrim','A pilgrim',look(0,3,0,2,'robe','midnight'),'“May I rest here? I have been walking to keep a promise.”',['Give a bed','In the morning there is a small coin on the folded blanket.',1],['Walk with them a mile','They tell you the promise. You will keep it to yourself.',1,2]),
  V('tinker','A tinker',look(1,1,0,1,'leather','moss'),'“Pots, hinges, bell clappers. I mend what you have given up on.”',['Find him something to mend','He mends three things and undercharges. You sell one.',2,1],['Nothing broken today','“Give it a week,” he says cheerfully.',0]),
  V('shepherd','A shepherd',look(2,0,0,0,'clothes','gold'),'“Wolves have been bold. Mind your south side.”',['Trade news','You tell him of the ford; he tells you where the pack sleeps.',0],['Offer water for his flock','He leaves you a good cheese.',1])];
+// some neighbours have reasons not to call
+const staysAway=k=>(k==='tobin'&&(!S.st.done.fr5||F('fled')))||(k==='corin'&&F('corinCold'));
 function visitorsToday(){
  const today=key(day(0)),roll=hash(S.seed+'guests'+today)%10,count=roll<3?0:roll<8?1:2;
- const pool=VISITORS.filter(v=>!v.from||(F('met_'+v.from)&&(F('f_'+v.from)||0)>-2));
+ const pool=VISITORS.filter(v=>!v.from||(F('met_'+v.from)&&(F('f_'+v.from)||0)>-2&&!staysAway(v.from)));
  const list=[];
  for(let i=0;i<count;i++){const left_=pool.filter(v=>!list.includes(v));if(left_.length)list.push(left_[hash(S.seed+'who'+i+today)%left_.length])}
  return list;
@@ -131,7 +135,7 @@ const NB_COL={odile:'#e0a030',hamo:'#3a6ac0',corin:'#c0552a',maren:'#8a5ac8',tob
 // [art key, art, x, foot, name, what it remembers]
 function townMarks(){
  const out=[],add=(k,art,x,y,n,why)=>out.push({k,art:once('mark-'+k,art),x,y,n,why});
- Object.keys(NB_COL).filter(k=>(F('f_'+k)||0)>=1).forEach((k,i)=>add('b'+k,()=>markArt.banner(NB_COL[k]),[96,146,84,158,72][i],[252,252,246,246,240][i],NEIGHBOURS[k][0]+'’s banner','A sign that '+NEIGHBOURS[k][0]+' counts you a friend.'));
+ Object.keys(NB_COL).filter(k=>(F('f_'+k)||0)>=1&&!(k==='tobin'&&F('fled'))).forEach((k,i)=>add('b'+k,()=>markArt.banner(NB_COL[k]),[96,146,84,158,72][i],[252,252,246,246,240][i],NEIGHBOURS[k][0]+'’s banner','A sign that '+NEIGHBOURS[k][0]+' counts you a friend.'));
  if(F('burned'))add('post',markArt.post,138,268,'A charred post','What is left of the toll chain. You remember who lit it.');
  if(F('middlefire'))add('ring',markArt.ring,121,198,'Four road stones','Set here when you took up the middle fire.');
  if(chainDone('bell'))add('bell',markArt.bell,96,182,'The drowned bell','It rings a little when the river is high.');

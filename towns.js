@@ -11,7 +11,7 @@ const bond=(who,n=1)=>set('f_'+who,(F('f_'+who)||0)+n);
 const standing=who=>{const n=F('f_'+who)||0;return n>=3?'Sworn friend':n>=1?'Friendly':n<=-2?'Bitter':n<0?'Wary':'Getting to know you'};
 function peopleFold(){
  const met=Object.keys(NEIGHBOURS).filter(k=>F('met_'+k));
- return met.length?fold('people','Neighbours · '+met.length,met.map(k=>`<div class="entry"><b>${NEIGHBOURS[k][0]}</b> <span class="dim">${standing(k)}</span><div class="dim">${NEIGHBOURS[k][1]}</div></div>`).join('')):'';
+ return met.length?fold('people','Neighbours · '+met.length,met.map(k=>`<div class="entry"><b>${NEIGHBOURS[k][0]}</b> <span class="dim">${k==='tobin'&&F('fled')?'Gone':standing(k)}</span><div class="dim">${k==='tobin'&&F('fled')?'Once steward of Lowmarch. He left by the west path.':k==='tobin'&&F('exposed')?'Once steward of Lowmarch. He gave up his keys.':NEIGHBOURS[k][1]}</div></div>`).join('')):'';
 }
 const meet=(...who)=>who.forEach(k=>set('met_'+k));
 const baseLetterFold=letterFold;
@@ -74,7 +74,7 @@ part('fr7','The Table at the Ford',after('fr6'),'Get them all in one place.',{
  a:{t:()=>['Planks on barrels in the shallows at Heron Ford, so that nobody is on their own ground. Odile brings bread. Hamo comes. Maren comes, with her chin up.',F('redleaf')?'Corin takes the seat beside yours and pats your shoulder, so that everyone sees it.':'Corin comes last, and counts the chairs.'],
   c:[{l:'Lay the oath on the table',if:()=>F('oath'),chk:['spirit',6,'sworn','broke']},{l:'Lay the russet-wood page on the table',if:()=>F('secret'),to:'page'},{l:'Feed them, and let them talk until they tire',chk:['resolve',6,'sworn','broke']}]},
  sworn:{fx:()=>{set('peaceful');bond('hamo');bond('maren')},t:()=>['It is dusk before anyone stops shouting, and dark before anyone laughs. Then Hamo breaks a loaf in four and pushes one piece across to the girl in her father’s coat.'],c:[{l:'Watch her take it',to:'end'}]},
- page:{fx:()=>{set('peaceful');bond('corin',-2);bond('maren')},t:()=>['Corin reads it, and smiles, and keeps smiling. “Very well. Redleaf will be generous,” he says, and signs for the open road. He does not look at you again. You will want to remember that.'],c:[{l:'Meet his eye anyway',to:'end'}]},
+ page:{fx:()=>{set('corinCold');set('peaceful');bond('corin',-2);bond('maren')},t:()=>['Corin reads it, and smiles, and keeps smiling. “Very well. Redleaf will be generous,” he says, and signs for the open road. He does not look at you again. You will want to remember that.'],c:[{l:'Meet his eye anyway',to:'end'}]},
  broke:{fx:()=>set('uneasy'),t:()=>['A cup goes over, then a bench. Nobody is hurt. Nobody is agreed. Hamo wades home without his hat.'],c:[{l:'Fish out the hat',to:'end'}]},
  end:end(()=>[F('peaceful')?'The chain comes down at first light. It takes Maren and Hamo together to lift it.':'The chain stays. But Maren sends half the toll grain back without being asked, and that is somewhere to begin.'],'All four towns sat at one table in the river.')}),
 part('fr8','Keeper of the Middle Fire',after('fr7'),'They have something to ask you.',{
@@ -98,7 +98,7 @@ errand('e4','Sit up with the keep’s sick',1,4,'spirit',7,[745,90],'fr5',['By m
 LETTERS.splice(1,0,
  {id:'n1',need:'fr1',from:'Odile Farrow',t:'I have told Bramblefield about your porridge. Do not worry, I was generous. Shall I send you a loaf, or the recipe?',
   c:[['The loaf, please','It arrives under a cloth, still smelling of the oven. There is gossip folded underneath.',0,'odile'],['The recipe','“Brave,” she writes, and sends both, having no faith in you.',0,'odile']]},
- {id:'n2',need:'fr2',from:'Ansa Penrose, aged thirty, of Wenlow',t:'My father will not write, so I am. He has sat under that wheel every day. He says you listened. Is there anything you can tell him that would get him indoors?',
+ {id:'n2',need:'fr2',until:'fr7',from:'Ansa Penrose, aged thirty, of Wenlow',t:'My father will not write, so I am. He has sat under that wheel every day. He says you listened. Is there anything you can tell him that would get him indoors?',
   c:[['“The wheel will need him rested when it turns.”','He slept in his own bed, she writes. It is a start.',0,'hamo'],['“Sit with him. That is what helps.”','She took two cups out. He talked until the lamp died.',0,'hamo']]},
  {id:'n3',need:'fr4',from:'Maren Aldous',t:'My father never asked anyone for advice, and look at my roof. How do you tell people a hard thing when they depend on you?',
   c:[['Plainly, and early','“I told them about the grain. Some cried. Then they started counting what we do have.”',0,'maren'],['With something to do about it','“I put them to planting. It is too early. We are doing it anyway.”',0,'maren']]},

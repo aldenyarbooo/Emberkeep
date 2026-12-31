@@ -96,7 +96,7 @@ function rumor(id){
  if(id==='dragon')return DRAGON_LINES[dragonStage()][taps++%DRAGON_LINES[dragonStage()].length];
  if(id.startsWith('mark'))return (townMarks()[+id.slice(4)]||{}).why||'';
  if(id.startsWith('guest'))return 'Come to your fire. You can answer them below.';
- if(id==='trap')return 'Sharpened stakes and snares. Somebody is going to regret the south road.';
+ if(id==='trap')return 'Sharpened stakes and snares. Somebody is going to regret the south path.';
  const r=RUMORS[id];if(!r)return'A good solid piece of work.';
  const hr=new Date().getHours(),k=kindOf(sky.code),extra=[];
  if(id==='lodge'&&K())extra.push('Kestra does not look up. “If you are going to stand there, hold this.”');
@@ -142,7 +142,7 @@ const letter=id=>LETTERS.find(l=>l.id===id);
 function mailCheck(){
  const m=S.mail;m.done=m.done||{};
  if(m.open||(m.last&&Object.entries(S.log).filter(([k,d])=>k>m.last&&Object.values(d).includes(1)).length<3))return;
- const next=LETTERS.find(l=>m.done[l.id]==null&&(!l.need||m.done[l.need]!=null||S.st.done[l.need]));
+ const next=LETTERS.find(l=>m.done[l.id]==null&&!(l.until&&S.st.done[l.until])&&(!l.need||m.done[l.need]!=null||S.st.done[l.need]));
  if(next){m.open=next.id;save()}
 }
 function answer(i){

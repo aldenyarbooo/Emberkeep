@@ -140,7 +140,7 @@ function todaysBoard(){
 }
 const storyOpen=q=>{const c=nextMain();return !!c&&c.id===q.ch&&!S.did[q.id]&&!S.q.some(r=>r.id===q.id)};
 // the quest the next chapter is waiting on stays listed until it is done
-const wanted=id=>{const c=nextMain();return !!c&&c.quest===id&&!S.did[id]};
+const wanted=id=>{const c=nextMain();return !!c&&c.quest===id&&!metQuest(c)};
 const openQuest=q=>q.ch?storyOpen(q):wanted(q.id)||((!q.req||B(q.req))&&(!q.after||S.st.done[q.after])&&(q.chain?!S.did[q.id]&&(!q.prev||!!S.did[q.prev]):todaysBoard().includes(q.id)));
 const hoursFor=q=>Math.round((q.id==='rest'&&lv('longhouse')?[2,1.5,1][lv('longhouse')-1]:q.h)*(carrying('hourglass')?.8:1)*10)/10;
 // long shots pay extra if they come off: 2 for risky, 4 for grim
@@ -209,6 +209,10 @@ const questsView=()=>{
 // ---------- story ----------
 const MAIN=CHAPTERS.filter(c=>!c.side),chapterById=id=>CHAPTERS.find(c=>c.id===id);
 const nextMain=()=>MAIN.find(c=>!S.st.done[c.id]);
+// a chapter's quest counts only if done while that chapter is waiting. asked: how often it had been done by then
+const markAsked=()=>{if(S.asked)return;const c=nextMain();S.asked={};if(c&&c.quest)S.asked[c.id]=0};   // older saves keep what they had
+const metQuest=c=>{markAsked();if(S.asked[c.id]==null)S.asked[c.id]=S.did[c.quest]||0;return(S.did[c.quest]||0)>S.asked[c.id]};
+markAsked();
 // days with something done since the last chapter closed
 function litSince(done){return done?Object.entries(S.log).filter(([k,d])=>(k>done.d||(k===done.d&&!done.lit))&&Object.values(d).includes(1)).length:0}
 // one story piece a day, once you have done a couple of your habits
@@ -220,7 +224,9 @@ function waiting(c){
  const out=[],left_=habitsNeeded()-habitsToday();
  if(readToday())out.push('The next piece arrives tomorrow');
  else if(left_>0)out.push(`${left_} more habit${left_>1?'s':''} today`);
- for(const id of [c.quest,...STORY_QUESTS.filter(q=>q.need&&q.ch===c.id).map(q=>q.id)])if(id&&!S.did[id])out.push('Complete the quest “'+questById(id).n+'”');
+ if(c.build&&!S.built[c.build])out.push('Build the '+BUILDINGS[c.build].n);
+ if(c.quest&&!metQuest(c))out.push('Complete the quest “'+questById(c.quest).n+'”');
+ for(const q of STORY_QUESTS)if(q.need&&q.ch===c.id&&!S.did[q.id])out.push('Complete the quest “'+q.n+'”');
  return out;
 }
 const sideReady=()=>CHAPTERS.filter(c=>c.side&&!S.st.done[c.id]&&c.when()&&(!c.daily||slot()));
@@ -228,7 +234,8 @@ const storyReady=()=>!!S.st.cur||(nextMain()&&!waiting(nextMain()).length)||side
 function enter(ch,id){
  const n=ch.nodes[id];S.st.cur.node=id;
  if(n.fx)n.fx();
- if(n.end){const k=key(day(0));S.st.done[ch.id]={d:k,lit:Object.values(S.log[k]||{}).includes(1)};S.st.log.push([ch.n,n.sum()||''])}
+ if(n.end){const k=key(day(0));S.st.done[ch.id]={d:k,lit:Object.values(S.log[k]||{}).includes(1)};S.st.log.push([ch.n,n.sum()||''])
+  const next=nextMain();if(!ch.side&&next&&next.quest)metQuest(next)}
 }
 function begin(id){
  const c=chapterById(id);if(!c||S.st.cur||S.st.done[id]||(c.side?!c.when()||(c.daily&&!slot()):c!==nextMain()||waiting(c).length))return;
@@ -289,8 +296,8 @@ function chapterCard(){
  return `<div class="card story" id="scene"><div class="chap">${ch.side?ch.book||'A quieter tale':chapterNo(ch)}<b>${ch.n}</b></div>${picture(ch.id,cur.node)}${outcome(cur.note)}${castRow(text.join(' '))}${text.map(t=>`<p>${spoken(t)}</p>`).join('')}${ending?`<div class="actend">${ending}</div>`:''}</div>`
  +(n.end?(found?'<div class="card event">Something new has turned up in your town or your shop.</div>':'')+'<button class="main" data-p="close">Close the chapter</button>':`<h2>What do you do?</h2>${choices}`);
 }
-function questRow(q,extra){
- const ok=!!S.did[q.id],away=S.q.some(r=>r.id===q.id);
+function questRow(q,extra,ok=!!S.did[q.id]){
+ const away=S.q.some(r=>r.id===q.id);
  return `<div class="need ${ok?'met':''}"><div class="grow">${extra?'Limited-time quest':'Quest'}: ${q.n}${extra&&!ok?'<div class="dim">Optional. Gone once this chapter ends.</div>':''}</div>${ok?'<span>Done</span>':away?'<span>Out now</span>':'<button data-p="sub" data-id="quests">Go</button>'}</div>`;
 }
 const extraRows=c=>STORY_QUESTS.filter(q=>!q.need&&q.ch===c.id).map(q=>questRow(q,true)).join('');
@@ -299,7 +306,9 @@ function lockedCard(c){
  const have=Math.min(habitsNeeded(),habitsToday());
  if(readToday())need_.push('<div class="need"><div class="grow">You have read today’s piece. The next arrives tomorrow.</div></div>');
  else need_.push(`<div class="need ${have>=habitsNeeded()?'met':''}"><div class="grow">Habits done today<div class="pips">${Array.from({length:habitsNeeded()},(_,k)=>`<i class="${k<have?'done':''}"></i>`).join('')}</div></div><span>${have} / ${habitsNeeded()}</span></div>`);
- for(const q of [c.quest&&questById(c.quest),...STORY_QUESTS.filter(q=>q.need&&q.ch===c.id)])if(q)need_.push(questRow(q));
+ if(c.build){const up=!!S.built[c.build];need_.push(`<div class="need ${up?'met':''}"><div class="grow">Build: ${BUILDINGS[c.build].n}</div>${up?'<span>Done</span>':S.building[c.build]?'<span>Being built</span>':'<button data-a="tab" data-id="town">Go</button>'}</div>`)}
+ if(c.quest)need_.push(questRow(questById(c.quest),false,metQuest(c)));
+ for(const q of STORY_QUESTS)if(q.need&&q.ch===c.id)need_.push(questRow(q));
  return `<div class="card story"><div class="chap">${chapterNo(c)} · Locked<b>???</b></div>${need_.join('')}${extraRows(c)}</div>`;
 }
 const storyView=()=>{
