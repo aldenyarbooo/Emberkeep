@@ -187,14 +187,14 @@ function lifeScene(R,t,o,hits,disc_){
   hits.push({id:'guest'+i,n:v.n,x:x-4,y:y-14,w:10,h:16});
  });
 }
-const WAY=[[-118,24],[-36,86],[122,-8],[100,76],[96,-78]];  // where each kind marches from
+const WAY=[[-224,46],[-68,163],[232,-15],[190,144],[182,-148]];  // where each kind marches from
 const RAID_ICON=[['o.....o','oo...oo','ooooooo','oyoooyo','ooooooo','.oowoo.','..ooo..'],['...e...','..eye..','..eee..','...o...','...o...','...o...','...o...'],['..www..','.wwwww.','.wrrrw.','.ooooo.','.orrro.','..ooo..','.......'],['..ccc..','.cwwwc.','.cwwwc.','.cwwwc.','..ccc..','...c...','...c...'],['...w...','...ww..','...www.','...w...','ooooooo','.ooooo.','..ooo..']];
 function mapRaid(marker,X,Y,names){
  const r=S.raid;if(!r)return;
- const home=PLACES.find(p=>p.id==='home'),[dx,dy]=WAY[r.kind],p=raidNear(),far=1-p*.85;
+ const home=PLACES.find(p=>p.id==='home'),[dx,dy]=WAY[r.kind],p=raidNear(),far=1-p*.93;
  const ink={o:'#2a1420',y:'#ffd24a',w:'#fff2cf',e:'#ff7a28',r:'#c0394a',c:'#5affd0'};
  const spot=f=>{const [a,b]=widen(home.x+dx*f,home.y+dy*f);return[X(a),Y(b)]};
- for(let i=1;i<=9;i++){const f=far+(1-far)*i/9;if(f<=1)marker(...spot(f),['r'],ink)}
+ for(let i=1;i<=22;i++){const f=far+(1-far)*i/22;if(f<=1)marker(...spot(f),['r'],ink)}
  const [x,y]=spot(far);
  marker(x,y,['..rrrrr..','.r.....r.','r.......r','r.......r','r.......r','r.......r','r.......r','.r.....r.','..rrrrr..'],ink);
  marker(x,y,RAID_ICON[r.kind],ink);

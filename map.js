@@ -83,7 +83,7 @@ const REGIONS=[[470,105,'THE HOARFANGS'],[235,628,'THE MOSSDEEP'],[722,262,'VHAL
 
 const drawMap=(()=>{
 // PPU is pixels to a world unit close up: the higher it is, the smaller every house and tree is beside the land
-const A=MA,PPU=2.5,MID=1,TILE=384,CELL=128,MARGIN=13,FAR=1150/MAP_W,CH=160,STEP=4.4,ROW=STEP*.78;
+const A=MA,PPU=2.5,MID=1,TILE=256,CELL=128,MARGIN=13,FAR=1150/MAP_W,CH=160,STEP=4.4,ROW=STEP*.78;
 const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
 const hash2=(a,b)=>{let n=(Math.imul(a,73856093)^Math.imul(b,19349663))|0;n=Math.imul(n^(n>>>13),1274126177);return(n^(n>>>16))>>>0};
 
@@ -244,8 +244,8 @@ const scenery=()=>once('scenery',()=>{
  const by=(ax,ay,k=1)=>{const [X,Y]=widen(ax,ay);return(x,y)=>[X+(x-ax)*k,Y+(y-ay)*k]};
 
  // roads first, so nothing grows on them
- const roads=[];
- for(const route of ROADS){let n=0;along(route,.45,(x,y)=>{const [a,b]=widen(x,y);n++;const X=a+Math.sin(n/19)*2.5,Y=b+Math.cos(n/16)*2.5;roads.push([X,Y,!at(X,Y)]);cells(road,X-2,Y-2,X+2,Y+2,true);mark(X-3,Y-2,X+3,Y+4)})}
+ const roads=[],routes=[];
+ for(const route of ROADS){let n=0;const line=[];routes.push(line);along(route,.45,(x,y)=>{const [a,b]=widen(x,y);n++;const X=a+Math.sin(n/19)*2.5,Y=b+Math.cos(n/16)*2.5;roads.push([X,Y,!at(X,Y)]);if(n%12===1)line.push([X,Y]);cells(road,X-2,Y-2,X+2,Y+2,true);mark(X-3,Y-2,X+3,Y+4)})}
  for(const p of PLACES)mark(p.x-9,p.y-8,p.x+9,p.y+10);
 
  // ---- towns: many small roofs ----
@@ -356,7 +356,7 @@ const scenery=()=>once('scenery',()=>{
  const buckets=new Map();
  things.forEach((t,i)=>{const a=t.img.width/HW,b=t.img.height/PPU;
   for(let j=Math.floor((t.y-b-MAP_Y)/CELL);j<=Math.floor((t.y-MAP_Y)/CELL);j++)for(let k=Math.floor((t.x-a-MAP_X)/CELL);k<=Math.floor((t.x+a-MAP_X)/CELL);k++){const key=j*1000+k;(buckets.get(key)||buckets.set(key,[]).get(key)).push(i)}});
- return{things,buckets,roads,fields,piers,towns,free,dry};
+ return{things,buckets,routes,roads,fields,piers,towns,free,dry};
 });
 
 // ---------- the trees, grown only where you are looking ----------
@@ -475,8 +475,8 @@ function paint(ox,oy,W,H,ppu){
 // ---------- keeping what has been painted ----------
 // two sizes of square: close up, and from a middle height
 const level=(ppu,keep)=>({ppu,keep,span:TILE/ppu,tiles:new Map()});
-const CLOSE=level(PPU,30),HIGH=level(MID,30);
-let farMap=null,when='',waiting=0,latest=null;
+const CLOSE=level(PPU,60),HIGH=level(MID,60);
+let farMap=null,when='',waiting=0,latest=null,sharpen=0;
 const tile=(L,i,j)=>{const key=i+','+j;let c=L.tiles.get(key);if(c)L.tiles.delete(key);else c=paint(i*TILE,j*TILE,TILE,TILE,L.ppu);L.tiles.set(key,c);if(L.tiles.size>L.keep){const [first,gone]=L.tiles.entries().next().value;gone.width=gone.height=0;L.tiles.delete(first)}return c};
 const overview=()=>farMap||(farMap=paint(0,0,Math.ceil(MAP_W*FAR),Math.ceil(MAP_H*FAR),FAR));
 // paint the squares just off screen while nothing else is happening, so dragging stays smooth
@@ -501,9 +501,10 @@ function fog(places,state){
 }
 
 // view: {x, y, w} in world units. Labels are drawn at screen size so they stay readable.
-return function drawMap(cv,view,places,state,picked,movers=[],work=false){
+function drawMap(cv,view,places,state,picked,movers=[],work=false){
  latest=[cv,view,places,state,picked,movers,work];
- const dpr=window.devicePixelRatio||1,cw=Math.round(cv.clientWidth*dpr),ch=Math.round(document.body.classList.contains('fullmap')?cv.clientHeight*dpr:cw*.76);
+ // drawn coarser while it is moving, sharp again once it stops
+ const moving=performance.now()-drawMap.moved<170,dpr=moving?1:Math.min(2,window.devicePixelRatio||1),cw=Math.round(cv.clientWidth*dpr),ch=Math.round(document.body.classList.contains('fullmap')?cv.clientHeight*dpr:cw*.76);
  if(!cw)return;
  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
  const g=cv.getContext('2d'),k=cw/view.w,X=x=>(x-view.x)*k,Y=y=>(y-view.y)*k,wide=view.w>2400,huge=view.w>4800;
@@ -512,20 +513,24 @@ return function drawMap(cv,view,places,state,picked,movers=[],work=false){
  const whole=c=>{g.imageSmoothingEnabled=true;g.drawImage(c,X(MAP_X),Y(MAP_Y),c.width/FAR*k,c.height/FAR*k)};
  if(view.w>1500)whole(overview());
  else{
-  if(farMap)whole(farMap);
   const L=view.w>460?HIGH:CLOSE,SPAN=L.span;
   g.imageSmoothingEnabled=k<L.ppu*.95;
   const t0=performance.now();let left_=0,made=0;
   const j0=Math.max(0,Math.floor((view.y-MAP_Y)/SPAN)),j1=Math.min(Math.ceil(MAP_H/SPAN)-1,Math.floor((view.y+ch/k-MAP_Y)/SPAN)),i0=Math.max(0,Math.floor((view.x-MAP_X)/SPAN)),i1=Math.min(Math.ceil(MAP_W/SPAN)-1,Math.floor((view.x+view.w-MAP_X)/SPAN));
-  L.keep=Math.max(30,Math.min(64,(i1-i0+3)*(j1-j0+3))); // a tall full screen view needs more squares kept
+  L.keep=Math.max(60,Math.min(130,(i1-i0+3)*(j1-j0+3))); // a tall full screen view needs more squares kept
+  // while a finger is moving the map, only what is already painted is drawn; the rest follows
+  if(moving)clearTimeout(early);
+  let holes=false;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)holes=holes||!L.tiles.has(i+','+j);
+  if(holes&&farMap)whole(farMap);
   for(let j=j0;j<=j1;j++)
    for(let i=i0;i<=i1;i++){
-    if(!L.tiles.has(i+','+j)){if(made&&performance.now()-t0>60){left_++;continue}made++}
+    if(!L.tiles.has(i+','+j)){if(moving||(made&&performance.now()-t0>24)){left_++;continue}made++}
     const a=Math.floor(X(MAP_X+i*SPAN)),b=Math.floor(Y(MAP_Y+j*SPAN));
     g.drawImage(tile(L,i,j),a,b,Math.floor(X(MAP_X+(i+1)*SPAN))-a+1,Math.floor(Y(MAP_Y+(j+1)*SPAN))-b+1)}
-  if(left_&&!waiting)waiting=setTimeout(()=>{waiting=0;if(latest[0].isConnected)drawMap(...latest)},20);
-  else if(!left_)paintAhead(L,i0,i1,j0,j1);
+  if(left_&&!waiting)waiting=setTimeout(()=>{waiting=0;if(latest[0].isConnected)drawMap(...latest)},moving?180:16);
+  else if(!left_&&!moving)paintAhead(L,i0,i1,j0,j1);
  }
+ clearTimeout(sharpen);if(moving)sharpen=setTimeout(()=>{if(latest[0].isConnected){drawMap(...latest);mapMovers()}},190);
  g.imageSmoothingEnabled=true;g.drawImage(fog(places,state),X(MAP_X),Y(MAP_Y),MAP_W*k,MAP_H*k);g.imageSmoothingEnabled=false;
  const taken=[];
  const text=(t,x,y,size,color)=>{g.font=`${size*dpr}px Pixel,monospace`;g.textAlign='center';g.textBaseline='top';
@@ -553,4 +558,10 @@ return function drawMap(cv,view,places,state,picked,movers=[],work=false){
  names.sort((a,b)=>a[0]-b[0]).forEach(([,n,x,y])=>text(n,x,y,huge?11:wide?13:17,'#fff2cf'));
  if(!wide)regions();
 }
+drawMap.moved=0;
+// where the roads run and the towns stand, once the land has been laid out
+drawMap.life=()=>{const sc=memo.scenery;return sc?{routes:sc.routes,towns:sc.towns}:null};
+// the faraway picture is what shows under a moving finger, so make it while nothing is happening
+setTimeout(function backdrop(){if(!document.querySelector('#mapc')||performance.now()-drawMap.moved<2000)return setTimeout(backdrop,1500);overview()},2500);
+return drawMap;
 })();

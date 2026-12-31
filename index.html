@@ -100,7 +100,8 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}summary::be
 .entry{padding:8px 0;border-top:2px dashed var(--line)}
 .seg button{position:relative}.seg .badge{top:4px;right:8px}
 #map{touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
-#mapx{display:none}
+#map{position:relative}#mapm{position:absolute;pointer-events:none}
+#mapx{display:none;z-index:2}
 body.fullmap{overflow:hidden}
 body.fullmap #map{position:fixed;inset:0;z-index:15;margin:0;padding:0;border:0;box-shadow:none;background:#243554}
 body.fullmap #mapc{width:100%;height:100%}
@@ -136,5 +137,6 @@ nav button.on{color:var(--ember)}
 <script src="towns.js"></script>
 <script src="life.js"></script>
 <script src="game.js"></script>
+<script src="movers.js"></script>
 </body>
 </html>

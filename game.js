@@ -82,7 +82,7 @@ views.town=()=>{
  ${Object.entries(S.building).map(siteCard).join('')}
  <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?'Updates when online':'Real weather and exact sun and moon. Sends a rough location to Open-Meteo.'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
  <h2>Residents</h2>${residents(k)}${monumentList()}
- <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas><button id="mapx" data-g="mapclose" aria-label="Close the full screen map">×</button></div>
+ <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas><canvas id="mapm" aria-hidden="true"></canvas><button id="mapx" data-g="mapclose" aria-label="Close the full screen map">×</button></div>
  <div class="row" style="margin:6px 0"><button data-g="world">Whole world</button><button data-g="homeview">Home</button><span class="grow"></span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
  <div class="dim" style="margin-bottom:8px">Tap the map to fill the screen. Drag to explore, pinch to zoom. ${mapped()}</div>
  <div class="card" id="place">${placeInfo()}</div>
@@ -158,6 +158,7 @@ function fullMap(on){
 document.addEventListener('click',e=>{if(isFull()&&Date.now()-openedAt<350){e.stopPropagation();e.preventDefault()}},true);
 function zoom(f,cx=.5,cy=.5){
  const w=Math.max(90,Math.min(MAP_W,map.w*f));
+ drawMap.moved=performance.now();
  map={x:map.x+(map.w-w)*cx,y:map.y+(map.w-w)*mapTall()*cy,w};
  panned(0,0);
 }
@@ -166,9 +167,13 @@ function panned(dx,dy){
  const fit=(v,lo,hi,size)=>size>hi-lo?(lo+hi-size)/2:Math.max(lo,Math.min(hi-size,v));
  map.x=fit(map.x+dx,MAP_X,MAP_X+MAP_W,map.w);
  map.y=fit(map.y+dy,MAP_Y,MAP_Y+MAP_H,map.w*mapTall());
+ if(dx||dy)drawMap.moved=performance.now();
  showMap();
 }
-const showMap=()=>{const c=$('#mapc');if(c)drawMap(c,map,PLACES,placeState,picked,travellers(),Object.keys(S.building).length>0)};
+const showMapNow=()=>{const c=$('#mapc');if(c){drawMap(c,map,PLACES,placeState,picked,[],Object.keys(S.building).length>0);mapMovers()}};
+// however many times a finger moves, draw no more than once a frame
+let mapDue=0;
+const showMap=()=>{if(!mapDue)mapDue=requestAnimationFrame(()=>{mapDue=0;showMapNow()})};
 const fingers=new Map();let moved=0;
 document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('#map')||e.target.closest('button'))return;
