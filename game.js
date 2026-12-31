@@ -38,7 +38,11 @@ const townName=()=>S.hero.town||'Your camp';
 const has=(id,item)=>(item.c===0&&!item.story)||!!S.owned[id];
 const portrait=()=>'<canvas id="me" width="32" height="30" role="img" aria-label="Your character"></canvas>';
 const rank=()=>{const n=Object.keys(BUILDINGS).filter(b=>S.built[b]).length;return n>=9?'Citadel':n>=7?'Stronghold':n>=5?'Town':n>=3?'Village':n>=1?'Steading':'Camp'};
-const placeState=p=>p.start||(p.by&&S.built[p.by])||S.seen[p.id]?'known':p.rumor?'rumored':'hidden';
+// your scouts map further the more days you show up
+const ahead=()=>{const n=litDays();return PLACES.filter(p=>p.days>n&&!S.seen[p.id]).sort((a,b)=>a.days-b.days)};
+const placeState=p=>p.start||(p.by&&S.built[p.by])||S.seen[p.id]||(p.days&&litDays()>=p.days)?'known':p.rumor&&(!p.days||ahead().slice(0,3).includes(p))?'rumored':'hidden';
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const mapped=()=>{const next=ahead()[0];return `${PLACES.filter(p=>placeState(p)==='known').length} of ${PLACES.length} places mapped.`+(next?` Your scouts reach another after ${plural(next.days-litDays(),'more day')} of showing up.`:'')};
 // things appear as the tale goes on; until then you only know something is there
 const revealed=(type,id,x)=>!!S[type][id]||(!x.story&&(!x.from||!!S.st.done[x.from])&&(!x.req||!!S.built[x.req]));
 const unknown=()=>`<div class="card row">${icon(itemArt('lock'))}<div class="grow"><b>???</b><div class="dim">Locked</div></div></div>`;
@@ -47,10 +51,11 @@ const buyButton=(type,id,cost,req)=>req&&!S.built[req]?`<span class="dim">Needs 
 
 // ---- town and map ----
 const home=PLACES[0];
-let map={x:home.x-210,y:home.y-160,w:420},picked='home';
+const homeView=()=>({x:home.x-230,y:home.y-175,w:460});
+let map=homeView(),picked='home';
 function placeInfo(){
  const p=PLACES.find(x=>x.id===picked)||home,st=placeState(p);
- return st==='known'?`<b>${p.n}</b><div>${p.d}</div>`:`<b>Unexplored</b><div>${p.rumor||''}</div><div class="dim">You have only heard rumors of this place.</div>`;
+ return st==='known'?`<b>${p.n}</b><div>${p.d}</div>`:`<b>Unexplored</b><div>${p.rumor||''}</div><div class="dim">${p.days?`Your scouts will reach it after ${plural(p.days-litDays(),'more day')} of showing up.`:'You have only heard rumors of this place.'}</div>`;
 }
 function residents(k){
  const hr=hours(),night=hr<6||hr>=21,wet=['rain','storm','snow'].includes(k),n=new Date().getDate();
@@ -78,7 +83,8 @@ views.town=()=>{
  <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?'Updates when online':'Real weather and exact sun and moon. Sends a rough location to Open-Meteo.'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
  <h2>Residents</h2>${residents(k)}${monumentList()}
  <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas></div>
- <div class="row" style="margin:6px 0"><span class="dim grow">Drag to explore, pinch to zoom, tap a mark.</span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
+ <div class="row" style="margin:6px 0"><button data-g="world">Whole world</button><button data-g="homeview">Home</button><span class="grow"></span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
+ <div class="dim" style="margin-bottom:8px">Drag to explore, pinch to zoom, tap a mark. ${mapped()}</div>
  <div class="card" id="place">${placeInfo()}</div>
  <h2>Build</h2>${Object.entries(BUILDINGS).filter(([id,b])=>revealed('built',id,b)).map(buildCard).join('')}${Object.entries(BUILDINGS).some(([id,b])=>!revealed('built',id,b))?unknown():''}`;
 };
@@ -135,13 +141,15 @@ function buy(type,id){
  });
 }
 function zoom(f,cx=.5,cy=.5){
- const w=Math.max(220,Math.min(1000,map.w*f));
+ const w=Math.max(220,Math.min(2400,map.w*f));
  map={x:map.x+(map.w-w)*cx,y:map.y+(map.w-w)*.76*cy,w};
  panned(0,0);
 }
 function panned(dx,dy){
- map.x=Math.max(-60,Math.min(1060-map.w,map.x+dx));
- map.y=Math.max(-60,Math.min(820-map.w*.76,map.y+dy));
+ // keep inside the painted world, centred when the view is wider than it
+ const fit=(v,lo,hi,size)=>size>hi-lo?(lo+hi-size)/2:Math.max(lo,Math.min(hi-size,v));
+ map.x=fit(map.x+dx,-700,1780,map.w);
+ map.y=fit(map.y+dy,-500,1180,map.w*.76);
  showMap();
 }
 const showMap=()=>{const c=$('#mapc');if(c)drawMap(c,map,PLACES,placeState,picked,travellers(),Object.keys(S.building).length>0)};
@@ -211,6 +219,8 @@ document.addEventListener('click',e=>{
  else if(g==='look'){S.hero[prop]=+v;save()}
  else if(g==='zin'){zoom(.75);return}
  else if(g==='zout'){zoom(1.33);return}
+ else if(g==='world'){map={x:-700,y:-500,w:2400};panned(0,0);return}
+ else if(g==='homeview'){map=homeView();picked='home';$('#place').innerHTML=placeInfo();panned(0,0);return}
  else if(g==='skyoff'){sky={};keepSky()}
  else if(g==='skyon'){navigator.geolocation.getCurrentPosition(p=>{sky={at:[p.coords.latitude.toFixed(1),p.coords.longitude.toFixed(1)]};keepSky();render();weather(true)},()=>tell('Location was not allowed, so the sky follows the clock only.'));return}
  render();
