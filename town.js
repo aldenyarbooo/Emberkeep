@@ -66,6 +66,13 @@ const scaffoldArt=(w,h,stage)=>once('scaf'+w+'x'+h+'s'+stage,()=>sprite(w,h,R=>{
  R(0,h-2,arm,2,'#8a87a0');R(w-arm,h-2,arm,2,'#8a87a0');
 }));
 const stake=()=>once('stake',()=>sprite(2,3,R=>{R(0,0,2,3,'#d9ab74');R(1,0,1,3,'#a8784c')}));
+// the real season, by the calendar
+const season=()=>['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][new Date().getMonth()];
+const SEASONS={spring:{g:'#4f7854',a:'#476c4a',b:'#5c8a5c',d:'#3a5c40',l:'#7aa870',bits:['#f4b8d0','#ffffff','#f0d8e8'],fall:'#f4b8d0'},
+ summer:{g:'#4a6c52',a:'#43624e',b:'#53765a',d:'#365140',l:'#6a8c68',bits:['#fff','#f2c14e','#e88aa0','#8fb4ff']},
+ autumn:{g:'#6a6a46',a:'#60603e',b:'#787450',d:'#584a30',l:'#9a8a50',bits:['#d8782a','#c04a2a','#d8a82a'],fall:'#e08a30'},
+ winter:{g:'#5c6a68',a:'#546260',b:'#687674',d:'#46504e',l:'#98a8a8',bits:['#c8d4dc','#aab8c0']}};
+const leafTree=se=>se==='spring'?oak('#e890b0','#c06888','#f8c0d8'):se==='autumn'?oak('#d8782a','#a8521e','#f0a840'):se==='winter'?deadTree('#6a5a58'):oak('#4a8a50','#356a40','#6aac66');
 function drawTown(cv,o){
  const g=cv.getContext('2d'),R=pen(g),t=o.frame,b=o.built,w=o.weather,W=VW,H=VH;
  g.imageSmoothingEnabled=false;
@@ -75,9 +82,10 @@ function drawTown(cv,o){
  const peak=(cx,top,half,c,s,snow)=>{const base=90;for(let y=top;y<base;y++){const k=Math.round((y-top)*half/(base-top));P(cx-k,y,k*2+1,1,c);P(cx+(y%4<2?1:0),y,k+1,1,s)}if(snow)for(let x=-half;x<=half;x++){const edge=top+Math.abs(x)*(base-top)/half,low=top+9+((x*7+cx)%4+4)%4;for(let y=Math.ceil(edge);y<low;y++)P(cx+x,y,1,1,x>0?'#c4cde8':'#f4f6fd')}};
  [[10,66],[70,70],[150,64],[232,68]].forEach(([x,y])=>peak(x,y,34,'#6c6896','#5c5884',0));
  landmarks(P);[[36,58,36],[94,46,44],[178,54,40],[222,64,28]].forEach(([x,y,h])=>peak(x,y,h,'#4a4674','#36345e',1));
- P(0,88,W,H-88,'#4a6c52');const r=rnd(11);
- for(let i=0;i<90;i++){const x=r()*W,y=90+r()*190;disc(P,x,y,4+r()*10,2+r()*4,i%2?'#43624e':'#53765a')}
- for(let i=0;i<900;i++){const x=r()*W,y=89+r()*190;P(x,y,1,1,i%3?'#365140':'#6a8c68')}
+ const se=season(),pal=SEASONS[se];
+ P(0,88,W,H-88,pal.g);const r=rnd(11);
+ for(let i=0;i<90;i++){const x=r()*W,y=90+r()*190;disc(P,x,y,4+r()*10,2+r()*4,i%2?pal.a:pal.b)}
+ for(let i=0;i<900;i++){const x=r()*W,y=89+r()*190;P(x,y,1,1,i%3?pal.d:pal.l)}
  if(w.kind==='snow')for(let i=0;i<60;i++){const x=r()*W,y=92+r()*186,k=2+r()*6;disc(P,x,y,k,k/3,'#c4cde0');disc(P,x-1,y-1,k*.6,k/5,'#eef2fa')}
  // the clearing is small at first and widens with every building
  const lv=id=>Number(b[id])||0,c=o.building||{},n=Object.keys(b).length,m=n+Object.keys(c).length,wallAt=b.palisade||'palisade' in c,cx=120,cy=180,rx=wallAt?86:Math.min(86,36+m*9),ry=wallAt?64:Math.min(64,25+m*6);
@@ -133,7 +141,8 @@ function drawTown(cv,o){
    if(Math.abs(mx-sx(my))<9||near(mx,my)||(mx<64&&my>112&&my<162))continue;
    list.push([k,x,y,row*3+gx])}
   return list});
- for(const [k,x,y,s] of trees)add(kinds[k],x+((t+s+48)%24<12?0:1),y);
+ const leaf=leafTree(se);
+ for(const [k,x,y,s] of trees)add(hash(Math.round(x)+':'+Math.round(y))%5===0?leaf:kinds[k],x+((t+s+48)%24<12?0:1),y);
  const ring=a=>[cx+Math.cos(a)*(rx-7),cy+Math.sin(a)*(ry-6)],upto=c.palisade;
  const have=lv('palisade'),next='palisade' in c?have+1:0;
  if(wallAt){let i=0;for(let a=0;a<6.28;a+=.07,i++){const [x,y]=ring(a);if(!(Math.abs(x-119)>9&&Math.abs(x-sx(y))>7&&!(at('watch')&&y<150&&x>158)&&!(at('archive')&&y<135&&x>124&&x<162)))continue;
@@ -144,7 +153,7 @@ function drawTown(cv,o){
  const lamps=[],smokes=[];
  for(const it of items){if(it.img.width>14)disc(P,it.x+it.img.width/2+1,it.base-2,it.img.width*.45,2,'#00000030');L.drawImage(it.img,Math.round(it.x),Math.round(it.y));
   if(it.img.win)it.img.win.forEach(([x,y,wd,h,c])=>lamps.push([it.x+x+1,it.y+y+1,wd,h,c]));if(it.img.smoke)smokes.push([it.x+it.img.smoke[0],it.y+it.img.smoke[1]]);else if(it.extra==='smoke')smokes.push([it.x+it.img.width-5,it.y])}
- for(let i=0;i<30;i++){const x=cx-rx*.7+(i*47)%(rx*1.4),y=cy+ry*.35+(i*13)%(ry*.5);if(Math.abs(x-119)>12&&w.kind!=='snow')P(x,y,1,1,['#fff','#f2c14e','#e88aa0','#8fb4ff'][i%4])}
+ for(let i=0;i<30;i++){const x=cx-rx*.7+(i*47)%(rx*1.4),y=cy+ry*.35+(i*13)%(ry*.5);if(Math.abs(x-119)>12&&w.kind!=='snow')P(x,y,1,1,pal.bits[i%pal.bits.length])}
  // tiny people stroll the paths
  const folk=(x,y,c,h)=>{P(x-1,y+4,4,1,'#00000050');P(x,y,2,2,'#f0b890');P(x,y,2,1,h);P(x,y+2,2,2,c);P(x+(t%2),y+4,1,1,'#3a2418')};
  const walk=(a,z,off)=>{const u=Math.abs(((t+off)%48)/24-1);return a+(z-a)*u};
@@ -172,6 +181,8 @@ function drawTown(cv,o){
  const lean=Math.min(2.4,w.wind/14);
  for(const [x,y] of [[fx,fy-9],...smokes])for(let i=0;i<3;i++){const a=(t+i*4)%12,s=a/5;disc(R,x+a*(.3+lean*.5),y-2-a*1.8,s,s,`rgba(226,222,234,${.55-a*.042})`)}
  if(dark&&w.kind!=='rain'&&w.kind!=='storm'&&w.kind!=='snow')for(let i=0;i<14;i++){const x=(i*53+Math.sin((t+i*4)/3)*5+W)%W,y=130+(i*37)%135;if((t+i)%5){disc(R,x,y,1,1,'#d8ff7a33');R(x,y,1,1,'#f4ffa8')}}
+ // petals in spring, leaves in autumn
+ if(pal.fall)for(let i=0;i<18;i++){const y=90+(i*61+t*(1+i%2))%185,x=(i*47+Math.round(Math.sin((t+i*3)/4)*5)+t)%W;R(x,y,2,1,pal.fall)}
  // weather in front of everything
  if(w.kind==='fog')for(let i=0;i<9;i++){const y=70+i*24,x=(i*97+t*(i%2?.4:-.3)+9e12)%(W+160)-80;disc(R,x,y,80,9,'rgba(214,214,230,.22)');disc(R,(x+130)%(W+160)-80,y+10,60,7,'rgba(214,214,230,.18)')}
  if(w.kind==='rain'||w.kind==='storm'){const m=Math.round(70+Math.min(1,w.precip/3)*130),slant=Math.min(3,w.wind/12);for(let i=0;i<m;i++){const y=(i*61+t*23)%H,x=((i*47-y*slant*.3)%W+W)%W;R(x,y,1,3,'#b4ccf088');R(x-slant/2,y+3,1,2,'#b4ccf066')}}

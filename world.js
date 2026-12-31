@@ -109,3 +109,5 @@ const PROLOGUE=[
  'No one followed. There are white marks on the oldest trunks, old wheel ruts that lead nowhere and, at dusk, the feeling of being expected.',
  'That night, digging a pit for the first fire, your shovel rings on stone. It bears the crest of an empire three centuries dead. Beneath the crest a name has been carefully chiseled away.',
  'You lay the fire over it. By morning, the stone is warm.'];
+// everything costs a good deal less, so things move along
+for(const list of [BUILDINGS,WEAPONS,ARMOR,POTIONS])for(const x of Object.values(list))x.c=Math.round(x.c*.6);

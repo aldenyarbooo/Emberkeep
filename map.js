@@ -288,7 +288,7 @@ function paintLand(){
 // a soft fog over everything you have not reached
 let mapMemo={k:null,c:null};
 function paintMap(places,state){
- const base=once('land-map',paintLand),known=places.filter(p=>state(p)==='known'),key=known.map(p=>p.id).join();
+ const base=once('land-map',paintLand),known=places.filter(p=>state(p)==='known'),se=season(),key=se+known.map(p=>p.id).join();
  if(mapMemo.k===key)return mapMemo.c;
  const w=base.width,h=base.height,c=mk(w,h),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(base,0,0);
  const open=new Float32Array(w*h).fill(9);
@@ -297,6 +297,9 @@ function paintMap(places,state){
  const im=g.getImageData(0,0,w,h),d=im.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=open[y*w+x],k=v<.8?0:v<.87?.1:v<.94?.2:v<1?.3:.4;
   if(k){const i=(y*w+x)*4;d[i]+=(34-d[i])*k;d[i+1]+=(28-d[i+1])*k;d[i+2]+=(58-d[i+2])*k}}
+ // green country turns with the year
+ const turn={spring:[1.03,4,1.08,6,1,0],autumn:[1.28,16,.95,0,.72,0],winter:[.68,56,.64,50,.72,56]}[se];
+ if(turn){const [rm,ra,gm,ga,bm,ba]=turn;for(let i=0;i<d.length;i+=4)if(d[i+1]>d[i]+5&&d[i+1]>d[i+2]){d[i]=d[i]*rm+ra;d[i+1]=d[i+1]*gm+ga;d[i+2]=d[i+2]*bm+ba}}
  g.putImageData(im,0,0);mapMemo={k:key,c};return c;
 }
 const REGIONS=[[470,105,'THE HOARFANGS'],[235,628,'THE MOSSDEEP'],[720,285,'VHAL'],[830,760,'SALT CROWNS'],

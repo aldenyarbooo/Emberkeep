@@ -77,7 +77,7 @@ function buildCard([id,b]){
 }
 views.town=()=>{
  const k=kindOf(sky.code),words={clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',snow:'Snow',storm:'Storm'};
- return `<div class="dim">${esc(rank())} on the edge of the Mossdeep</div><h2 class="first">${esc(townName())}</h2><div class="framed"><canvas id="town" width="${VW}" height="${VH}" role="img" aria-label="Your settlement"></canvas></div>
+ return `<div class="dim">${esc(rank())} on the edge of the Mossdeep · ${season()[0].toUpperCase()+season().slice(1)}</div><h2 class="first">${esc(townName())}</h2><div class="framed"><canvas id="town" width="${VW}" height="${VH}" role="img" aria-label="Your settlement"></canvas></div>
  <div class="card event" id="say" hidden></div><div class="dim">Tap a building or the fire to listen in.</div>
  ${Object.entries(S.building).map(siteCard).join('')}
  <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?'Updates when online':'Real weather and exact sun and moon. Sends a rough location to Open-Meteo.'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
