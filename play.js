@@ -135,13 +135,15 @@ function todaysJobs(){
 const storyOpen=q=>{const c=nextMain();return !!c&&c.id===q.ch&&!S.did[q.id]&&!S.q.some(r=>r.id===q.id)};
 const openQuest=q=>q.ch?storyOpen(q):JOBS.includes(q)?todaysJobs().includes(q.id):(!q.req||B(q.req))&&(!q.after||S.st.done[q.after]);
 const hoursFor=q=>Math.round((q.id==='rest'&&lv('longhouse')?[2,1.5,1][lv('longhouse')-1]:q.h)*(carrying('hourglass')?.8:1)*10)/10;
+// long shots pay extra if they come off: 2 for risky, 4 for grim
+const longShot=odds=>odds>=4?0:odds>=2?2:4;
 function sendOn(id,who){
  const q=questById(id);
  if(!q||busy(who)||!people().includes(who)||(id==='rest'?!wounded(who):wounded(who)||!openQuest(q)||S.daily[id]===key(day(0))||gold()<q.cost))return;
- const hrs=hoursFor(q);
+ const hrs=hoursFor(q),bonus=id==='rest'?0:longShot(goodOdds(q,who));
  S.spent=(Number(S.spent)||0)+q.cost;
  if(id!=='rest')S.daily[id]=key(day(0));
- S.q.push({id,who,t0:Date.now(),t1:Date.now()+hrs*36e5,sc:id==='rest'?0:questScore(q,who),seed:S.seed+':'+id+':'+Date.now()});
+ S.q.push({id,who,bonus,t0:Date.now(),t1:Date.now()+hrs*36e5,sc:id==='rest'?0:questScore(q,who),seed:S.seed+':'+id+':'+Date.now()});
  if(id!=='rest')S.luck=false;
  save();
 }
@@ -154,9 +156,11 @@ function collect(i){
  let g=[q.cost+2,q.cost+1,Math.floor(q.cost/2),0][tier];
  if(tier<2&&(q.id==='wenlow'||q.id==='ilvane'))g+=lv('trade')>2?2:Math.min(1,lv('trade'));
  if(tier<2&&carrying('coin'))g++;
+ if(tier<2)g+=run.bonus||0;
  earn(g);
  if(g)sfx('coin');
  const notes=[g?'+'+g+' gold':'No gold'];
+ if(tier<2&&run.bonus)notes.push('long shot paid '+run.bonus+' extra');
  const spare=(q.loot||[]).filter(r=>!S.relics[r]);
  if(spare.length&&(tier===0||(tier===1&&hash(run.seed+'loot')%4===0))){const r=spare[hash(run.seed+'which')%spare.length];relic(r);notes.push('found: '+RELICS[r][0].toLowerCase())}
  if(tier===3){hurt(who,q.d>7?18:8);notes.push('wounded')}
@@ -178,7 +182,7 @@ const questsView=()=>{
   const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
   const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Done today':'';
   return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':JOBS.includes(q)?'job':q.id))}<div class="grow"><b>${q.n}</b>${q.ch?`<div class="dim">${q.need?'The story waits on this.':'Limited time. Optional, and gone once the chapter ends.'} Go well for +1 in that chapter.</div>`:''}
-  <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')}</div></div>
+  <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')+(longShot(odds)?tag('o1','+'+longShot(odds)+' gold if it works'):'')}</div></div>
   ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div>
   ${why.length?`<div class="why">${why.map(([v,w])=>tag(v>0?'o2':'o0',(v>0?'+':'−')+Math.abs(v)+' '+w)).join('')}</div>`:''}</div>`};
  const open=QUESTS.filter(openQuest),closed=QUESTS.filter(q=>q.req&&!B(q.req)),story=STORY_QUESTS.filter(openQuest),ids=todaysJobs(),jobs=JOBS.filter(j=>ids.includes(j.id));
