@@ -1,0 +1,126 @@
+// The living town: real sun and moon, real weather, and a clearing that grows as you build.
+const VW=240,VH=280,rad=Math.PI/180;
+// where the sun or moon actually is, worked out on the phone
+function skyPos(ms,lat,lon,body){
+ const d=ms/864e5-10957.5,e=23.4397*rad;let l,b=0;
+ if(body==='sun'){const M=(357.5291+.98560028*d)*rad;l=M+(1.9148*Math.sin(M)+.02*Math.sin(2*M))*rad+282.9372*rad}
+ else{const M=(134.963+13.064993*d)*rad,F=(93.272+13.22935*d)*rad;l=(218.316+13.176396*d)*rad+6.289*rad*Math.sin(M);b=5.128*rad*Math.sin(F)}
+ const ra=Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l)),dec=Math.asin(Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l));
+ const Ha=(280.16+360.9856235*d+lon)*rad-ra,p=lat*rad;
+ return{alt:Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(Ha))/rad,az:Math.atan2(Math.sin(Ha),Math.cos(Ha)*Math.sin(p)-Math.tan(dec)*Math.cos(p))/rad,l};
+}
+function skyLayer(R,t,sun,moon,night,dusk,w){
+ const grey=w.cloud>75,W=VW;
+ const bands=night?(grey?['#12141f','#181a28','#1f2231','#27293a','#2f3244','#383b4e']:['#0a0d26','#0f1332','#161a40','#1f2450','#2a2f60','#353a70'])
+  :sun.alt<1?(grey?['#2a2a44','#3c3854','#524662','#6a546c','#836470','#9a7874']:['#262458','#3f336c','#6b4278','#a5527a','#d96d68','#f29a5e'])
+  :dusk?(grey?['#46506e','#5a6280','#74748c','#908694','#aa9a98','#c0ae9c']:['#3f5e9c','#6a78b0','#9c8ab0','#d0969a','#eeab7c','#ffd08a'])
+  :(grey?['#404860','#4e576e','#5e677c','#70788c','#868e9e','#a0a7b2']:['#2c3f7a','#38528c','#48699c','#6084aa','#83a2b8','#b0c2c8']);
+ bands.forEach((c,i)=>{R(0,i*13,W,i>4?40:13,c);if(i)for(let x=0;x<W;x+=2){R(x,i*13-1,1,1,c);if(x%4===0)R(x+1,i*13-3,1,1,c)}});
+ if(night){const r=rnd(5),n=Math.round(110*Math.max(0,1-w.cloud/90));for(let i=0;i<n;i++){const x=r()*W,y=r()*70,tw=(i+t)%11;if(tw)R(x,y,1,1,i%4?'#9aa2cc':'#fff');if(i%17===0&&tw){R(x-1,y,3,1,'#cfd6ff');R(x,y-1,1,3,'#cfd6ff')}}}
+ // low in the sky means it sits behind the mountains, so it rises and sets over them
+ const place=p=>[W/2+p.az/125*112,60-p.alt*.62];
+ if(sun.alt>-4){const [x,y]=place(sun),low=sun.alt<9;
+  if(w.cloud>85){disc(R,x,y,9,9,'#ffffff1c');disc(R,x,y,6,6,'#d8d4c8aa')}
+  else{disc(R,x,y,14,14,'#ffffff14');disc(R,x,y,11,11,'#ffffff22');disc(R,x,y,8,8,low?'#ff9d52':'#ffdf6a');disc(R,x-1,y-1,5,5,low?'#ffbd70':'#ffef9e');disc(R,x-2,y-2,2,2,'#fffbe0')}}
+ if(moon.alt>-4){const [x,y]=place(moon),ph=((moon.l-sun.l)/rad%360+360)%360,k=Math.cos(ph*rad),mx=Math.round(x),my=Math.round(y);if(night)disc(R,mx,my,11,11,'#aab4ff12');
+  for(let j=-8;j<=8;j++){const s=Math.round(Math.sqrt(72-j*j));for(let i=-s;i<=s;i++){const lit=ph<180?i>=k*s:i<=-k*s,cr=((i+3)**2+(j+2)**2<6)||((i-2)**2+(j-3)**2<4)||((i-4)**2+(j+3)**2<3);if(lit)R(mx+i,my+j,1,1,cr?'#cbc4b4':i>4?'#e2dccb':'#f6f1df');else if(night)R(mx+i,my+j,1,1,'#2f3665')}}}
+ // as many clouds as the real sky has, blown along by the real wind
+ const n=Math.round(w.cloud/100*13),dark=w.kind==='storm'||w.kind==='rain';
+ const c=night?(dark?['#1e2138','#2a2d46']:['#2d3359','#3a416c']):dusk?['#e2a9ae','#fbd3c4']:dark?['#6a7084','#868ca0']:grey?['#b4bac8','#d4d8e2']:['#cfe2f4','#ffffff'];
+ for(let i=0;i<n;i++){const s=.55+(i*7%5)*.17,x=(i*83+t*(.08+w.wind/70)*(1+i%3*.3))%(W+70)-35,y=8+i*31%44;
+  disc(R,x,y+4,20*s,4,c[0]);disc(R,x,y+2,19*s,4,c[1]);disc(R,x-7*s,y-1,9*s,6*s,c[1]);disc(R,x+7*s,y-3,11*s,8*s,c[1]);disc(R,x+16*s,y+2,7*s,3,c[1])}
+ if(!night&&!dark&&w.kind!=='snow')[[0,30],[9,35],[20,27]].forEach(([dx,y])=>{const x=(t*2+dx+150)%(W+20)-10,f=(t+dx)%4<2?1:-1;R(x,y,1,1,'#2a2438');R(x-2,y-f,2,1,'#2a2438');R(x+1,y-f,2,1,'#2a2438')});
+}
+// horizon landmarks and glowing details
+function landmarks(P){const c='#2c2a50';for(let y=34;y<92;y++){const w=1+Math.floor((y-34)/14);P(204-w,y,w*2,1,c)}P(203,28,1,6,c);P(200,48,3,2,c);P(205,60,4,2,c);P(203,40,2,2,'#c9a0ff');
+ for(let i=0;i<5;i++){const x=112+i*9;if(i!==3){P(x,76,2,14,'#4a4670');P(x,74,i===2?5:11,3,'#5a5684')}else P(x,83,2,7,'#4a4670')}}
+function glows(R,t,dark,b){
+ const crystal=(x,y,c)=>{disc(R,x,y,4+(t>>2)%2,3,c+'22');R(x,y-3,1,5,c);R(x-2,y-1,1,3,c);R(x+2,y,1,2,c);R(x,y-3,1,1,'#fff')};
+ crystal(58,152,'#8ef0ff');crystal(194,206,'#c9a0ff');
+ [[72,240],[76,243],[182,116],[30,200]].forEach(([x,y],i)=>{R(x,y,1,2,'#d8d0e8');R(x-1,y,3,1,i%2?'#c9a0ff':'#7dffc8');if(dark)disc(R,x,y,3,2,'#7dffc822')});
+ disc(R,40,142,7,8,'#8ef0ff14');
+ for(let i=0;i<9;i++){const a=(t+i*5)%24;R(36+(i*7)%18+Math.sin((a+i)/3)*3,160-a*2,1,1,a<16?'#a8f4ff':'#6aa8c0')}
+ // torches along the wall
+ if(b.palisade)[[52,166],[96,126],[150,128],[188,176],[68,222],[174,232],[103,240],[137,240]].forEach(([x,y],i)=>{R(x,y,1,6,'#3a2420');const h=2+(t+i)%3;disc(R,x,y-1,dark?6:3,dark?5:2,'#ff9a3c22');R(x-1,y-h+1,3,h,'#ff7a28');R(x,y-h,1,h,'#ffd24a')});
+}
+// o: {ms, frame, built, lat, lon, hero:{hair, cloak}, weather:{kind, cloud, wind, precip}}
+function drawTown(cv,o){
+ const g=cv.getContext('2d'),R=pen(g),t=o.frame,b=o.built,w=o.weather,W=VW,H=VH;
+ g.imageSmoothingEnabled=false;
+ const sun=skyPos(o.ms,o.lat,o.lon,'sun'),moon=skyPos(o.ms,o.lat,o.lon,'moon'),night=sun.alt<-7,dusk=!night&&sun.alt<9;
+ skyLayer(R,t,sun,moon,night,dusk,w);
+ const land=once('land',()=>mk(W,H)),L=land.getContext('2d'),P=pen(L);L.clearRect(0,0,W,H);L.imageSmoothingEnabled=false;
+ const peak=(cx,top,half,c,s,snow)=>{const base=90;for(let y=top;y<base;y++){const k=Math.round((y-top)*half/(base-top));P(cx-k,y,k*2+1,1,c);P(cx+(y%4<2?1:0),y,k+1,1,s)}if(snow)for(let x=-half;x<=half;x++){const edge=top+Math.abs(x)*(base-top)/half,low=top+9+((x*7+cx)%4+4)%4;for(let y=Math.ceil(edge);y<low;y++)P(cx+x,y,1,1,x>0?'#c4cde8':'#f4f6fd')}};
+ [[10,66],[70,70],[150,64],[232,68]].forEach(([x,y])=>peak(x,y,34,'#6c6896','#5c5884',0));
+ landmarks(P);[[36,58,36],[94,46,44],[178,54,40],[222,64,28]].forEach(([x,y,h])=>peak(x,y,h,'#4a4674','#36345e',1));
+ P(0,88,W,H-88,'#4a6c52');const r=rnd(11);
+ for(let i=0;i<90;i++){const x=r()*W,y=90+r()*190;disc(P,x,y,4+r()*10,2+r()*4,i%2?'#43624e':'#53765a')}
+ for(let i=0;i<900;i++){const x=r()*W,y=89+r()*190;P(x,y,1,1,i%3?'#365140':'#6a8c68')}
+ if(w.kind==='snow')for(let i=0;i<60;i++){const x=r()*W,y=92+r()*186,k=2+r()*6;disc(P,x,y,k,k/3,'#c4cde0');disc(P,x-1,y-1,k*.6,k/5,'#eef2fa')}
+ // the clearing is small at first and widens with every building
+ const n=Object.keys(b).length,cx=120,cy=180,rx=b.palisade?86:Math.min(86,36+n*9),ry=b.palisade?64:Math.min(64,25+n*6);
+ const sx=y=>212+Math.sin(y/21)*8-(y-90)*.05;
+ for(let y=88;y<H;y++){const x=sx(y),k=2+(y-90)*.025;P(x-k-1,y,k*2+2,1,'#7c8c80');P(x-k,y,k*2,1,'#34608c');P(x-k,y,1,1,'#356f9a')}
+ for(let i=0;i<26;i++){const y=92+(i*23+t*2)%186;P(sx(y)-2+(i*5)%5,y,2,1,'#cdeaf7')}
+ const paths=[],dirt=pts=>{paths.push(pts);for(const [c,s] of [['#2e2a3a',3],['#7c768a',2]])for(let i=0;i<pts.length-1;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],m=Math.ceil(Math.hypot(bx-ax,by-ay));for(let j=0;j<=m;j++)P(ax+(bx-ax)*j/m+Math.sin((ay+(by-ay)*j/m)/6)-s/2,ay+(by-ay)*j/m,s+1,s,c)}};
+ dirt([[116,282],[124,250],[114,222],[121,196],[121,184]]);
+ if(n){disc(P,121,184,17,10,'#2e2a3a');disc(P,121,184,15,9,'#7c768a')}else disc(P,121,184,11,7,'#6e6478');
+ if(b.longhouse)dirt([[121,184],[120,160]]);if(b.lodge)dirt([[130,184],[152,178],[174,183]]);if(b.herbs)dirt([[110,184],[92,180],[76,188]]);if(b.smithy)dirt([[128,190],[150,220],[164,230]]);if(b.trade)dirt([[115,196],[94,226]]);if(b.watch)dirt([[132,180],[156,150],[175,134]]);
+ if(n){const cr=rnd(8);for(let i=0;i<260;i++){const x=96+cr()*50,y=174+cr()*20;if(((x-121)/15)**2+((y-184)/9)**2<1)P(x,y,2,1,i%2?'#a29cb0':'#575066')}}
+ if(n>=4){const y=150,x=sx(y);dirt([[132,180],[170,152],[x-6,y]]);P(x-8,y-4,16,7,'#8a5c3e');for(let i=-7;i<8;i+=3)P(x+i,y-4,1,7,'#5f3d29');P(x-8,y-5,16,1,'#c29061');P(x-8,y+3,16,1,'#5f3d29')}
+ const items=[],add=(img,x,y,extra)=>items.push({img,x,y,base:y+img.height,extra});
+ const open=[];// room cut out of the forest for each building
+ const put=(img,x,y,extra)=>{add(img,x,y,extra);open.push([x-6,y+4,x+img.width+2,y+img.height+8])};
+ if(b.longhouse)put(tavern(),97,121,'smoke');else put(ftent(['#5a4a78','#3a2e58']),101,166);
+ if(b.watch)put(mtower(),168,88);
+ if(b.lodge){put(hall(),161,154);add(tPile(),153,190)}
+ if(b.herbs){put(witch(),58,153,'smoke');for(let i=0;i<4;i++){P(56,196+i*4,24,2,'#4a3038');for(let x=58;x<79;x+=4)P(x,195+i*4,2,2,['#7fcf5a','#e8627a','#f2c14e','#b39ae0'][i])}open.push([50,188,82,212])}
+ if(b.smithy)put(forge(),150,200,'smoke');
+ if(b.trade)put(bazaar(),80,214);
+ if(n>=3)put(fwell(),96,156);
+ if(n>=5){put(ftent(['#3f6a66','#27484a']),140,144);put(ftent(['#7a3448','#541e34']),72,142);
+  P(120,228,30,22,'#5a4030');for(let y=230;y<249;y+=4){P(121,y,28,1,'#3e2c22');for(let x=123;x<148;x+=3)P(x,y-1,1,2,'#c8a84a')}open.push([114,218,148,252])}
+ if(!n){add(tPile(),97,184);P(128,190,9,3,'#7a4f33');P(128,190,9,1,'#a8744a')}
+ add(fOak(),12,104);
+ const near=(x,y)=>paths.some(pts=>pts.some((p,i)=>{if(!i)return false;const [ax,ay]=pts[i-1],dx=p[0]-ax,dy=p[1]-ay,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-ax-u*dx,y-ay-u*dy)<8}));
+ const kinds=[tPine('#24504c','#193a40','#3a7066'),tPine('#1c3f46','#132e3a','#2f5c5c'),tPine('#2c5a48','#1f4038','#4a7c5c')];
+ const trees=once('forest'+rx+Object.keys(b).sort(),()=>{const jr=rnd(21),list=[];
+  for(let gy=84,row=0;gy<H;gy+=7,row++)for(let gx=-6+(row%2)*4;gx<W;gx+=8){
+   const x=gx+jr()*4-2,y=gy+jr()*3-1,mx=x+5,my=y+13,k=Math.floor(jr()*3),edge=jr()*.35;
+   if(((mx-cx)/rx)**2+((my-cy)/(my>cy&&n?Math.min(84,ry+20):ry))**2<1+edge)continue;
+   if(open.some(([a,c,d,e])=>mx>a&&mx<d&&my>c&&my<e))continue;
+   if(Math.abs(mx-sx(my))<9||near(mx,my)||(mx<64&&my>112&&my<162))continue;
+   list.push([k,x,y,row*3+gx])}
+  return list});
+ for(const [k,x,y,s] of trees)add(kinds[k],x+((t+s+48)%24<12?0:1),y);
+ if(b.palisade)for(let a=0;a<6.28;a+=.07){const x=cx+Math.cos(a)*(rx-7),y=cy+Math.sin(a)*(ry-6);if(Math.abs(x-119)>9&&Math.abs(x-sx(y))>7&&!(b.watch&&y<150&&x>158))add(wallBlock(),x-2,y-7)}
+ items.sort((p,q)=>p.base-q.base);
+ const lamps=[],smokes=[];
+ for(const it of items){if(it.img.width>14)disc(P,it.x+it.img.width/2+1,it.base-2,it.img.width*.45,2,'#00000030');L.drawImage(it.img,Math.round(it.x),Math.round(it.y));
+  if(it.img.win)it.img.win.forEach(([x,y,wd,h,c])=>lamps.push([it.x+x+1,it.y+y+1,wd,h,c]));if(it.extra==='smoke')smokes.push([it.x+it.img.width-5,it.y])}
+ for(let i=0;i<30;i++){const x=cx-rx*.7+(i*47)%(rx*1.4),y=cy+ry*.35+(i*13)%(ry*.5);if(Math.abs(x-119)>12&&w.kind!=='snow')P(x,y,1,1,['#fff','#f2c14e','#e88aa0','#8fb4ff'][i%4])}
+ // tiny people stroll the paths
+ const folk=(x,y,c,h)=>{P(x-1,y+4,4,1,'#00000050');P(x,y,2,2,'#f0b890');P(x,y,2,1,h);P(x,y+2,2,2,c);P(x+(t%2),y+4,1,1,'#3a2418')};
+ const walk=(a,z,off)=>{const u=Math.abs(((t+off)%48)/24-1);return a+(z-a)*u};
+ folk(walk(108,132,0),188,o.hero.cloak,o.hero.hair);
+ if(b.lodge)folk(walk(134,170,12),walk(181,180,12),'#9a5c30','#2b1c18');
+ if(b.herbs)folk(walk(80,110,30),walk(188,183,30),'#4450a0','#e8e6e4');
+ L.globalCompositeOperation='source-atop';
+ if(night)P(0,0,W,H,n<3?'rgba(16,20,68,.42)':'rgba(16,20,68,.5)');else if(dusk)P(0,0,W,H,'rgba(150,60,110,.2)');else P(0,0,W,H,w.cloud>75?'rgba(30,34,60,.26)':'rgba(44,26,80,.14)');
+ L.globalCompositeOperation='source-over';g.drawImage(land,0,0);
+ const dark=night||dusk;
+ lamps.forEach(([x,y,wd,h,c])=>{disc(R,x+wd/2,y+h/2,dark?wd+3:wd,dark?h+2:h,(c||'#ffb84a')+'26');if(dark)R(x,y,wd,h,c||'#ffd96a')});
+ glows(R,t,dark,b);
+ const fx=121,fy=182;
+ if(dark){disc(R,fx,fy,32+t%2,21,'#ff9a3c10');disc(R,fx,fy,22+t%2,14,'#ff9a3c18');disc(R,fx,fy,11,8,'#ffb04a34')}
+ [[-4,1],[-2,3],[2,3],[4,1],[-3,-1],[3,-1]].forEach(([x,y])=>R(fx+x,fy+y,2,1,'#8d8893'));R(fx-3,fy+1,7,2,'#6b4530');
+ const ht=[7,9,6,8][t%4];for(let i=0;i<ht;i++){const k=Math.max(1,Math.round(5*Math.sin(Math.PI*(i+2)/(ht+2))));R(fx-k/2+.5,fy+1-i,k,1,'#ee6426');if(i<ht*.55&&k>2)R(fx-k/2+1.5,fy+1-i,k-2,1,'#ffd24a')}
+ const lean=Math.min(2.4,w.wind/14);
+ for(const [x,y] of [[fx,fy-9],...smokes])for(let i=0;i<3;i++){const a=(t+i*4)%12,s=a/5;disc(R,x+a*(.3+lean*.5),y-2-a*1.8,s,s,`rgba(226,222,234,${.55-a*.042})`)}
+ if(dark&&w.kind!=='rain'&&w.kind!=='storm'&&w.kind!=='snow')for(let i=0;i<14;i++){const x=(i*53+Math.sin((t+i*4)/3)*5+W)%W,y=130+(i*37)%135;if((t+i)%5){disc(R,x,y,1,1,'#d8ff7a33');R(x,y,1,1,'#f4ffa8')}}
+ // weather in front of everything
+ if(w.kind==='fog')for(let i=0;i<9;i++){const y=70+i*24,x=(i*97+t*(i%2?.4:-.3)+9e12)%(W+160)-80;disc(R,x,y,80,9,'rgba(214,214,230,.22)');disc(R,(x+130)%(W+160)-80,y+10,60,7,'rgba(214,214,230,.18)')}
+ if(w.kind==='rain'||w.kind==='storm'){const m=Math.round(70+Math.min(1,w.precip/3)*130),slant=Math.min(3,w.wind/12);for(let i=0;i<m;i++){const y=(i*61+t*23)%H,x=((i*47-y*slant*.3)%W+W)%W;R(x,y,1,3,'#b4ccf088');R(x-slant/2,y+3,1,2,'#b4ccf066')}}
+ if(w.kind==='snow')for(let i=0;i<110;i++){const y=(i*61+t*(2+i%3))%H,x=(((i*47+Math.sin((t+i)/5)*4+t*w.wind/25)%W)+W)%W;R(x,y,i%4?1:2,i%4?1:2,'#f4f7ff')}
+ if(w.kind==='storm'&&(t%57<1||t%57===3))R(0,0,W,H,'rgba(236,236,255,.45)');
+}

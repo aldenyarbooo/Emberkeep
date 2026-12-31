@@ -77,14 +77,15 @@ Habits(){
  <div class="row"><button data-a="export">Save backup</button><button data-a="import">Restore</button></div></div>`;
 }};
 
-const TABS={tasks:['Tasks','M5 12l4 4 10-10'],town:['Town','M4 20V10l8-6 8 6v10h-6v-6h-4v6z'],character:['Hero','M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-10 15-10 16 0'],shop:['Shop','M5 9h14l-1 11H6zM9 9V7a3 3 0 016 0v2'],story:['Story','M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14']};
+const TABS={tasks:'Tasks',town:'Town',character:'Hero',shop:'Shop',story:'Story'};
 const views={
  tasks:()=>`<div class="seg">${Object.keys(taskViews).map(n=>`<button class="${n===sub?'on':''}" data-a="sub" data-id="${n}">${n}</button>`).join('')}</div>${taskViews[sub]()}`
 };
 function render(){
- $('#top').innerHTML=`<h1>${tab==='tasks'?(sub==='Today'?(back?'Yesterday':'Today'):sub):TABS[tab][0]}</h1><span class="gold" aria-label="${gold()} gold"><span class="coin"></span>${gold()}</span>`;
+ $('#top').innerHTML=`<h1>${tab==='tasks'?(sub==='Today'?(back?'Yesterday':'Today'):sub):TABS[tab]}</h1><span class="gold" aria-label="${gold()} gold"><span class="coin"></span>${gold()}</span>`;
  $('#view').innerHTML=views[tab]();
- $('#nav').innerHTML=Object.entries(TABS).map(([id,[n,p]])=>`<button class="${id===tab?'on':''}" data-a="tab" data-id="${id}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${n}</button>`).join('');
+ $('#nav').innerHTML=Object.entries(TABS).map(([id,n])=>`<button class="${id===tab?'on':''}" data-a="tab" data-id="${id}">${navIcon(id)}${n}</button>`).join('');
+ paint();
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;

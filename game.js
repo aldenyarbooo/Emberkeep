@@ -37,7 +37,7 @@ const heroName=()=>S.hero.name||'Unnamed leader';
 const townName=()=>S.hero.town||'Your camp';
 const cloakId=()=>CLOAKS[S.equip.cloak]?S.equip.cloak:'moss';
 const has=(id,item)=>item.c===0||!!S.owned[id];
-const portrait=()=>`<svg viewBox="0 0 100 156" width="150" role="img" aria-label="Your character">${figure(S.hero,S.equip,cloakId())}</svg>`;
+const portrait=()=>'<canvas id="me" width="32" height="30" role="img" aria-label="Your character"></canvas>';
 const rank=()=>{const n=Object.keys(BUILDINGS).filter(b=>S.built[b]).length;return n>=7?'Stronghold':n>=5?'Town':n>=3?'Village':n>=1?'Steading':'Camp'};
 const placeState=p=>p.start||(p.by&&S.built[p.by])?'known':p.rumor?'rumored':'hidden';
 const buyButton=(type,id,cost,req)=>req&&!S.built[req]?`<span class="dim">Needs ${BUILDINGS[req].n}</span>`:`<button class="buy" data-g="buy" data-type="${type}" data-id="${id}" ${gold()<cost?'disabled':''}><span class="coin"></span>${cost}</button>`;
@@ -45,7 +45,6 @@ const buyButton=(type,id,cost,req)=>req&&!S.built[req]?`<span class="dim">Needs 
 // ---- town and map ----
 const home=PLACES[0];
 let map={x:home.x-210,y:home.y-160,w:420},picked='home';
-const mapBox=()=>`${map.x} ${map.y} ${map.w} ${map.w*.76}`;
 function placeInfo(){
  const p=PLACES.find(x=>x.id===picked)||home,st=placeState(p);
  return st==='known'?`<b>${p.n}</b><div>${p.d}</div>`:`<b>Unexplored</b><div>${p.rumor||''}</div><div class="dim">You have only heard rumors of this place.</div>`;
@@ -56,33 +55,33 @@ function residents(k){
  const kestra=night?'On watch. “Go to bed. The dark is my job.”':wet?'Oiling her bowstring under the eaves. “Tracks wash out. Waste of a day.”':hr<11?pick(['Already back from the snares.','“Deer moved east overnight. Something pushed them.”']):pick(['Skinning hares and pretending not to hum.','“That oak creaked at me. I did not like it.”']);
  const orrin=night?'Writing by one candle, checking each line twice.':wet?'Counting jars. Losing count. Starting over.':hr<11?pick(['Picking feverleaf before the dew goes.','“Have we met this morning? I did write it down.”']):pick(['Grinding roots and murmuring names.','“The stone under the fire is warm again.”']);
  const here=[['lodge','Kestra Vane','Hunter',kestra],['herbs','Orrin Ashby','Healer',orrin]].filter(r=>S.built[r[0]]);
- return here.length?here.map(([,a,b,c])=>`<div class="card"><b>${a}</b> <span class="dim">${b}</span><div>${c}</div></div>`).join(''):'<div class="card dim">Nobody else lives here yet. Some buildings draw people in.</div>';
+ return here.length?here.map(([id,a,b,c])=>`<div class="card row">${face(id)}<div class="grow"><b>${a}</b> <span class="dim">${b}</span><div>${c}</div></div></div>`).join(''):'<div class="card dim">Nobody else lives here yet. Some buildings draw people in.</div>';
 }
 views.town=()=>{
  const k=kindOf(sky.code),words={clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',snow:'Snow',storm:'Storm'};
- return `<div class="dim">${esc(rank())} on the edge of the Mossdeep</div><h2 class="first">${esc(townName())}</h2>${townScene({hero:S.hero,equip:S.equip,cloak:cloakId(),built:S.built,sky,kind:k})}
- <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real weather'}<div class="dim">${sky.at?'Updates when online':'Sends a rough location to Open-Meteo'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
+ return `<div class="dim">${esc(rank())} on the edge of the Mossdeep</div><h2 class="first">${esc(townName())}</h2><div class="framed"><canvas id="town" width="${VW}" height="${VH}" role="img" aria-label="Your settlement"></canvas></div>
+ <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?'Updates when online':'Real weather and exact sun and moon. Sends a rough location to Open-Meteo.'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
  <h2>Residents</h2>${residents(k)}
- <h2>Orrowen</h2><div id="map">${mapSvg(mapBox(),placeState)}</div>
+ <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas></div>
  <div class="row" style="margin:6px 0"><span class="dim grow">Drag to explore, pinch to zoom, tap a mark.</span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
  <div class="card" id="place">${placeInfo()}</div>
- <h2>Build</h2>${Object.entries(BUILDINGS).map(([id,b])=>`<div class="card row"><div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div></div>${S.built[id]?'<span class="dim">Built</span>':buyButton('built',id,b.c)}</div>`).join('')}`;
+ <h2>Build</h2>${Object.entries(BUILDINGS).map(([id,b])=>`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div></div>${S.built[id]?'<span class="dim">Built</span>':buyButton('built',id,b.c)}</div>`).join('')}`;
 };
 
 // ---- character and shop ----
 views.character=()=>{
  const w=WEAPONS[S.equip.weapon]||WEAPONS.knife,a=ARMOR[S.equip.armor]||ARMOR.clothes,h=S.hero;
- const swatch=(prop,list)=>list.map((c,i)=>`<button class="swatch ${h[prop]===i?'on':''}" style="background:${c}" data-g="look" data-prop="${prop}" data-v="${i}" aria-label="${prop} ${i+1}"></button>`).join('');
- const gear=(slot,list,cur)=>Object.entries(list).filter(([id,x])=>!x.story&&has(id,x)).map(([id,x])=>`<button class="${cur===id?'on':''}" data-g="equip" data-slot="${slot}" data-id="${id}">${x.n}</button>`).join('');
- return `<div class="card hero">${portrait()}<div><h2 class="first">${esc(heroName())}</h2><div class="dim">Leader of ${esc(townName())}</div><div class="stat">Power <b>${w.p}</b></div><div class="stat">Guard <b>${a.p}</b></div></div></div>
+ const swatch=(prop,list)=>list.map((c,i)=>`<button class="swatch ${(h[prop]||0)===i?'on':''}" style="background:${c}" data-g="look" data-prop="${prop}" data-v="${i}" aria-label="${prop} ${i+1}"></button>`).join('');
+ const gear=(slot,list,cur)=>Object.entries(list).filter(([id,x])=>!x.story&&has(id,x)).map(([id,x])=>`<button class="gear ${cur===id?'on':''}" data-g="equip" data-slot="${slot}" data-id="${id}"><img src="${url(itemArt(id))}" alt="">${x.n}</button>`).join('');
+ return `<div class="card hero"><div class="stage">${portrait()}</div><div><h2 class="first">${esc(heroName())}</h2><div class="dim">Leader of ${esc(townName())}</div><div class="stat">Power <b>${w.p}</b></div><div class="stat">Guard <b>${a.p}</b></div></div></div>
  <div class="card"><label class="dim">Your name<input data-hero="name" maxlength="24" value="${esc(h.name)}" placeholder="Name your leader"></label><label class="dim">Your settlement<input data-hero="town" maxlength="24" value="${esc(h.town)}" placeholder="Name your town"></label>
- <div class="dim">Skin</div><div class="chips">${swatch('skin',SKINS)}</div><div class="dim">Hair</div><div class="chips">${swatch('hair',HAIRS)}</div>
- <div class="chips">${STYLES.map((n,i)=>`<button class="${h.style===i?'on':''}" data-g="look" data-prop="style" data-v="${i}">${n}</button>`).join('')}</div></div>
+ <div class="dim">Skin</div><div class="chips">${swatch('skin',SKINS)}</div><div class="dim">Hair</div><div class="chips">${swatch('hair',HAIRS)}</div><div class="dim">Eyes</div><div class="chips">${swatch('eyes',EYES)}</div>
+ <div class="chips">${STYLES.map((n,i)=>`<button class="${h.style===i?'on':''}" data-g="look" data-prop="style" data-v="${i}">${n}</button>`).join('')}<button class="${h.hat!==false?'on':''}" data-g="hat">${h.hat!==false?'Hood and helm shown':'Hood and helm hidden'}</button></div></div>
  <h2>Your gear</h2><div class="card"><div class="dim">Weapon</div><div class="chips">${gear('weapon',WEAPONS,S.equip.weapon)}</div><div class="dim">Armor</div><div class="chips">${gear('armor',ARMOR,S.equip.armor)}</div><div class="dim">Cloak</div><div class="chips">${gear('cloak',CLOAKS,cloakId())}</div></div>
- <h2>Companions</h2>${S.built.lodge?'<div class="card"><b>Kestra Vane</b><div class="dim">Hunter. Blunt, sharp-eyed and loyal. Does not discuss her family.</div></div>':''}${S.built.herbs?'<div class="card"><b>Orrin Ashby</b><div class="dim">Healer. Gentle and exact. Writes everything down.</div></div>':''}${S.built.lodge||S.built.herbs?'':'<div class="card dim">You travel alone for now.</div>'}`;
+ <h2>Companions</h2>${S.built.lodge?`<div class="card row">${face('lodge')}<div class="grow"><b>Kestra Vane</b><div class="dim">Hunter. Blunt, sharp-eyed and loyal. Does not discuss her family.</div></div></div>`:''}${S.built.herbs?`<div class="card row">${face('herbs')}<div class="grow"><b>Orrin Ashby</b><div class="dim">Healer. Gentle and exact. Writes everything down.</div></div></div>`:''}${S.built.lodge||S.built.herbs?'':'<div class="card dim">You travel alone for now.</div>'}`;
 };
 views.shop=()=>{
- const sec=(title,list,stat)=>`<h2>${title}</h2>`+Object.entries(list).filter(([,x])=>x.c!==0).map(([id,x])=>`<div class="card row"><div class="grow"><b>${x.n}</b><div class="dim">${x.story?'Found through the story':stat?stat+' '+x.p:'A change of color'}</div></div>${x.story?'<span class="dim">Locked</span>':S.owned[id]?'<span class="dim">Owned</span>':buyButton('owned',id,x.c,x.req)}</div>`).join('');
+ const sec=(title,list,stat)=>`<h2>${title}</h2>`+Object.entries(list).filter(([,x])=>x.c!==0).map(([id,x])=>`<div class="card row">${icon(itemArt(id),x.story?'locked':'')}<div class="grow"><b>${x.n}</b><div class="dim">${x.story?'Found through the story':stat?stat+' '+x.p:'A change of color'}</div></div>${x.story?'<span class="dim">Locked</span>':S.owned[id]?'<span class="dim">Owned</span>':buyButton('owned',id,x.c,x.req)}</div>`).join('');
  return `<div class="dim">Each finished quest or held day earns 1 gold. Town buildings are sold in the Town tab.</div>`+sec('Weapons',WEAPONS,'Power')+sec('Armor',ARMOR,'Guard')+sec('Cloaks',CLOAKS);
 };
 
@@ -111,8 +110,9 @@ function zoom(f,cx=.5,cy=.5){
 function panned(dx,dy){
  map.x=Math.max(-60,Math.min(1060-map.w,map.x+dx));
  map.y=Math.max(-60,Math.min(820-map.w*.76,map.y+dy));
- const el=$('#mapsvg');if(el)el.setAttribute('viewBox',mapBox());
+ showMap();
 }
+const showMap=()=>{const c=$('#mapc');if(c)drawMap(c,map,PLACES,placeState,picked)};
 const fingers=new Map();let moved=0;
 document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('#map'))return;
@@ -120,8 +120,8 @@ document.addEventListener('pointerdown',e=>{
  fingers.set(e.pointerId,[e.clientX,e.clientY]);
 });
 document.addEventListener('pointermove',e=>{
- const last=fingers.get(e.pointerId);if(!last||!$('#mapsvg'))return;
- const box=$('#mapsvg').getBoundingClientRect(),now=[e.clientX,e.clientY];
+ const last=fingers.get(e.pointerId);if(!last||!$('#mapc'))return;
+ const box=$('#mapc').getBoundingClientRect(),now=[e.clientX,e.clientY];
  const other=[...fingers].find(([id])=>id!==e.pointerId);
  moved+=Math.hypot(now[0]-last[0],now[1]-last[1]);
  if(other){const o=other[1],a=Math.hypot(last[0]-o[0],last[1]-o[1]),b=Math.hypot(now[0]-o[0],now[1]-o[1]);
@@ -130,17 +130,47 @@ document.addEventListener('pointermove',e=>{
  fingers.set(e.pointerId,now);
 });
 const lift=e=>{
- if(!fingers.delete(e.pointerId)||e.type!=='pointerup'||moved>8||fingers.size)return;
- const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-place]');
- if(hit){picked=hit.dataset.place;$('#place').innerHTML=placeInfo()}
+ if(!fingers.delete(e.pointerId)||e.type!=='pointerup'||moved>8||fingers.size||!$('#mapc'))return;
+ const box=$('#mapc').getBoundingClientRect(),k=box.width/map.w;
+ let best=null,far=28;
+ for(const p of PLACES){if(placeState(p)==='hidden')continue;const d=Math.hypot(box.left+(p.x-map.x)*k-e.clientX,box.top+(p.y-map.y)*k-e.clientY);if(d<far){far=d;best=p}}
+ if(best){picked=best.id;$('#place').innerHTML=placeInfo();showMap()}
 };
 document.addEventListener('pointerup',lift);
 document.addEventListener('pointercancel',lift);
+// ---- animation ----
+// without a saved location the sun and moon are estimated from the phone's time zone
+function whereAmI(){
+ if(sky.at)return sky.at.map(Number);
+ const y=new Date().getFullYear();
+ return[38,-Math.max(new Date(y,0,1).getTimezoneOffset(),new Date(y,6,1).getTimezoneOffset())/4];
+}
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function animate(){
+ const frame=calm.matches?0:Math.floor(Date.now()/150);
+ const town=$('#town');
+ if(town){
+  const [lat,lon]=whereAmI(),kind=kindOf(sky.code),h=heroOpts(S.hero,S.equip,cloakId());
+  const cloud=sky.cloud??25;
+  drawTown(town,{ms:Date.now(),frame,built:S.built,lat,lon,hero:{hair:h.hair,cloak:CLOAKS[cloakId()].col},
+   weather:{kind,cloud,wind:sky.wind??8,precip:sky.precip??1}});
+ }
+ const me=$('#me');
+ if(me){
+  const g=me.getContext('2d');g.clearRect(0,0,me.width,me.height);
+  g.fillStyle='#00000070';g.fillRect(8,27,18,1);g.fillRect(11,28,12,1);
+  g.drawImage(hero(heroOpts(S.hero,S.equip,cloakId()),Math.floor(frame/5)%2),0,0);
+ }
+}
+function paint(){animate();showMap()}
+setInterval(()=>{if(!document.hidden&&!calm.matches)animate()},150);
+addEventListener('resize',showMap);
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-g]');if(!b)return;
  const {g,id,type,slot,prop,v}=b.dataset;
  if(g==='buy')buy(type,id);
  else if(g==='equip'){S.equip[slot]=id;save()}
+ else if(g==='hat'){S.hero.hat=S.hero.hat===false;save()}
  else if(g==='look'){S.hero[prop]=+v;save()}
  else if(g==='zin'){zoom(.75);return}
  else if(g==='zout'){zoom(1.33);return}
@@ -151,8 +181,10 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{const p=e.target.dataset.hero;if(p){S.hero[p]=e.target.value;save()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){weather();render()}});
 
+dress();
 render();
 weather();
+document.fonts?.load('16px Pixel').then(showMap).catch(()=>{});
 if('serviceWorker' in navigator){
  let had=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){had=false;location.reload()}});

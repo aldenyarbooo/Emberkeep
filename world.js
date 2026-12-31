@@ -20,7 +20,7 @@ const CLOAKS={
  midnight:{n:'Midnight cloak',col:'#2f3566',c:8},
  gold:{n:'Sunfire cloak',col:'#b9822f',c:18}};
 const BUILDINGS={
- longhouse:{n:'Longhouse',c:12,d:'A real roof, with room for others.',lore:['The Quiet','Three hundred and twelve years ago the empire of Vhal fell silent in a single night. Nobody agrees why. Stranger still, nobody’s grandmother has a story about it.']},
+ longhouse:{n:'Longhouse Tavern',c:12,d:'A real roof, a hot hearth and room for others.',lore:['The Quiet','Three hundred and twelve years ago the empire of Vhal fell silent in a single night. Nobody agrees why. Stranger still, nobody’s grandmother has a story about it.']},
  palisade:{n:'Palisade',c:18,d:'Sharpened timber against the dark.',lore:['The Mossdeep','The oldest trees carry a white mark. Forest law says they are never cut. The law is older than anyone who enforces it.']},
  lodge:{n:'Hunters’ lodge',c:20,d:'Draws a hunter to your town. Timed hunts arrive in the next update.',lore:['The Hollow Stair','Kestra says there is a stair west of camp that goes down farther than a rope can measure. She will not say how she knows.']},
  herbs:{n:'Herbalist’s hut',c:25,d:'Draws a healer to your town.',lore:['The Tithe','Magic in Orrowen is paid for with memory. A small working may take the smell of rain. A great one may take your mother’s face.']},
@@ -29,7 +29,7 @@ const BUILDINGS={
  trade:{n:'Trade post',c:50,d:'Opens the river road to the sea.',lore:['The Salt Crowns','Seven island kingdoms, forever at odds. Queen Seraphe of Ilvane pays absurd sums for anything with the Vhal crest.']}};
 // by: building that reveals it. rumor: shown as a "?" until then.
 const PLACES=[
- {id:'home',n:'Your settlement',x:330,y:470,start:1,d:'A fire, a tent and you.'},
+ {id:'home',n:'Your settlement',x:330,y:470,start:1,d:'Where you lit your first fire, over a stone that should not be warm.'},
  {id:'oak',n:'Grandmother Oak',x:262,y:415,start:1,d:'Wider than any hall. You lower your voice near it without knowing why.'},
  {id:'ford',n:'Heron Ford',x:398,y:505,start:1,d:'Shallow water, good fishing and old wheel ruts that lead nowhere.'},
  {id:'wenlow',n:'Wenlow',x:468,y:425,by:'watch',rumor:'Smoke downriver. Someone else lives out there.',d:'A mill village that pays no lord and asks few questions.'},
