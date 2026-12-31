@@ -35,7 +35,6 @@ function eventCard(){
 // ---- helpers ----
 const heroName=()=>S.hero.name||'Unnamed leader';
 const townName=()=>S.hero.town||'Your camp';
-const cloakId=()=>CLOAKS[S.equip.cloak]?S.equip.cloak:'moss';
 const has=(id,item)=>item.c===0||!!S.owned[id];
 const portrait=()=>'<canvas id="me" width="32" height="30" role="img" aria-label="Your character"></canvas>';
 const rank=()=>{const n=Object.keys(BUILDINGS).filter(b=>S.built[b]).length;return n>=9?'Citadel':n>=7?'Stronghold':n>=5?'Town':n>=3?'Village':n>=1?'Steading':'Camp'};
@@ -43,6 +42,7 @@ const placeState=p=>p.start||(p.by&&S.built[p.by])||S.seen[p.id]?'known':p.rumor
 // things appear as the tale goes on; until then you only know something is there
 const revealed=(type,id,x)=>!!S[type][id]||(!x.story&&(!x.from||!!S.st.done[x.from])&&(!x.req||!!S.built[x.req]));
 const unknown=()=>`<div class="card row">${icon(itemArt('lock'))}<div class="grow"><b>???</b><div class="dim">Locked</div></div></div>`;
+let shopClass='';
 const buyButton=(type,id,cost,req)=>req&&!S.built[req]?`<span class="dim">Needs ${BUILDINGS[req].n}</span>`:`<button class="buy" data-g="buy" data-type="${type}" data-id="${id}" ${gold()<cost?'disabled':''}><span class="coin"></span>${cost}</button>`;
 
 // ---- town and map ----
@@ -57,8 +57,9 @@ function residents(k){
  const pick=a=>a[n%a.length];
  const kestra=night?'On watch. “Go to bed. The dark is my job.”':wet?'Oiling her bowstring under the eaves. “Tracks wash out. Waste of a day.”':hr<11?pick(['Already back from the snares.','“Deer moved east overnight. Something pushed them.”']):pick(['Skinning hares and pretending not to hum.','“That oak creaked at me. I did not like it.”']);
  const orrin=night?'Writing by one candle, checking each line twice.':wet?'Counting jars. Losing count. Starting over.':hr<11?pick(['Picking feverleaf before the dew goes.','“Have we met this morning? I did write it down.”']):pick(['Grinding roots and murmuring names.','“The stone under the fire is warm again.”']);
- const gone={kestra:'Her bow leans against the wall where she left it.',orrin:'His chair is by the fire. His jars are still labelled.'};
- const here=[['lodge','kestra','Kestra Vane','Hunter',kestra],['herbs','orrin','Orrin Ashby','Healer',orrin]].filter(r=>S.built[r[0]]);
+ const gone={brannoc:'His boots are still by the fire.',kestra:'Her bow leans against the wall where she left it.',orrin:'His chair is by the fire. His jars are still labelled.'};
+ const brannoc=night?'Reciting his mothers, very quietly.':wet?'Standing in it. “It is only water.”':hr<11?'Eating your breakfast without apology.':'Telling you, exactly, what you said last week.';
+ const here=[['lodge','kestra','Kestra Vane','Hunter',kestra],['herbs','orrin','Orrin Ashby','Healer',orrin],['brannoc','brannoc','Brannoc','Skarn singer',brannoc]].filter(r=>r[1]==='brannoc'?S.st.flags.brannoc:S.built[r[0]]);
  return here.length?here.map(([id,who,a,b,c])=>{const r=busy(who),line=S.dead[who]?gone[who]:r?(r.id==='rest'?'Resting.':'Away: '+questById(r.id).n.toLowerCase()+'.'):wounded(who)?'Wounded, and pretending otherwise.':c;
   return `<div class="card row">${face(id)}<div class="grow"><b>${a}</b> <span class="dim">${S.dead[who]?'Gone':b}</span><div>${line}</div></div></div>`}).join(''):'<div class="card dim">Nobody else lives here yet. Some buildings draw people in.</div>';
 }
@@ -70,35 +71,52 @@ views.town=()=>{
  <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas></div>
  <div class="row" style="margin:6px 0"><span class="dim grow">Drag to explore, pinch to zoom, tap a mark.</span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
  <div class="card" id="place">${placeInfo()}</div>
- <h2>Build</h2>${Object.entries(BUILDINGS).map(([id,b])=>!revealed('built',id,b)?unknown():`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div><div class="dim perk">${PERKS[id]}</div></div>${S.built[id]?'<span class="dim">Built</span>':buyButton('built',id,b.c)}</div>`).join('')}`;
+ <h2>Build</h2>${Object.entries(BUILDINGS).filter(([id,b])=>revealed('built',id,b)).map(([id,b])=>`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div><div class="dim perk">${PERKS[id]}</div></div>${S.built[id]?'<span class="dim">Built</span>':buyButton('built',id,b.c)}</div>`).join('')}${Object.entries(BUILDINGS).some(([id,b])=>!revealed('built',id,b))?unknown():''}`;
 };
 
 // ---- character and shop ----
 views.character=()=>{
  const w=WEAPONS[S.equip.weapon]||WEAPONS.knife,a=ARMOR[S.equip.armor]||ARMOR.clothes,h=S.hero;
  const swatch=(prop,list)=>list.map((c,i)=>`<button class="swatch ${(h[prop]||0)===i?'on':''}" style="background:${c}" data-g="look" data-prop="${prop}" data-v="${i}" aria-label="${prop} ${i+1}"></button>`).join('');
- const gear=(slot,list,cur)=>Object.entries(list).filter(([id,x])=>has(id,x)).map(([id,x])=>`<button class="gear ${cur===id?'on':''}" data-g="equip" data-slot="${slot}" data-id="${id}"><img src="${url(itemArt(id))}" alt="">${x.n}</button>`).join('');
+ const worn=(slot,list,cur)=>Object.entries(list).filter(([id,x])=>has(id,x)).map(([id,x])=>`<button class="gear ${cur===id?'on':''}" data-g="equip" data-slot="${slot}" data-id="${id}"><img src="${url(itemArt(id))}" alt="">${x.n}</button>`).join('');
+ const arts=Object.entries(ARTIFACTS).filter(([id])=>S.owned[id]),pots=Object.entries(POTIONS).filter(([id])=>S.pots[id]);
+ const mate=(who,face_,n,d)=>`<div class="card row">${face(face_)}<div class="grow"><b>${n}</b><div class="dim">${d}</div></div></div>`;
+ const mates=[S.built.lodge&&mate('kestra','lodge','Kestra Vane','Hunter. Blunt, sharp-eyed and loyal. Does not discuss her family.'),S.built.herbs&&mate('orrin','herbs','Orrin Ashby','Healer. Gentle and exact. Writes everything down.'),S.st.flags.brannoc&&mate('brannoc','brannoc','Brannoc','Skarn singer, put out by his elders. Forgets nothing.')].filter(Boolean);
  return `<div class="card hero"><div class="stage">${portrait()}</div><div><h2 class="first">${esc(heroName())}</h2><div class="dim">Leader of ${esc(townName())}</div><div class="stat">Power <b>${w.p}</b></div><div class="stat">Guard <b>${a.p}</b></div>${wounded('hero')?`<div class="stat slip">Wounded · ${left(S.hurt.hero)}</div>`:''}</div></div>
+ <h2>Your gear</h2><div class="card"><div class="dim">Weapon · ${statLine(WEAPONS[S.equip.weapon]?S.equip.weapon:'knife')}</div><div class="chips">${worn('weapon',WEAPONS,S.equip.weapon)}</div><div class="dim">Armor · ${statLine(ARMOR[S.equip.armor]?S.equip.armor:'clothes')}</div><div class="chips">${worn('armor',ARMOR,S.equip.armor)}</div>
+ ${arts.length?`<div class="dim">Artifact · ${carrying(S.equip.art)?ARTIFACTS[S.equip.art].d:'none carried'}</div><div class="chips">${arts.map(([id,x])=>`<button class="gear ${S.equip.art===id?'on':''}" data-g="equip" data-slot="art" data-id="${id}"><img src="${url(itemArt(id))}" alt="">${x.n}</button>`).join('')}</div>`:''}
+ ${pots.length?`<div class="dim">Potions</div><div class="chips">${pots.map(([id,x])=>`<button class="gear" data-g="drink" data-id="${id}" ${canUse(id)?'':'disabled'}><img src="${url(itemArt(id))}" alt="">${x.n} x${S.pots[id]}</button>`).join('')}</div>`:''}</div>
  ${skillsCard()}
  <div class="card"><label class="dim">Your name<input data-hero="name" maxlength="24" value="${esc(h.name)}" placeholder="Name your leader"></label><label class="dim">Your settlement<input data-hero="town" maxlength="24" value="${esc(h.town)}" placeholder="Name your town"></label>
  <div class="dim">Skin</div><div class="chips">${swatch('skin',SKINS)}</div><div class="dim">Hair</div><div class="chips">${swatch('hair',HAIRS)}</div><div class="dim">Eyes</div><div class="chips">${swatch('eyes',EYES)}</div>
  <div class="chips">${STYLES.map((n,i)=>`<button class="${h.style===i?'on':''}" data-g="look" data-prop="style" data-v="${i}">${n}</button>`).join('')}<button class="${h.hat!==false?'on':''}" data-g="hat">${h.hat!==false?'Hood and helm shown':'Hood and helm hidden'}</button></div></div>
- <h2>Your gear</h2><div class="card"><div class="dim">Weapon</div><div class="chips">${gear('weapon',WEAPONS,S.equip.weapon)}</div><div class="dim">Armor</div><div class="chips">${gear('armor',ARMOR,S.equip.armor)}</div><div class="dim">Cloak</div><div class="chips">${gear('cloak',CLOAKS,cloakId())}</div></div>
- <h2>Companions</h2>${S.built.lodge?`<div class="card row">${face('lodge')}<div class="grow"><b>Kestra Vane</b><div class="dim">Hunter. Blunt, sharp-eyed and loyal. Does not discuss her family.</div></div></div>`:''}${S.built.herbs?`<div class="card row">${face('herbs')}<div class="grow"><b>Orrin Ashby</b><div class="dim">Healer. Gentle and exact. Writes everything down.</div></div></div>`:''}${S.built.lodge||S.built.herbs?'':'<div class="card dim">You travel alone for now.</div>'}`;
+ <h2>Companions</h2>${mates.join('')||'<div class="card dim">You travel alone for now.</div>'}`;
 };
 views.shop=()=>{
- const sec=(title,list,stat)=>`<h2>${title}</h2>`+Object.entries(list).filter(([,x])=>x.c!==0).map(([id,x])=>!revealed('owned',id,x)?unknown():`<div class="card row">${icon(itemArt(id))}<div class="grow"><b>${x.n}</b><div class="dim">${stat?stat+' '+x.p:'A change of color'}</div></div>${S.owned[id]?'<span class="dim">Owned</span>':buyButton('owned',id,x.c,x.req)}</div>`).join('');
- return `<div class="dim">Each finished deed or held day earns 1 gold. Town buildings are sold in the Town tab.</div>`+sec('Weapons',WEAPONS,'Power')+sec('Armor',ARMOR,'Guard')+sec('Cloaks',CLOAKS);
+ const shown=([id,x])=>revealed('owned',id,x);
+ const classes=Object.keys(CLASSES).filter(c=>Object.entries({...WEAPONS,...ARMOR}).some(e=>e[1].cls===c&&e[1].c&&shown(e)));
+ const sec=(title,list)=>{
+  const all=Object.entries(list).filter(([,x])=>x.c!==0||x.story);
+  const rows=all.filter(e=>shown(e)&&(!shopClass||e[1].cls===shopClass)).sort((a,b)=>a[1].p-b[1].p);
+  return `<h2>${title}</h2>`+rows.map(([id,x])=>`<div class="card row">${icon(itemArt(id))}<div class="grow"><b>${x.n}</b><div class="dim">${statLine(id)}</div></div>${S.owned[id]?'<span class="dim">Owned</span>':buyButton('owned',id,x.c,x.req)}</div>`).join('')+(all.every(shown)?'':unknown());
+ };
+ const potions=Object.entries(POTIONS).filter(([id,x])=>S.st.done[x.from]||S.pots[id]);
+ const arts=Object.entries(ARTIFACTS).filter(([id])=>S.owned[id]);
+ return `<div class="dim">Each finished deed or held day earns 1 gold. Power and Guard add to your strengths on quests and story choices. Town buildings are sold in the Town tab.</div>
+ <div class="chips" style="margin-top:10px">${[['','All'],...classes.map(c=>[c,CLASSES[c]])].map(([c,n])=>`<button class="${shopClass===c?'on':''}" data-g="class" data-id="${c}">${n}</button>`).join('')}</div>`
+ +sec('Weapons',WEAPONS)+sec('Armor',ARMOR)
+ +'<h2>Potions</h2>'+potions.map(([id,x])=>`<div class="card row">${icon(itemArt(id))}<div class="grow"><b>${x.n}</b><div class="dim">${x.d}${S.pots[id]?' You have '+S.pots[id]+'.':''}</div></div>${canUse(id)?`<button data-g="drink" data-id="${id}">Use</button>`:''}${buyButton('pots',id,x.c)}</div>`).join('')+(potions.length<Object.keys(POTIONS).length?unknown():'')
+ +'<h2>Artifacts</h2>'+arts.map(([id,x])=>`<div class="card row">${icon(itemArt(id))}<div class="grow"><b>${x.n}</b><div class="dim">${x.d}</div></div><span class="dim">${S.equip.art===id?'Carried':'Owned'}</span></div>`).join('')+(arts.length<Object.keys(ARTIFACTS).length?unknown():'');
 };
 
 // ---- controls ----
 function buy(type,id){
- const item=type==='built'?BUILDINGS[id]:WEAPONS[id]||ARMOR[id]||CLOAKS[id];
- if(!item||S[type][id]||!revealed(type,id,item)||gold()<item.c)return;
+ const item=type==='built'?BUILDINGS[id]:type==='pots'?POTIONS[id]:WEAPONS[id]||ARMOR[id],again=type==='pots';
+ if(!item||(!again&&(S[type][id]||!revealed(type,id,item)))||(again&&!S.st.done[item.from])||gold()<item.c)return;
  ask(`Spend ${item.c} gold on ${item.n}?`,()=>{
-  if(S[type][id]||gold()<item.c)return;
-  S.spent=(Number(S.spent)||0)+item.c;S[type][id]=true;
-  if(type==='owned')S.equip[WEAPONS[id]?'weapon':ARMOR[id]?'armor':'cloak']=id;
+  if((!again&&S[type][id])||gold()<item.c)return;
+  S.spent=(Number(S.spent)||0)+item.c;
+  if(again)pot(id);else{S[type][id]=true;if(type==='owned')S.equip[WEAPONS[id]?'weapon':'armor']=id}
   save();render();
  });
 }
@@ -150,17 +168,17 @@ function animate(){
  const frame=calm.matches?0:Math.floor(Date.now()/150);
  const town=$('#town');
  if(town){
-  const [lat,lon]=whereAmI(),kind=kindOf(sky.code),h=heroOpts(S.hero,S.equip,cloakId());
+  const [lat,lon]=whereAmI(),kind=kindOf(sky.code),h=heroOpts(S.hero,S.equip);
   const cloud=sky.cloud??25;
   const away=who=>!!S.dead[who]||(!!busy(who)&&busy(who).id!=='rest');
-  drawTown(town,{ms:Date.now(),frame,built:S.built,lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:CLOAKS[cloakId()].col},
+  drawTown(town,{ms:Date.now(),frame,built:S.built,lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
    weather:{kind,cloud,wind:sky.wind??8,precip:sky.precip??1}});
  }
  const me=$('#me');
  if(me){
   const g=me.getContext('2d');g.clearRect(0,0,me.width,me.height);
   g.fillStyle='#00000070';g.fillRect(8,27,18,1);g.fillRect(11,28,12,1);
-  g.drawImage(hero(heroOpts(S.hero,S.equip,cloakId()),Math.floor(frame/5)%2),0,0);
+  g.drawImage(hero(heroOpts(S.hero,S.equip),Math.floor(frame/5)%2),0,0);
  }
 }
 function paint(){animate();showMap()}
@@ -172,6 +190,8 @@ document.addEventListener('click',e=>{
  const {g,id,type,slot,prop,v}=b.dataset;
  if(g==='buy')buy(type,id);
  else if(g==='equip'){S.equip[slot]=id;save()}
+ else if(g==='drink')drink(id);
+ else if(g==='class')shopClass=id;
  else if(g==='hat'){S.hero.hat=S.hero.hat===false;save()}
  else if(g==='look'){S.hero[prop]=+v;save()}
  else if(g==='zin'){zoom(.75);return}

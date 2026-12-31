@@ -52,3 +52,9 @@ Every working costs a memory, chosen by the magic, not the caster. Small working
 
 ## Writing rules
 Dark and epic. Plant clues at least two chapters before a twist. Choices have later consequences. Never punish real-life habit slips in the story. No private habit names in any file in this repository.
+
+## Act II: The Second Asking (written: see story2.js)
+Revealed: the Unremembered is what Ysolt made while trying to remember a daughter who died. The Tithe feeds it. Seraphe nearly repeated the working. Rootsong "calling" is the safe counterpart to the Tithe (summoner gear). Brannoc joins in chapter 6. Magic gear opens after chapter 5, summoner gear after chapter 10.
+
+## Act III (not written)
+The chair in the Nameless Spire is empty and the door does not hold itself. Flags to honor: keeper, caster, burnedPrimer, calling, oakHurt, queenMourns, gaveDaughter, forgiven, pipSaved, thirtieth, saw.

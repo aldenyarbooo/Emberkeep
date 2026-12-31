@@ -1,27 +1,55 @@
 // What the player is allowed to see. Secrets live in the SPOILERS file.
 const START_GOLD=5;
+// cls: melee, ranger, magic, summoner. p: Power on weapons, Guard on armor. b: extra bonuses.
+const CLASSES={melee:'Melee',ranger:'Ranger',magic:'Magic',summoner:'Summoner'};
+const W=(n,cls,p,c,art,col,more)=>({n,cls,p,c,art,col,...more});
 const WEAPONS={
- knife:{n:'Hunting knife',p:1,c:0},
- bow:{n:'Ash bow',p:3,c:12},
- spear:{n:'Iron spear',p:4,c:22},
- axe:{n:'Forester’s axe',p:5,c:30,req:'smithy'},
- sword:{n:'Vhal-steel sword',p:7,c:55,req:'smithy'},
- glaive:{n:'Moonsilver glaive',p:8,c:40,from:'c6'},
- rootblade:{n:'Rootsong blade',p:11,story:1},
- frostbow:{n:'Hoarfrost bow',p:10,story:1}};
+ knife:W('Hunting knife','melee',1,0,'knife',['#e8eef8','#8b96aa']),
+ bow:W('Ash bow','ranger',3,12,'bow',['#8a4a2a','#f4efe2']),
+ spear:W('Iron spear','melee',4,22,'spear',['#8ef0ff','#3aa8d8']),
+ axe:W('Forester’s axe','melee',5,30,'axe',['#c4cede','#7b869c'],{req:'smithy'}),
+ longbow:W('Yew longbow','ranger',6,34,'bow',['#b8702f','#f4efe2'],{from:'c3'}),
+ daggers:W('Twin fen knives','ranger',6,42,'daggers',['#9ff0d0','#3f9a80'],{from:'c4',b:{resolve:1}}),
+ boar:W('Boar spear','melee',6,40,'spear',['#e8d8b0','#a88a58'],{from:'c5'}),
+ sword:W('Vhal-steel sword','melee',7,55,'sword',['#8ef0ff','#3aa8d8'],{req:'smithy'}),
+ glaive:W('Moonsilver glaive','melee',8,40,'glaive',['#d8e8ff','#8ea8d8'],{from:'c6',b:{spirit:1}}),
+ crossbow:W('Skarn crossbow','ranger',9,75,'crossbow',['#a8b4cc','#5a6480'],{req:'smithy',from:'c7'}),
+ maul:W('Breaker’s maul','melee',9,85,'maul',['#8d8ab8','#4c4964'],{req:'smithy',from:'d2'}),
+ lampbow:W('Lamplight bow','ranger',12,130,'bow',['#2f8f8a','#fff0a0'],{from:'d3',b:{spirit:1}}),
+ cutlass:W('Tide cutlass','melee',10,100,'sword',['#8affe0','#2f9a8a'],{from:'d4',b:{wits:1}}),
+ warden:W('Warden’s greatblade','melee',13,165,'sword',['#fff0a0','#c29a52'],{from:'d8'}),
+ wand:W('Ash wand','magic',6,60,'wand',['#c9a0ff','#6a3ad0'],{from:'d5'}),
+ lstaff:W('Lantern staff','magic',9,115,'staff',['#ffcf4a','#ff7a28'],{from:'d7'}),
+ codex:W('Tithe codex','magic',12,175,'codex',['#6a3ad0','#c9a0ff'],{from:'d9',b:{lore:1}}),
+ rattle:W('Acorn rattle','summoner',6,90,'rattle',['#b7ff8a','#3fae5a'],{from:'d10'}),
+ namebell:W('Bell of calling','summoner',9,145,'bell',['#d0fbff','#4ab8e8'],{from:'d10'}),
+ rootblade:W('Rootsong blade','melee',11,0,'sword',['#b7ff8a','#3fae5a'],{story:1,b:{spirit:1}}),
+ frostbow:W('Hoarfrost bow','ranger',10,0,'bow',['#4ab8e8','#d0fbff'],{story:1,b:{resolve:1}}),
+ crook:W('Heartwood crook','summoner',12,0,'crook',['#d8a860','#b7ff8a'],{story:1,b:{spirit:1}})};
 const ARMOR={
- clothes:{n:'Traveler’s clothes',p:0,c:0},
- leather:{n:'Leather jerkin',p:2,c:15},
- mail:{n:'Ring mail',p:4,c:40,req:'smithy'},
- plate:{n:'Warden’s plate',p:7,c:90,req:'smithy'},
- bark:{n:'Barkweave mail',p:10,story:1}};
-const CLOAKS={
- moss:{n:'Moss cloak',col:'#4f6b45',c:0},
- crimson:{n:'Crimson cloak',col:'#8e2f36',c:8},
- midnight:{n:'Midnight cloak',col:'#2f3566',c:8},
- gold:{n:'Sunfire cloak',col:'#b9822f',c:18,from:'c2'},
- snow:{n:'Frostfall cloak',col:'#c8d4ec',c:12,from:'c3'},
- lamp:{n:'Lantern cloak',col:'#2f8f8a',c:15,from:'c5'}};
+ clothes:W('Traveler’s clothes','',0,0,'clothes',['#2f5f7a','#1e3d55','#5aa0b8'],{cape:'moss'}),
+ leather:W('Leather jerkin','ranger',2,15,'leather',['#6e3f2a','#43241c','#a86a3c'],{cape:'moss',b:{wits:1}}),
+ hides:W('Hunter’s hides','ranger',3,28,'leather',['#8a6a42','#5a4028','#c29a62'],{cape:'crimson',from:'c3',b:{wits:1,might:1}}),
+ mail:W('Ring mail','melee',4,40,'mail',['#7b869c','#475068','#c4cede'],{cape:'moss',req:'smithy'}),
+ fencoat:W('Fen-walker’s coat','ranger',5,75,'leather',['#2f6a62','#1c403c','#58a89a'],{cape:'lamp',from:'d2',b:{wits:2,lore:1}}),
+ plate:W('Warden’s plate','melee',7,90,'plate',['#3c3a58','#232138','#8d8ab8'],{cape:'midnight',req:'smithy'}),
+ tide:W('Tide-scale harness','melee',8,120,'mail',['#2f8f8a','#155450','#8affe0'],{cape:'snow',from:'d4',b:{wits:1}}),
+ legion:W('Vhal legion armor','melee',11,185,'plate',['#8a3040','#541c28','#e0a85a'],{cape:'crimson',req:'smithy',from:'d8'}),
+ inkrobe:W('Ink-stitched robe','magic',1,55,'robe',['#3a3a78','#201f4c','#8a8ad0'],{cape:'midnight',from:'d5',b:{lore:2}}),
+ vestment:W('Lamplighter’s vestments','magic',2,105,'robe',['#b9822f','#7d5210','#ffcf4a'],{cape:'gold',from:'d7',b:{lore:2,spirit:2}}),
+ mantle:W('Caller’s mantle','summoner',3,115,'robe',['#3f7048','#24452f','#b7ff8a'],{cape:'snow',from:'d10',b:{spirit:2,party:2}}),
+ bark:W('Barkweave mail','melee',10,0,'bark',['#4c6a34','#2e4420','#8ab85a'],{cape:'moss',story:1,b:{spirit:1}})};
+// potions are used up; artifacts are found in the tale and one is carried at a time
+const POTIONS={
+ salve:{n:'Feverleaf salve',c:8,from:'d1',col:'#6ae890',d:'Heals every wound at once.'},
+ tonic:{n:'Quickroot tonic',c:6,from:'d3',col:'#ffb13a',d:'Halves the time left on every quest that is out.'},
+ luck:{n:'Heron’s luck',c:10,from:'d4',col:'#8ef0ff',d:'+3 on the next quest you send.'},
+ clear:{n:'Clearmind draught',c:12,from:'d6',col:'#c9a0ff',d:'+3 on story choices until midnight.'}};
+const ARTIFACTS={
+ hourglass:{n:'Uphill hourglass',d:'Quests take a fifth less time.'},
+ coin:{n:'Two-faced coin',d:'+1 gold on every successful quest.'},
+ unlit:{n:'Wickless lantern',d:'+1 on every story choice.'},
+ locket:{n:'The empty locket',d:'+2 on every quest.'}};
 const BUILDINGS={
  longhouse:{n:'Longhouse Tavern',c:12,d:'A real roof, a hot hearth and room for others.',lore:['The Quiet','Three hundred and twelve years ago the empire of Vhal fell silent in a single night. Nobody agrees why. Stranger still, nobody’s grandmother has a story about it.']},
  palisade:{n:'Palisade',c:18,d:'Sharpened timber against the dark.',lore:['The Mossdeep','The oldest trees carry a white mark. Forest law says they are never cut. The law is older than anyone who enforces it.']},

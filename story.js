@@ -174,6 +174,8 @@ const CHAPTERS=[
 ];
 // curiosities found on quests and in the tale
 const RELICS={
+ wick:['Fen wick','It will not burn for anyone who is pretending.'],
+ peg:['Robe peg','Numbered one. The wood is worn smooth by one hand.'],
  bead:['Smoked glass bead','Somebody’s best summer. Pip says they will never come asking.'],
  lantern:['Gleaner’s lantern','It burns without oil when someone nearby is trying to remember.'],
  page:['Surveyor’s page','Forty years old. It lists your camp by the name you gave it.'],

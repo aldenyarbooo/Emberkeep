@@ -9,11 +9,16 @@ const fresh=()=>({v:2,habits:[
  {id:'e',name:'The Gnawer',type:'bad'},
  {id:'f',name:'The Whisperer',type:'bad'},
  {id:'g',name:'The Veil',type:'bad'}],log:{},why:{},notes:{},
- hero:{name:'',town:'',skin:1,hair:1,style:0},owned:{},equip:{weapon:'knife',armor:'clothes',cloak:'moss'},built:{},spent:0,
+ hero:{name:'',town:'',skin:1,hair:1,style:0},owned:{},pots:{},luck:false,clear:'',equip:{weapon:'knife',armor:'clothes',art:''},built:{},spent:0,
  health:{},goals:{steps:8000,sleep:7},
  seed:Math.floor(Math.random()*1e9),q:[],did:{},daily:{},earned:0,hurt:{},dead:{},relics:{},seen:{},reports:[],st:{done:{},cur:null,flags:{},log:[]}});
 // older saves and backups keep their history and gain the new fields
-function upgrade(d){const f=fresh();for(const k in f)if(d[k]==null)d[k]=f[k];return d}
+function upgrade(d){
+ const f=fresh();for(const k in f)if(d[k]==null)d[k]=f[k];
+ // cloaks are gone: hand back the gold spent on them
+ for(const [id,cost] of Object.entries({crimson:8,midnight:8,gold:18,snow:12,lamp:15}))if(d.owned[id]){d.spent-=cost;delete d.owned[id]}
+ delete d.equip.cloak;
+ return d}
 let S;
 try{S=upgrade(JSON.parse(localStorage.getItem(KEY))||fresh())}catch(e){S=fresh()}
 let tab='tasks',sub='Today',back=0,editing=null;
@@ -98,7 +103,7 @@ const views={
 function render(){
  document.body.dataset.tab=tab;
  document.querySelector('meta[name=theme-color]').content=THEMES[tab].head;
- $('#top').innerHTML=`<h1>${tab==='tasks'?(sub==='Today'?(back?'Yesterday':'Today'):sub):TABS[tab]}</h1><span class="gold" aria-label="${gold()} gold"><span class="coin"></span>${gold()}</span>`;
+ $('#top').innerHTML=`<h1>${tab==='tasks'?(sub==='Today'?(back?'Yesterday':'Emberkeep'):sub):TABS[tab]}</h1><span class="gold" aria-label="${gold()} gold"><span class="coin"></span>${gold()}</span>`;
  $('#view').innerHTML=views[tab]();
  $('#nav').innerHTML=Object.entries(TABS).map(([id,n])=>`<button class="${id===tab?'on':''}" data-a="tab" data-id="${id}">${navIcon(id)}${n}${badge(id)}</button>`).join('');
  paint();

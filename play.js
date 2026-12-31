@@ -1,6 +1,6 @@
 // Skills, wounds, timed quests and the story engine. Everything you do in real life feeds these.
 const SKILLS={might:'Might',lore:'Lore',wits:'Wits',spirit:'Spirit',resolve:'Resolve'};
-const NAMES={hero:'You',kestra:'Kestra',orrin:'Orrin'};
+const NAMES={hero:'You',kestra:'Kestra',orrin:'Orrin',brannoc:'Brannoc'};
 const feedOf=h=>h.type==='bad'?'resolve':h.feeds||(h.type==='prayer'?'spirit':/work|gym|run|lift|exercise|walk|sport|train/i.test(h.name)?'might':/read/i.test(h.name)?'lore':/pray|bible|church|medit|scripture/i.test(h.name)?'spirit':'wits');
 const tally=a=>{const ids=S.habits.filter(h=>feedOf(h)===a).map(h=>h.id);return Object.values(S.log).reduce((n,d)=>n+ids.filter(i=>d[i]===1).length,0)+(a==='might'?Object.values(S.health).filter(d=>d.sm).length:0)};
 const need=(a,r)=>r*r*(a==='resolve'?2:1);
@@ -12,29 +12,56 @@ const litDays=()=>Object.values(S.log).filter(d=>Object.values(d).includes(1)).l
 
 // ---------- the people and what happens to them ----------
 const B=id=>!!S.built[id];
+const BR=()=>!!S.st.flags.brannoc&&!S.dead.brannoc;
+const here=who=>({kestra:K,orrin:O,brannoc:BR}[who]||(()=>false))();
+const pot=(id,n=1)=>{S.pots[id]=(S.pots[id]||0)+n};
+const carrying=id=>S.equip.art===id&&!!S.owned[id];
 const K=()=>B('lodge')&&!S.dead.kestra;
 const O=()=>B('herbs')&&!S.dead.orrin;
 const F=k=>S.st.flags[k];
 const QD=id=>S.did[id]||0;
 const set=(k,v=true)=>{S.st.flags[k]=v};
 const earn=n=>{S.earned=(Number(S.earned)||0)+n};
-const hurt=(who,h)=>{if(O())h/=2;S.hurt[who]=Math.max(S.hurt[who]||0,Date.now()+h*36e5)};
+const hurt=(who,h)=>{if(O())h/=2;if(who==='hero')h*=1-guardCut(ARMOR[S.equip.armor]||ARMOR.clothes);S.hurt[who]=Math.max(S.hurt[who]||0,Date.now()+h*36e5)};
 const wounded=who=>(S.hurt[who]||0)>Date.now();
 const die=who=>{S.dead[who]=true;S.q=S.q.filter(q=>q.who!==who)};
-const give=id=>{S.owned[id]=true};
+const give=id=>{S.owned[id]=true;if(ARTIFACTS[id]&&!S.equip.art)S.equip.art=id};
 const relic=id=>{S.relics[id]=true};
 const see=id=>{S.seen[id]=true};
 const busy=who=>S.q.find(q=>q.who===who);
-const people=()=>['hero',K()&&'kestra',O()&&'orrin'].filter(Boolean);
+const people=()=>['hero',K()&&'kestra',O()&&'orrin',BR()&&'brannoc'].filter(Boolean);
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const die6=seed=>1+hash(seed)%6;
-const gearBonus=()=>Math.floor((WEAPONS[S.equip.weapon]||WEAPONS.knife).p/2)+Math.floor((ARMOR[S.equip.armor]||ARMOR.clothes).p/3);
+// what a piece of gear actually adds. The shop shows exactly this.
+function bonusOf(id){
+ const w=WEAPONS[id],x=w||ARMOR[id],out={};if(!x)return out;
+ const add=(k,n)=>{if(n)out[k]=(out[k]||0)+n},third=Math.floor(x.p/3);
+ if(!w)add('might',third);
+ else if(x.cls==='melee')add('might',Math.floor(x.p/2));
+ else if(x.cls==='ranger'){add('might',third);add('wits',third)}
+ else if(x.cls==='magic'){add('lore',third);add('spirit',third)}
+ else{add('spirit',third);add('party',third)}
+ for(const k in x.b||{})add(k,x.b[k]);
+ return out;
+}
+const guardCut=a=>Math.min(.5,a.p*.05);
+const gear=k=>(bonusOf(WEAPONS[S.equip.weapon]?S.equip.weapon:'knife')[k]||0)+(bonusOf(S.equip.armor)[k]||0);
+const BONUS={...SKILLS,party:'to companions’ quests'};
+const bonusWords=id=>Object.entries(bonusOf(id)).map(([k,v])=>'+'+v+' '+BONUS[k]).join(', ');
+function statLine(id){
+ const w=WEAPONS[id],x=w||ARMOR[id],cut=Math.round(guardCut(x)*100);
+ return[CLASSES[x.cls],(w?'Power ':'Guard ')+x.p,bonusWords(id),!w&&cut&&'wounds '+cut+'% shorter'].filter(Boolean).join(' · ');
+}
 const oddsWord=n=>n>=6?'Certain':n>=4?'Likely':n>=2?'Risky':'Grim';
 
 // ---------- timed quests ----------
 const PERKS={longhouse:'Wiser trading (+1 Wits quests) and faster rest.',palisade:'Safer patrols (+1) and nights at the edge.',lodge:'Better hunting (+1).',
  herbs:'Better foraging (+1) and wounds heal twice as fast.',shrine:'+1 to Spirit, on quests and in the story.',archive:'+1 to Lore, on quests and in the story.',smithy:'+1 on every Might quest.',watch:'Far quests, and better patrols and scouting (+1).',trade:'Sea voyages, and +1 gold from trading.'};
 const QUESTS=[
+ {id:'marsh',n:'Wade into Lantern Fen',cost:4,h:7,sk:'spirit',d:8,at:'fen',after:'d2',loot:['wick'],
+  o:['A lamp lit itself as you passed, and the fen folk fed you for it.','Cut reeds and carried oil for fair pay.','Went in circles until the lamps were lit.','Something under the water took hold of your boot.']},
+ {id:'capital',n:'Walk the aqueduct to Caer Vhalis',cost:7,h:16,sk:'lore',d:10,at:'vhalis',after:'d7',loot:['peg'],
+  o:['Found the road, and an unopened counting house beside it.','Mapped the way to the gates and came back with silver.','Lost the road among the arches.','The city noticed you.']},
  {id:'fish',n:'Fish at Heron Ford',cost:1,h:1,sk:'wits',d:4,at:'ford',loot:['penny','letter'],
   o:['The ford was boiling with trout. The line could barely keep up.','A decent string of fish, and dry boots.','One small, resentful perch.','A slick stone, a cold bath and nothing to show.']},
  {id:'forage',n:'Forage the near wood',cost:1,h:2,sk:'lore',d:4,at:[292,452],loot:['seed','comb'],
@@ -73,25 +100,29 @@ function conditions(id){
  const q=questById(id);
  add((B('longhouse')&&q.sk==='wits'?1:0)+(B('palisade')&&id==='patrol'?1:0)+(B('lodge')&&id==='hunt'?1:0)+(B('herbs')&&id==='forage'?1:0)+(B('smithy')&&q.sk==='might'?1:0)+(B('watch')&&(id==='patrol'||id==='gully')?1:0)+(B('shrine')&&q.sk==='spirit'?1:0)+(B('archive')&&q.sk==='lore'?1:0),'your town');
  add(rested()?1:0,'well rested');
+ add(carrying('locket')?2:0,'locket');
+ add(S.luck?3:0,'heron’s luck');
  return out;
 }
 function questScore(q,who){
  let s=2;
- if(who==='hero')s+=skill(q.sk)+(q.sk==='might'?gearBonus():0);
- else s+=2+Math.floor(litDays()/12)+(who==='kestra'?(q.sk==='might'?3:0):(q.sk==='lore'||q.sk==='spirit'?3:0))+((who==='kestra'&&F('kbond'))||(who==='orrin'&&F('obond'))?1:0);
+ if(who==='hero')s+=skill(q.sk)+gear(q.sk);
+ else s+=2+Math.floor(litDays()/12)+gear('party')+({kestra:['might'],orrin:['lore','spirit'],brannoc:['might','lore']}[who].includes(q.sk)?3:0)+(F({kestra:'kbond',orrin:'obond',brannoc:'bbond'}[who])?1:0);
  if(wounded(who))s-=2;
  return s+conditions(q.id).reduce((n,[v])=>n+v,0);
 }
 const tierOf=(sc,d,roll)=>{const m=sc+roll-d;return m>=3||(roll===6&&m>=0)?0:m>=0||roll===6?1:m>=-3?2:3};
 const goodOdds=(q,who)=>[1,2,3,4,5,6].filter(r=>tierOf(questScore(q,who),q.d,r)<2).length;
 const openQuest=q=>(!q.req||B(q.req))&&(!q.after||S.st.done[q.after]);
+const hoursFor=q=>Math.round((q.id==='rest'&&B('longhouse')?2:q.h)*(carrying('hourglass')?.8:1)*10)/10;
 function sendOn(id,who){
  const q=questById(id);
  if(!q||busy(who)||!people().includes(who)||(id==='rest'?!wounded(who):wounded(who)||!openQuest(q)||S.daily[id]===key(day(0))||gold()<q.cost))return;
- let hrs=q.h;if(id==='rest'&&B('longhouse'))hrs=2;
+ const hrs=hoursFor(q);
  S.spent=(Number(S.spent)||0)+q.cost;
  if(id!=='rest')S.daily[id]=key(day(0));
  S.q.push({id,who,t0:Date.now(),t1:Date.now()+hrs*36e5,sc:id==='rest'?0:questScore(q,who),seed:S.seed+':'+id+':'+Date.now()});
+ if(id!=='rest')S.luck=false;
  save();
 }
 function collect(i){
@@ -102,6 +133,7 @@ function collect(i){
  const tier=tierOf(run.sc,q.d,die6(run.seed));
  let g=[q.cost+2,q.cost+1,Math.floor(q.cost/2),0][tier];
  if(tier<2&&B('trade')&&(q.id==='wenlow'||q.id==='ilvane'))g++;
+ if(tier<2&&carrying('coin'))g++;
  earn(g);
  const notes=[g?'+'+g+' gold':'No gold'];
  const spare=(q.loot||[]).filter(r=>!S.relics[r]);
@@ -122,7 +154,7 @@ views.quests=()=>{
  const card=q=>{
   const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
   const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Done for today':'';
-  return `<div class="card"><div class="row"><div class="grow"><b>${q.n}</b><div class="dim">${rest?'Heals wounds · '+(B('longhouse')?2:q.h)+'h':q.h+'h · '+SKILLS[q.sk]+' · <span class="odds o'+(odds>=4?2:odds>=2?1:0)+'">'+oddsWord(odds)+'</span>'}</div>
+  return `<div class="card"><div class="row"><div class="grow"><b>${q.n}</b><div class="dim">${rest?'Heals wounds · '+hoursFor(q)+'h':hoursFor(q)+'h · '+SKILLS[q.sk]+' · <span class="odds o'+(odds>=4?2:odds>=2?1:0)+'">'+oddsWord(odds)+'</span>'}</div>
   ${why.length?`<div class="dim">${why.map(([v,w])=>(v>0?'+':'−')+Math.abs(v)+' '+w).join(', ')}</div>`:''}</div>
   ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div></div>`};
  const open=QUESTS.filter(openQuest),closed=QUESTS.filter(q=>q.req&&!B(q.req));
@@ -156,7 +188,7 @@ function begin(id){
  const c=chapterById(id);if(!c||S.st.cur||S.st.done[id]||(c.side?!c.when():c!==nextMain()||waiting(c).length))return;
  S.st.cur={ch:id,node:c.start,note:''};enter(c,c.start);save();
 }
-function checkScore(c){const [a]=c.chk;return 1+skill(a)+(a==='might'?gearBonus():0)+(c.ally==='kestra'&&K()&&!wounded('kestra')?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(B('shrine')&&a==='spirit'?1:0)+(B('archive')&&a==='lore'?1:0)+(rested()?1:0)}
+function checkScore(c){const [a]=c.chk;return 1+skill(a)+gear(a)+(carrying('unlit')?1:0)+(S.clear===key(day(0))?3:0)+(c.ally&&here(c.ally)&&!wounded(c.ally)?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(B('shrine')&&a==='spirit'?1:0)+(B('archive')&&a==='lore'?1:0)+(rested()?1:0)}
 const passes=(c,r)=>r===6||checkScore(c)+r>=c.chk[1];
 const checkOdds=c=>[1,2,3,4,5,6].filter(r=>passes(c,r)).length;
 function pick(i,sure){
@@ -169,23 +201,24 @@ function pick(i,sure){
  if(c.fx)c.fx();
  cur.note=note;enter(ch,to);save();
 }
-const chapterName=c=>c.side?'A quieter tale · '+c.n:'Chapter '+(MAIN.indexOf(c)+1)+' · '+c.n;
+const chapterNo=c=>{const i=MAIN.indexOf(c);return i<10?'Chapter '+(i+1):'Act II · Chapter '+(i-9)};
+const chapterName=c=>c.side?'A quieter tale · '+c.n:chapterNo(c)+' · '+c.n;
 function chapterCard(){
  const cur=S.st.cur,ch=chapterById(cur.ch),n=ch&&ch.nodes[cur.node];
  if(!n){S.st.cur=null;return''}
  const choices=(n.c||[]).map((c,i)=>{if(c.if&&!c.if())return'';
   const tags=[c.chk&&SKILLS[c.chk[0]]+' · '+oddsWord(checkOdds(c)),c.cost&&c.cost+' gold',c.grim&&'A life is at stake'].filter(Boolean).join(' · ');
   return `<button class="choice" data-p="pick" data-i="${i}" ${c.cost&&gold()<c.cost?'disabled':''}>${c.l}${tags?`<small>${tags}</small>`:''}</button>`}).join('');
- return `<h2 class="first">${chapterName(ch)}</h2><div class="card story" id="scene">${cur.note?`<div class="dim" style="margin-bottom:10px">${esc(cur.note)}</div>`:''}${n.t().filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div>${n.end?([...Object.values(BUILDINGS),...Object.values(WEAPONS),...Object.values(CLOAKS)].some(x=>x.from===ch.id)?'<div class="card event">Something new has turned up in your town or your shop.</div>':'')+'<button class="main" data-p="close">Close the chapter</button>':choices}`;
+ return `<h2 class="first">${chapterName(ch)}</h2><div class="card story" id="scene">${cur.note?`<div class="dim" style="margin-bottom:10px">${esc(cur.note)}</div>`:''}${n.t().filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div>${n.end?([...Object.values(BUILDINGS),...Object.values(WEAPONS),...Object.values(ARMOR),...Object.values(POTIONS)].some(x=>x.from===ch.id)?'<div class="card event">Something new has turned up in your town or your shop.</div>':'')+'<button class="main" data-p="close">Close the chapter</button>':choices}`;
 }
 views.story=()=>{
  let main='';
  if(S.st.cur)main=chapterCard();
  if(!S.st.cur){
   const c=nextMain();
-  if(!c)main='<h2 class="first">Act I is complete</h2><div class="card">Act II has not been written into the world yet. Your keeper, your choices and your dead will be remembered.</div>';
-  else{const w=waiting(c),num=MAIN.indexOf(c)+1;
-   main=`<h2 class="first">Chapter ${num}</h2><div class="card">${w.length?'<b>Not yet.</b>'+w.map(x=>`<div class="dim">• ${x}</div>`).join(''):`<b>${c.n}</b><button class="main" data-p="begin" data-id="${c.id}" style="margin-top:8px">Begin</button>`}</div>`}
+  if(!c)main='<h2 class="first">Act II is complete</h2><div class="card">Act III has not been written into the world yet. Your keeper, your choices and your dead will be remembered.</div>';
+  else{const w=waiting(c);
+   main=`<h2 class="first">${chapterNo(c)}</h2><div class="card">${w.length?'<b>Not yet.</b>'+w.map(x=>`<div class="dim">• ${x}</div>`).join(''):`<b>${c.n}</b><button class="main" data-p="begin" data-id="${c.id}" style="margin-top:8px">Begin</button>`}</div>`}
   main+=sideReady().map(s=>`<div class="card event"><b>A quieter tale</b><div>${s.n}</div><button class="main" data-p="begin" data-id="${s.id}" style="margin-top:8px">Listen</button></div>`).join('');
  }
  const found=Object.keys(RELICS).filter(r=>S.relics[r]),lore=Object.entries(BUILDINGS).filter(([id])=>S.built[id]);
@@ -277,3 +310,15 @@ document.addEventListener('click',async e=>{
  if(s===undefined&&z===undefined){tell('Nothing to paste yet. Run your Health shortcut first, then tap this again. You can also type the numbers in.');return}
  setHealth(k,s,z);render();
 });
+
+// ---------- potions ----------
+const canUse=id=>(S.pots[id]||0)>0&&{salve:()=>people().some(wounded),tonic:()=>S.q.some(r=>Date.now()<r.t1),luck:()=>!S.luck,clear:()=>S.clear!==key(day(0))}[id]();
+function drink(id){
+ if(!POTIONS[id]||!canUse(id))return;
+ S.pots[id]--;
+ if(id==='salve')S.hurt={};
+ if(id==='tonic')S.q.forEach(r=>{const rest=r.t1-Date.now();if(rest>0){r.t0-=rest/2;r.t1-=rest/2}});
+ if(id==='luck')S.luck=true;
+ if(id==='clear')S.clear=key(day(0));
+ save();
+}

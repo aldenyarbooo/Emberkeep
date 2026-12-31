@@ -28,11 +28,10 @@ function scaled(src,k){const c=mk(src.width*k,src.height*k),g=c.getContext('2d')
 function heroOpts(h,eq,cloak){
  const s=h.skin??1,a=h.hair??1;
  return{skin:SKINS[s]||SKINS[1],sd:SKIN_SHADE[s]||SKIN_SHADE[1],hair:HAIRS[a]||HAIRS[1],hl:HAIR_LIGHT[a]||HAIR_LIGHT[1],hd:HAIR_DARK[a]||HAIR_DARK[1],
-  iris:EYES[h.eyes||0],style:['short','long','tied'][h.style]||'short',armor:eq.armor,weapon:eq.weapon,cloak,hat:h.hat!==false};
+  iris:EYES[h.eyes||0],style:['short','long','tied'][h.style]||'short',armor:eq.armor,weapon:eq.weapon,cloak:cloak||(ARMOR[eq.armor]||ARMOR.clothes).cape,hat:h.hat!==false};
 }
 function hero(o,br=0){return once('hero'+br+JSON.stringify(o),()=>{
- const {skin,sd,hair,hl,hd,iris}=o,a=o.armor||'clothes';
- const A={clothes:['#2f5f7a','#1e3d55','#5aa0b8'],leather:['#6e3f2a','#43241c','#a86a3c'],mail:['#7b869c','#475068','#c4cede'],plate:['#3c3a58','#232138','#8d8ab8'],bark:['#4c6a34','#2e4420','#8ab85a']}[a]||['#2f5f7a','#1e3d55','#5aa0b8'];
+ const {skin,sd,hair,hl,hd,iris}=o,worn=ARMOR[o.armor]||ARMOR.clothes,a=worn.art,A=worn.col;
  const C={moss:['#3f7048','#24452f','#6aa060'],crimson:['#a3243a','#5e1228','#d8485a'],midnight:['#3a3a98','#201f5c','#6a6ad0'],gold:['#c98a24','#7d5210','#ffcf4a'],snow:['#b8c4e0','#7884ac','#f4f7ff'],lamp:['#2f8f8a','#155450','#66d8c8']}[o.cloak]||['#3f7048','#24452f','#6aa060'];
  return sprite(30,27,R=>{
   const b=(x,y,w,h,c)=>R(x,y+br,w,h,c),p=(c,...xy)=>xy.forEach(([x,y])=>b(x,y,1,1,c)),gold='#ffcf4a';
@@ -61,15 +60,27 @@ function hero(o,br=0){return once('hero'+br+JSON.stringify(o),()=>{
   if(a==='plate'&&o.hat){b(9,5,11,4,A[0]);b(10,4,9,1,A[0]);b(7,7,4,8,A[1]);b(9,8,12,1,gold);b(19,9,2,2,A[0]);b(12,9,1,5,A[0]);line(9,5,18,5,A[2]);
    line(9,6,5,2,'#e8e0d0',2);p('#fff',[4,1]);line(19,6,22,2,'#e8e0d0',2);p('#fff',[23,1]);p('#c9a0ff',[15,6],[15,5])}
   if(a==='plate'){b(7,15,5,3,A[0]);p(A[2],[7,15],[8,15],[9,15]);p('#e8e0d0',[6,14],[5,13])}
+  if(a==='robe'){b(10,21,10,4,A[0]);b(9,24,12,2,A[0]);b(10,21,2,4,A[1]);b(9,25,12,1,A[2]);line(14,17,15,24,A[2]);p(gold,[15,19],[15,22])
+   if(o.hat){b(9,5,11,3,A[0]);b(10,3,8,2,A[0]);p(A[0],[9,3],[8,2],[7,1],[10,2],[11,2]);b(7,7,4,10,A[0]);b(11,8,9,1,A[1]);line(9,5,17,3,A[2])}}
   // weapon arm
   b(12,17,4,3,a==='plate'?A[0]:A[1]);if(a==='plate')p(gold,[12,17],[13,17],[14,17],[15,17]);b(15,19,3,3,skin);p(sd,[15,21],[16,21]);
-  const w=o.weapon;
-  if(w==='sword'||w==='rootblade'){const g=w==='sword'?['#8ef0ff','#3aa8d8']:['#b7ff8a','#3fae5a'];line(19,18,27,10,g[0],2);line(20,19,28,11,g[1]);p('#fff',[28,9],[27,10]);line(17,16,21,22,gold);line(13,23,16,21,'#5a2f1c',2);p(w==='sword'?'#ff5a6a':'#d8ff9a',[12,24])}
-  if(w==='knife'){line(19,19,24,14,'#e8eef8',2);p('#fff',[25,13]);line(20,20,23,17,'#8b96aa');line(17,17,20,22,gold);line(15,22,16,21,'#5a2f1c',2)}
-  if(w==='bow'||w==='frostbow'){const ice=w==='frostbow',wd=ice?'#4ab8e8':'#8a4a2a',st=ice?'#d0fbff':'#f4efe2';[[20,8],[22,9],[23,10],[22,12],[23,14],[24,16],[23,22],[22,24],[20,26]].forEach(([x,y])=>b(x,y,2,2,wd));line(24,17,24,21,wd,2);line(20,9,18,20,st);line(18,20,20,26,st);p(ice?'#fff':gold,[20,7],[19,7],[25,19],[26,19],[20,27],[19,27])}
-  if(w==='spear'){line(7,26,24,9,'#6a3c24',2);line(23,9,28,3,'#8ef0ff',2);p('#8ef0ff',[24,6],[25,5],[27,8],[26,8]);p('#fff',[28,2],[27,3]);line(21,10,24,13,gold);p('#d8485a',[21,13],[21,14],[20,15])}
-  if(w==='glaive'){line(8,26,23,10,'#4a2a40',2);[[22,9],[23,7],[24,5],[25,3],[25,1]].forEach(([x,y])=>b(x,y,3,3,'#d8e8ff'));p('#fff',[27,1],[27,2],[28,3],[27,5]);p('#8ea8d8',[23,10],[24,9],[25,7]);line(21,9,24,12,gold);p('#c9a0ff',[21,13],[20,14])}
-  if(w==='axe'){line(13,25,24,9,'#6a3c24',2);b(20,7,4,3,'#c4cede');b(18,5,5,3,'#c4cede');b(19,3,2,2,'#c4cede');p('#fff',[18,4],[19,3],[17,6]);p('#7b869c',[22,10],[23,10],[18,8]);b(24,9,3,4,'#7b869c');p('#c4cede',[25,13],[26,12],[27,11]);p(gold,[22,9],[23,8])}
+  const item=WEAPONS[o.weapon];if(!item)return;
+  const w=item.art,[c1,c2]=item.col,wood='#6a3c24',grip='#5a2f1c';
+  if(w==='sword'){line(19,18,27,10,c1,2);line(20,19,28,11,c2);p('#fff',[28,9],[27,10]);line(17,16,21,22,gold);line(13,23,16,21,grip,2);p('#ff5a6a',[12,24])}
+  if(w==='knife'||w==='daggers'){line(19,19,24,14,c1,2);p('#fff',[25,13]);line(20,20,23,17,c2);line(17,17,20,22,gold);line(15,22,16,21,grip,2)}
+  if(w==='daggers'){line(9,20,4,25,c1,2);p('#fff',[3,27]);line(8,18,11,22,gold);p(skin,[11,20],[11,21])}
+  if(w==='bow'){[[20,8],[22,9],[23,10],[22,12],[23,14],[24,16],[23,22],[22,24],[20,26]].forEach(([x,y])=>b(x,y,2,2,c1));line(24,17,24,21,c1,2);line(20,9,18,20,c2);line(18,20,20,26,c2);p(gold,[20,7],[19,7],[25,19],[26,19],[20,27],[19,27])}
+  if(w==='spear'){line(7,26,24,9,wood,2);line(23,9,28,3,c1,2);p(c1,[24,6],[25,5],[27,8],[26,8]);p('#fff',[28,2],[27,3]);line(21,10,24,13,gold);p('#d8485a',[21,13],[21,14],[20,15])}
+  if(w==='glaive'){line(8,26,23,10,'#4a2a40',2);[[22,9],[23,7],[24,5],[25,3],[25,1]].forEach(([x,y])=>b(x,y,3,3,c1));p('#fff',[27,1],[27,2],[28,3],[27,5]);p(c2,[23,10],[24,9],[25,7]);line(21,9,24,12,gold);p('#c9a0ff',[21,13],[20,14])}
+  if(w==='axe'){line(13,25,24,9,wood,2);b(20,7,4,3,c1);b(18,5,5,3,c1);b(19,3,2,2,c1);p('#fff',[18,4],[19,3],[17,6]);p(c2,[22,10],[23,10],[18,8]);b(24,9,3,4,c2);p(c1,[25,13],[26,12],[27,11]);p(gold,[22,9],[23,8])}
+  if(w==='maul'){line(13,25,24,9,wood,2);b(20,3,9,8,c1);b(20,9,9,2,c2);b(26,3,3,8,c2);b(21,4,4,2,'#d8d4f0');b(20,6,9,1,gold)}
+  if(w==='crossbow'){line(14,21,27,18,wood,3);[[24,12],[25,13],[26,15],[27,17],[27,21],[26,23],[25,25]].forEach(([x,y])=>b(x,y,2,2,c1));line(24,12,21,19,c2);line(21,20,25,26,c2);p('#fff',[29,18])}
+  if(w==='wand'){line(18,21,26,12,wood,2);b(25,9,4,4,c1);p('#fff',[26,10]);p(c2,[28,12],[25,12]);p(c1,[23,7],[29,6],[27,5])}
+  if(w==='staff'){line(21,26,23,8,wood,2);b(20,3,8,7,'#3a2420');b(21,4,6,5,c2);b(22,5,4,3,c1);p('#fff',[23,5]);b(21,2,6,1,gold);p(c1,[19,6],[28,6],[24,0])}
+  if(w==='codex'){b(19,17,9,8,c1);b(20,18,7,6,'#f4efe2');b(23,17,1,8,c1);p('#3a2420',[21,20],[22,20],[25,20],[21,22],[25,22]);p(c2,[20,14],[24,12],[27,14],[22,9],[26,8])}
+  if(w==='rattle'){line(18,22,24,14,wood,2);disc(R,26,12+br,3,3,c2);disc(R,25,11+br,1,1,c1);p(c1,[21,8],[28,7],[29,16],[24,6])}
+  if(w==='bell'){line(19,18,24,13,wood,2);b(22,13,6,2,c1);b(21,15,8,5,c1);b(20,20,10,1,c2);p('#fff',[23,15],[23,16]);p(c2,[24,21],[25,21]);p(c1,[18,11],[29,10],[27,7])}
+  if(w==='crook'){line(21,26,23,7,c1,2);line(23,7,25,4,c1,2);line(25,4,28,5,c1,2);line(28,5,27,10,c1,2);disc(R,27,12+br,2,2,c2);p('#fff',[26,11]);p(c2,[19,8],[30,15],[21,3])}
  },'#150c1a');
 })}
 
@@ -113,25 +124,43 @@ const archive=()=>once('archive',()=>windows(sprite(30,30,R=>{R(3,14,24,15,'#8a8
 // ---------- icons for the shop and the town ----------
 const WOOD='#8a5230',STEEL='#c4cede',SHINE='#ffffff',GOLD='#ffcf4a';
 function itemArt(id){return once('icon'+id,()=>{
- const cl={moss:['#3f7048','#24452f','#6aa060'],crimson:['#a3243a','#5e1228','#d8485a'],midnight:['#3a3a98','#201f5c','#6a6ad0'],gold:['#c98a24','#7d5210','#ffcf4a'],snow:['#b8c4e0','#7884ac','#f4f7ff'],lamp:['#2f8f8a','#155450','#66d8c8']}[id];
+ const wp=WEAPONS[id],ar=ARMOR[id],it=wp||ar;
  return sprite(14,14,R=>{
   const line=(x0,y0,x1,y1,c,w=1)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let i=0;i<=n;i++)R(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),w,w,c)};
-  const blade=(c,d)=>{line(5,7,11,1,c,2);line(6,8,12,2,d);R(12,0,1,1,SHINE);line(3,5,8,10,GOLD);line(2,10,4,8,WOOD,2);R(1,12,2,2,GOLD)};
-  const torso=(c,d,l)=>{R(3,1,8,12,c);R(0,2,3,6,c);R(11,2,3,6,d);R(9,3,2,10,d);R(5,1,4,2,'#1c1018');R(3,1,2,12,l)};
-  if(id==='knife'){line(5,8,10,3,STEEL,2);R(11,2,1,1,SHINE);line(4,7,7,10,GOLD);line(2,10,4,8,WOOD,2)}
-  if(id==='sword')blade('#8ef0ff','#3aa8d8');
-  if(id==='rootblade')blade('#b7ff8a','#3fae5a');
-  if(id==='bow'||id==='frostbow'){const c=id==='bow'?WOOD:'#4ab8e8';[[2,1],[4,1],[6,2],[8,3],[9,4],[10,6],[11,8],[11,10]].forEach(([x,y])=>R(x,y,2,2,c));line(2,2,12,12,'#f4efe2');R(1,0,2,2,GOLD);R(11,12,2,2,GOLD)}
-  if(id==='spear'){line(1,12,9,4,WOOD,2);line(8,4,11,1,'#8ef0ff',2);R(9,0,4,3,'#8ef0ff');R(12,0,1,1,SHINE);line(7,3,10,6,GOLD);R(7,6,1,3,'#d8485a')}
-  if(id==='glaive'){line(1,12,8,5,'#4a2a40',2);[[7,4],[8,3],[9,2],[10,1],[10,0]].forEach(([x,y])=>R(x,y,3,3,'#d8e8ff'));R(12,1,1,3,SHINE);line(6,4,9,7,GOLD)}
+  if(wp){
+   const w=wp.art,[c1,c2]=wp.col;
+   if(w==='sword'){line(5,7,11,1,c1,2);line(6,8,12,2,c2);R(12,0,1,1,SHINE);line(3,5,8,10,GOLD);line(2,10,4,8,WOOD,2);R(1,12,2,2,GOLD)}
+   if(w==='knife'){line(5,8,10,3,c1,2);R(11,2,1,1,SHINE);line(4,7,7,10,GOLD);line(2,10,4,8,WOOD,2)}
+   if(w==='daggers'){line(4,8,11,1,c1,2);line(9,8,2,1,c1,2);line(3,7,6,10,GOLD);line(10,7,7,10,GOLD);line(2,11,3,10,WOOD,2);line(11,11,10,10,WOOD,2)}
+   if(w==='bow'){[[2,1],[4,1],[6,2],[8,3],[9,4],[10,6],[11,8],[11,10]].forEach(([x,y])=>R(x,y,2,2,c1));line(2,2,12,12,c2);R(1,0,2,2,GOLD);R(11,12,2,2,GOLD)}
+   if(w==='crossbow'){line(2,12,10,4,WOOD,2);[[4,1],[6,1],[8,2],[10,3],[11,5],[12,7],[12,9]].forEach(([x,y])=>R(x,y,2,2,c1));line(4,2,12,10,c2);R(11,1,2,2,SHINE)}
+   if(w==='spear'){line(1,12,9,4,WOOD,2);line(8,4,11,1,c1,2);R(9,0,4,3,c1);R(12,0,1,1,SHINE);line(7,3,10,6,GOLD);R(7,6,1,3,'#d8485a')}
+   if(w==='glaive'){line(1,12,8,5,'#4a2a40',2);[[7,4],[8,3],[9,2],[10,1],[10,0]].forEach(([x,y])=>R(x,y,3,3,c1));R(12,1,1,3,SHINE);line(6,4,9,7,GOLD)}
+   if(w==='axe'){line(2,12,10,3,WOOD,2);R(6,1,5,4,c1);R(4,2,3,5,c1);R(3,3,1,3,SHINE);R(10,5,3,3,c2);R(6,1,4,1,SHINE)}
+   if(w==='maul'){line(2,12,9,5,WOOD,2);R(6,1,8,7,c1);R(11,1,3,7,c2);R(7,2,3,2,SHINE);R(6,5,8,1,GOLD)}
+   if(w==='wand'){line(2,12,9,5,WOOD,2);R(8,2,4,4,c1);R(9,3,1,1,SHINE);R(11,5,1,1,c2);R(6,1,1,1,c1);R(13,0,1,1,c1);R(13,8,1,1,c1)}
+   if(w==='staff'){line(3,13,7,7,WOOD,2);R(6,1,7,7,'#3a2420');R(7,2,5,5,c2);R(8,3,3,3,c1);R(9,3,1,1,SHINE);R(7,0,5,1,GOLD)}
+   if(w==='codex'){R(2,2,10,11,c1);R(3,3,8,9,'#f4efe2');R(2,2,2,11,c1);R(5,5,4,1,'#3a2420');R(5,7,5,1,'#3a2420');R(5,9,3,1,'#3a2420');R(12,4,1,2,c2);R(9,0,1,1,c2)}
+   if(w==='rattle'){line(2,12,7,7,WOOD,2);R(6,3,7,5,c2);R(7,2,5,7,c2);R(7,3,2,2,c1);R(6,1,7,2,'#8a5230');R(9,0,1,1,WOOD)}
+   if(w==='bell'){R(6,0,2,3,WOOD);R(5,3,4,2,c1);R(4,5,6,5,c1);R(3,10,8,2,c2);R(6,12,2,2,c2);R(5,5,1,4,SHINE)}
+   if(w==='crook'){line(3,13,7,4,c1,2);line(7,4,9,1,c1,2);line(9,1,11,2,c1,2);line(11,2,11,6,c1,2);R(10,8,3,3,c2);R(10,8,1,1,SHINE)}
+  }
+  if(ar){
+   const s=ar.art,[m,d,l]=ar.col;
+   R(3,1,8,12,m);R(0,2,3,6,m);R(11,2,3,6,d);R(9,3,2,10,d);R(5,1,4,2,'#1c1018');R(3,1,2,12,l);
+   if(s==='clothes'){R(3,9,8,2,'#2a1a14');R(8,9,2,2,GOLD)}
+   if(s==='leather'){line(4,3,9,10,d,2);R(5,4,1,1,GOLD);R(8,8,1,1,GOLD);R(3,10,8,1,'#2a1a14')}
+   if(s==='mail')for(let y=4;y<12;y++)for(let x=5+y%2;x<11;x+=2)R(x,y,1,1,l);
+   if(s==='plate'){R(0,1,4,3,l);R(10,1,4,3,m);R(5,5,4,4,d);R(6,6,2,2,GOLD);R(3,10,8,1,GOLD)}
+   if(s==='bark'){line(5,3,6,11,l);line(9,3,7,10,l);R(5,6,1,1,'#d8ff9a');R(8,4,1,1,'#d8ff9a')}
+   if(s==='robe'){R(2,11,10,2,m);R(2,13,10,1,l);line(7,3,7,12,l);R(7,5,1,1,GOLD);R(7,9,1,1,GOLD);R(3,7,8,1,d)}
+  }
   if(id==='lock'){[[4,2,6,2],[9,3,2,4],[7,6,3,2],[6,8,2,2],[6,11,2,2],[3,3,2,2]].forEach(([x,y,w,h])=>R(x,y,w,h,'#8a80a0'))}
-  if(id==='axe'){line(2,12,10,3,WOOD,2);R(6,1,5,4,STEEL);R(4,2,3,5,STEEL);R(3,3,1,3,SHINE);R(10,5,3,3,'#7b869c');R(6,1,4,1,SHINE)}
-  if(id==='clothes'){torso('#2f5f7a','#1e3d55','#5aa0b8');R(3,9,8,2,'#2a1a14');R(8,9,2,2,GOLD)}
-  if(id==='leather'){torso('#6e3f2a','#43241c','#a86a3c');line(4,3,9,10,'#43241c',2);R(5,4,1,1,GOLD);R(8,8,1,1,GOLD);R(3,10,8,1,'#2a1a14')}
-  if(id==='mail'){torso('#7b869c','#475068','#c4cede');for(let y=4;y<12;y++)for(let x=5+y%2;x<11;x+=2)R(x,y,1,1,'#c4cede')}
-  if(id==='plate'){torso('#3c3a58','#232138','#8d8ab8');R(0,1,4,3,'#8d8ab8');R(10,1,4,3,'#3c3a58');R(5,5,4,4,'#6a3ad0');R(6,6,2,2,'#c9a0ff');R(3,10,8,1,GOLD)}
-  if(id==='bark'){torso('#4c6a34','#2e4420','#8ab85a');line(5,3,6,11,'#8ab85a');line(9,3,7,10,'#8ab85a');R(5,6,1,1,'#d8ff9a');R(8,4,1,1,'#d8ff9a')}
-  if(cl){for(let y=1;y<13;y++){const w=Math.round(2+y*.42);R(7-w,y,w*2,1,cl[0]);R(7+w-2,y,2,1,cl[1]);R(7-w,y,1,1,cl[2])}R(3,13,2,1,cl[0]);R(8,13,2,1,cl[0]);line(5,3,4,12,cl[1]);line(9,4,10,11,cl[1]);R(4,0,6,2,cl[2]);R(6,1,2,2,GOLD)}
+  if(POTIONS[id]){const c=POTIONS[id].col;R(5,1,4,2,'#8a5230');R(6,3,2,2,'#d0e8f0');R(4,5,6,1,'#d0e8f0');R(3,6,8,6,'#d0e8f0');R(4,12,6,1,'#d0e8f0');R(4,8,6,4,c);R(5,7,4,1,c);R(4,7,1,3,SHINE);R(8,10,1,1,SHINE)}
+  if(id==='hourglass'){R(3,0,8,2,GOLD);R(3,12,8,2,GOLD);R(4,2,6,2,'#d0e8f0');R(5,4,4,2,'#d0e8f0');R(6,6,2,2,'#d0e8f0');R(5,8,4,2,'#d0e8f0');R(4,10,6,2,'#d0e8f0');R(5,2,4,2,'#f2c14e');R(6,4,2,6,'#f2c14e')}
+  if(id==='coin'){R(4,2,6,10,GOLD);R(2,4,10,6,GOLD);R(3,3,8,8,GOLD);R(5,4,4,6,'#c98a24');R(6,5,2,2,'#fff4c0');R(5,8,4,1,'#fff4c0')}
+  if(id==='unlit'){R(6,0,2,2,GOLD);R(3,2,8,2,'#54505e');R(4,4,6,7,'#3a4a68');R(5,5,4,5,'#6a80a8');R(3,4,1,7,'#54505e');R(10,4,1,7,'#54505e');R(3,11,8,2,'#54505e');R(5,5,1,3,SHINE)}
+  if(id==='locket'){line(2,0,6,5,GOLD);line(11,0,7,5,GOLD);R(4,6,6,7,GOLD);R(3,7,8,5,GOLD);R(5,8,4,3,'#2a1a14');R(4,7,2,1,SHINE)}
  },'#150c1a');
 })}
 function buildingArt(id){
@@ -140,7 +169,7 @@ function buildingArt(id){
 }
 const icon=(c,cls='')=>`<span class="pic ${cls}"><img src="${url(c)}" alt="" style="width:${c.width*(c.width>26||c.height>26?1:c.width>18||c.height>18?2:3)}px"></span>`;
 // small portraits for the people who live with you
-const PEOPLE={lodge:{skin:2,hair:1,style:2,eyes:1,eq:{armor:'leather',weapon:'bow'},cloak:'moss'},herbs:{skin:0,hair:4,style:1,eyes:2,eq:{armor:'clothes',weapon:'none'},cloak:'midnight'}};
+const PEOPLE={lodge:{skin:2,hair:1,style:2,eyes:1,eq:{armor:'leather',weapon:'bow'},cloak:'moss'},herbs:{skin:0,hair:4,style:1,eyes:2,eq:{armor:'clothes',weapon:'none'},cloak:'midnight'},brannoc:{skin:2,hair:3,style:1,eyes:0,eq:{armor:'mail',weapon:'axe'},cloak:'snow'}};
 const face=id=>{const p=PEOPLE[id];return `<span class="pic face"><img src="${url(hero(heroOpts(p,p.eq,p.cloak)))}" alt="" style="width:64px"></span>`};
 
 // ---------- tiny pictures from text ----------
