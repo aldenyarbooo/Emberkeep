@@ -6,6 +6,7 @@ const WEAPONS={
  spear:{n:'Iron spear',p:4,c:22},
  axe:{n:'Forester’s axe',p:5,c:30,req:'smithy'},
  sword:{n:'Vhal-steel sword',p:7,c:55,req:'smithy'},
+ glaive:{n:'Moonsilver glaive',p:8,c:40,from:'c6'},
  rootblade:{n:'Rootsong blade',p:11,story:1},
  frostbow:{n:'Hoarfrost bow',p:10,story:1}};
 const ARMOR={
@@ -18,15 +19,19 @@ const CLOAKS={
  moss:{n:'Moss cloak',col:'#4f6b45',c:0},
  crimson:{n:'Crimson cloak',col:'#8e2f36',c:8},
  midnight:{n:'Midnight cloak',col:'#2f3566',c:8},
- gold:{n:'Sunfire cloak',col:'#b9822f',c:18}};
+ gold:{n:'Sunfire cloak',col:'#b9822f',c:18,from:'c2'},
+ snow:{n:'Frostfall cloak',col:'#c8d4ec',c:12,from:'c3'},
+ lamp:{n:'Lantern cloak',col:'#2f8f8a',c:15,from:'c5'}};
 const BUILDINGS={
  longhouse:{n:'Longhouse Tavern',c:12,d:'A real roof, a hot hearth and room for others.',lore:['The Quiet','Three hundred and twelve years ago the empire of Vhal fell silent in a single night. Nobody agrees why. Stranger still, nobody’s grandmother has a story about it.']},
  palisade:{n:'Palisade',c:18,d:'Sharpened timber against the dark.',lore:['The Mossdeep','The oldest trees carry a white mark. Forest law says they are never cut. The law is older than anyone who enforces it.']},
  lodge:{n:'Hunters’ lodge',c:20,d:'Draws a hunter to your town. Send her on quests, or take her with you.',lore:['The Hollow Stair','Kestra says there is a stair west of camp that goes down farther than a rope can measure. She will not say how she knows.']},
- herbs:{n:'Herbalist’s hut',c:25,d:'Draws a healer to your town.',lore:['The Tithe','Magic in Orrowen is paid for with memory. A small working may take the smell of rain. A great one may take your mother’s face.']},
- smithy:{n:'Smithy',c:30,d:'Unlocks stronger weapons and armor.',lore:['Vhal steel','Smiths can still rework imperial steel, but none can make it. Every blade bears a place where a name was filed away.']},
- watch:{n:'Watchtower',c:35,d:'Reveals more of the map.',lore:['The Hoarfangs','The Skarn clans of the high holds recite their ancestors aloud each night. They will trade iron, but never write anything down.']},
- trade:{n:'Trade post',c:50,d:'Opens the river road to the sea.',lore:['The Salt Crowns','Seven island kingdoms, forever at odds. Queen Seraphe of Ilvane pays absurd sums for anything with the Vhal crest.']}};
+ herbs:{n:'Herbalist’s hut',c:25,from:'c1',d:'Draws a healer to your town.',lore:['The Tithe','Magic in Orrowen is paid for with memory. A small working may take the smell of rain. A great one may take your mother’s face.']},
+ smithy:{n:'Smithy',c:30,from:'c2',d:'Unlocks stronger weapons and armor.',lore:['Vhal steel','Smiths can still rework imperial steel, but none can make it. Every blade bears a place where a name was filed away.']},
+ watch:{n:'Watchtower',c:35,from:'c3',d:'Reveals more of the map.',lore:['The Hoarfangs','The Skarn clans of the high holds recite their ancestors aloud each night. They will trade iron, but never write anything down.']},
+ trade:{n:'Trade post',c:50,from:'c4',d:'Opens the river road to the sea.',lore:['The Salt Crowns','Seven island kingdoms, forever at odds. Queen Seraphe of Ilvane pays absurd sums for anything with the Vhal crest.']},
+ shrine:{n:'Oak shrine',c:40,from:'c6',d:'A small lantern house at Grandmother Oak’s feet.',lore:['Rootsong','Older than the Tithe and much slower. A tree holds what it is given, and sometimes gives it back.']},
+ archive:{n:'Hall of Names',c:60,from:'c8',d:'Walls to write on, so that nobody is lost.',lore:['The blank walls','Every old village kept its names on a wall. After the Quiet, every wall was found scraped clean.']}};
 // by: building that reveals it. rumor: shown as a "?" until then.
 const PLACES=[
  {id:'home',n:'Your settlement',x:330,y:470,start:1,d:'Where you lit your first fire, over a stone that should not be warm.'},

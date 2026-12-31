@@ -10,6 +10,7 @@ const fresh=()=>({v:2,habits:[
  {id:'f',name:'The Whisperer',type:'bad'},
  {id:'g',name:'The Veil',type:'bad'}],log:{},why:{},notes:{},
  hero:{name:'',town:'',skin:1,hair:1,style:0},owned:{},equip:{weapon:'knife',armor:'clothes',cloak:'moss'},built:{},spent:0,
+ health:{},goals:{steps:8000,sleep:7},
  seed:Math.floor(Math.random()*1e9),q:[],did:{},daily:{},earned:0,hurt:{},dead:{},relics:{},seen:{},reports:[],st:{done:{},cur:null,flags:{},log:[]}});
 // older saves and backups keep their history and gain the new fields
 function upgrade(d){const f=fresh();for(const k in f)if(d[k]==null)d[k]=f[k];return d}
@@ -18,7 +19,16 @@ try{S=upgrade(JSON.parse(localStorage.getItem(KEY))||fresh())}catch(e){S=fresh()
 let tab='tasks',sub='Today',back=0,editing=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save on this phone.')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){tell('Could not save on this phone.')}};
+function ask(text,yes,no='Cancel',ok='Yes'){
+ document.querySelector('#pop')?.remove();
+ const d=document.createElement('div');d.id='pop';
+ d.innerHTML=`<div class="card" role="dialog" aria-modal="true"><p></p><div class="row">${yes?`<button data-n>${no}</button>`:''}<button class="main" data-y>${yes?ok:'OK'}</button></div></div>`;
+ d.querySelector('p').textContent=text;
+ d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();d.remove();if(b.hasAttribute('data-y')&&yes)yes()});
+ document.body.appendChild(d);
+}
+const tell=text=>ask(text);
 const day=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d};
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const val=(h,n)=>(S.log[key(day(n))]||{})[h.id]||0;
@@ -40,7 +50,7 @@ const taskViews={
 Today(){
  const d=day(back),k=key(d),L=S.log[k]||{};
  const good=h=>`<div class="card row"><div class="grow">${esc(h.name)}<div class="dim">${h.goal<7?weekCount(h,0)+' of '+h.goal+' this week':'Daily'} · streak ${streak(h)}</div></div>
-  <button class="check ${L[h.id]===1?'done':''}" data-a="do" data-id="${h.id}" aria-label="Done: ${esc(h.name)}">${L[h.id]===1?'✓':''}</button></div>`;
+  <button class="check ${L[h.id]===1?'done':''}" data-a="do" data-id="${h.id}" aria-label="Done: ${esc(h.name)}">${L[h.id]===1?navIcon('tasks'):''}</button></div>`;
  const bad=h=>{const why=(S.why[k]||{})[h.id]||[];return `<div class="card"><div class="row"><div class="grow">${esc(h.name)}<div class="dim">Days held: ${total(h)} · streak ${streak(h)}</div></div>
   <button class="${L[h.id]===1?'held':''}" data-a="held" data-id="${h.id}">Held</button><button class="${L[h.id]===-1?'slip':''}" data-a="slip" data-id="${h.id}">Slipped</button></div>
   ${L[h.id]===-1?`<div class="dim" style="margin-top:8px">It happens. Your held days still count. What was going on?</div><div class="chips">${TRIGGERS.map(t=>`<button class="${why.includes(t)?'on':''}" data-a="why" data-id="${h.id}" data-t="${t}">${t}</button>`).join('')}</div>`:''}</div>`};
@@ -48,6 +58,7 @@ Today(){
  return `${back?'':banner()}<div class="row"><div class="dim">${back?'Yesterday · ':''}${d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div>
  <button data-a="day">${back?'Go to today':'Yesterday'}</button></div>${back?'':eventCard()}
  ${sec('Daily deeds','good',good)}${sec('Prayer','prayer',good)}${sec('Shadows','bad',bad)}
+ ${bodyCard(k)}
  <h2>Note</h2><textarea id="note" placeholder="What helped or got in the way? (optional)">${esc(S.notes[k]||'')}</textarea>`;
 },
 Progress(){
@@ -75,6 +86,7 @@ Habits(){
  <div class="dim" style="margin:8px 0">Habits to stop always build Resolve, and ignore the goal. A slip never takes anything away.</div>
  <button class="main" data-a="savehabit">Save</button>
  ${editing?'<div class="row" style="margin-top:8px"><button data-a="cancel">Cancel</button><button data-a="del">Delete habit</button></div>':''}</div>
+ ${goalCard()}
  <h2>Backup</h2><div class="card"><div class="dim" style="margin-bottom:8px">Your history lives only on this phone. Save a backup now and then to Files. The backup is readable, so keep it somewhere private.</div>
  <div class="row"><button data-a="export">Save backup</button><button data-a="import">Restore</button></div></div>`;
 }};
@@ -84,6 +96,8 @@ const views={
  tasks:()=>`<div class="seg">${Object.keys(taskViews).map(n=>`<button class="${n===sub?'on':''}" data-a="sub" data-id="${n}">${n}</button>`).join('')}</div>${taskViews[sub]()}`
 };
 function render(){
+ document.body.dataset.tab=tab;
+ document.querySelector('meta[name=theme-color]').content=THEMES[tab].head;
  $('#top').innerHTML=`<h1>${tab==='tasks'?(sub==='Today'?(back?'Yesterday':'Today'):sub):TABS[tab]}</h1><span class="gold" aria-label="${gold()} gold"><span class="coin"></span>${gold()}</span>`;
  $('#view').innerHTML=views[tab]();
  $('#nav').innerHTML=Object.entries(TABS).map(([id,n])=>`<button class="${id===tab?'on':''}" data-a="tab" data-id="${id}">${navIcon(id)}${n}${badge(id)}</button>`).join('');
@@ -111,7 +125,7 @@ document.addEventListener('click',e=>{
   h?Object.assign(h,data):S.habits.push({id:'h'+Date.now(),...data});
   editing=null;save();
  }
- else if(a==='del'){if(!confirm('Delete this habit from your list?'))return;S.habits=S.habits.filter(x=>x.id!==editing);editing=null;save()}
+ else if(a==='del'){ask('Delete this habit from your list?',()=>{S.habits=S.habits.filter(x=>x.id!==editing);editing=null;save();render()});return}
  else if(a==='export'){backup();return}
  else if(a==='import'){$('#file').click();return}
  render();
@@ -133,7 +147,7 @@ document.addEventListener('change',async e=>{
  try{
   const d=JSON.parse(await f.text());
   if(!Array.isArray(d.habits)||!d.log||!d.habits.every(h=>/^\w+$/.test(h.id)))throw 0;
-  if(confirm('Replace what is on this phone with this backup?')){S=upgrade(d);save();render()}
- }catch(x){alert('That file is not an Emberkeep backup.')}
+  ask('Replace what is on this phone with this backup?',()=>{S=upgrade(d);save();render()});
+ }catch(x){tell('That file is not an Emberkeep backup.')}
  e.target.value='';
 });

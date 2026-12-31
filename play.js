@@ -2,7 +2,7 @@
 const SKILLS={might:'Might',lore:'Lore',wits:'Wits',spirit:'Spirit',resolve:'Resolve'};
 const NAMES={hero:'You',kestra:'Kestra',orrin:'Orrin'};
 const feedOf=h=>h.type==='bad'?'resolve':h.feeds||(h.type==='prayer'?'spirit':/work|gym|run|lift|exercise|walk|sport|train/i.test(h.name)?'might':/read/i.test(h.name)?'lore':/pray|bible|church|medit|scripture/i.test(h.name)?'spirit':'wits');
-const tally=a=>{const ids=S.habits.filter(h=>feedOf(h)===a).map(h=>h.id);return Object.values(S.log).reduce((n,d)=>n+ids.filter(i=>d[i]===1).length,0)};
+const tally=a=>{const ids=S.habits.filter(h=>feedOf(h)===a).map(h=>h.id);return Object.values(S.log).reduce((n,d)=>n+ids.filter(i=>d[i]===1).length,0)+(a==='might'?Object.values(S.health).filter(d=>d.sm).length:0)};
 const need=(a,r)=>r*r*(a==='resolve'?2:1);
 const rankOf=a=>Math.min(10,Math.floor(Math.sqrt(tally(a)/(a==='resolve'?2:1))));
 // +1 while you have shown up on at least four of the last seven days
@@ -33,7 +33,7 @@ const oddsWord=n=>n>=6?'Certain':n>=4?'Likely':n>=2?'Risky':'Grim';
 
 // ---------- timed quests ----------
 const PERKS={longhouse:'Wiser trading (+1 Wits quests) and faster rest.',palisade:'Safer patrols (+1) and nights at the edge.',lodge:'Better hunting (+1).',
- herbs:'Better foraging (+1) and wounds heal twice as fast.',smithy:'+1 on every Might quest.',watch:'Far quests, and better patrols and scouting (+1).',trade:'Sea voyages, and +1 gold from trading.'};
+ herbs:'Better foraging (+1) and wounds heal twice as fast.',shrine:'+1 to Spirit, on quests and in the story.',archive:'+1 to Lore, on quests and in the story.',smithy:'+1 on every Might quest.',watch:'Far quests, and better patrols and scouting (+1).',trade:'Sea voyages, and +1 gold from trading.'};
 const QUESTS=[
  {id:'fish',n:'Fish at Heron Ford',cost:1,h:1,sk:'wits',d:4,at:'ford',loot:['penny','letter'],
   o:['The ford was boiling with trout. The line could barely keep up.','A decent string of fish, and dry boots.','One small, resentful perch.','A slick stone, a cold bath and nothing to show.']},
@@ -71,7 +71,8 @@ function conditions(id){
  if(moonFull(Date.now()))add({vigil:2,hunt:1}[id],'full moon');
  add((EVENT_MODS[eventFor(key(day(0)))[0]]||{})[id],'today: '+eventFor(key(day(0)))[0].toLowerCase());
  const q=questById(id);
- add((B('longhouse')&&q.sk==='wits'?1:0)+(B('palisade')&&id==='patrol'?1:0)+(B('lodge')&&id==='hunt'?1:0)+(B('herbs')&&id==='forage'?1:0)+(B('smithy')&&q.sk==='might'?1:0)+(B('watch')&&(id==='patrol'||id==='gully')?1:0),'your town');
+ add((B('longhouse')&&q.sk==='wits'?1:0)+(B('palisade')&&id==='patrol'?1:0)+(B('lodge')&&id==='hunt'?1:0)+(B('herbs')&&id==='forage'?1:0)+(B('smithy')&&q.sk==='might'?1:0)+(B('watch')&&(id==='patrol'||id==='gully')?1:0)+(B('shrine')&&q.sk==='spirit'?1:0)+(B('archive')&&q.sk==='lore'?1:0),'your town');
+ add(rested()?1:0,'well rested');
  return out;
 }
 function questScore(q,who){
@@ -129,7 +130,7 @@ views.quests=()=>{
  +`<h2 ${out?'':'class="first"'}>Send</h2><div class="chips">${people().map(w=>`<button class="${w===sender?'on':''}" data-p="who" data-id="${w}">${NAMES[w]}${busy(w)?' · away':wounded(w)?' · hurt':''}</button>`).join('')}</div>
  <div class="dim" style="margin-bottom:8px">Each quest can be run once a day. Your habits, gear, town, companions, the weather, the hour and the moon all change the odds. Gold is spent when they leave.</div>
  ${wounded(sender)?card(REST):''}${open.map(card).join('')}
- ${closed.length?`<div class="card dim">Farther places open with the ${[...new Set(closed.map(q=>BUILDINGS[q.req].n))].join(' and the ')}.</div>`:''}
+ ${closed.length?'<div class="card dim">Farther places open as your town grows.</div>':''}
  ${S.reports.length?'<h2>Reports</h2>'+S.reports.map(r=>`<div class="card"><b>${esc(r.t)}</b><div>${esc(r.x)}</div><div class="dim">${esc(r.r)}</div></div>`).join(''):''}`;
 };
 
@@ -155,13 +156,13 @@ function begin(id){
  const c=chapterById(id);if(!c||S.st.cur||S.st.done[id]||(c.side?!c.when():c!==nextMain()||waiting(c).length))return;
  S.st.cur={ch:id,node:c.start,note:''};enter(c,c.start);save();
 }
-function checkScore(c){const [a]=c.chk;return 1+skill(a)+(a==='might'?gearBonus():0)+(c.ally==='kestra'&&K()&&!wounded('kestra')?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)}
+function checkScore(c){const [a]=c.chk;return 1+skill(a)+(a==='might'?gearBonus():0)+(c.ally==='kestra'&&K()&&!wounded('kestra')?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(B('shrine')&&a==='spirit'?1:0)+(B('archive')&&a==='lore'?1:0)+(rested()?1:0)}
 const passes=(c,r)=>r===6||checkScore(c)+r>=c.chk[1];
 const checkOdds=c=>[1,2,3,4,5,6].filter(r=>passes(c,r)).length;
-function pick(i){
+function pick(i,sure){
  const cur=S.st.cur,ch=cur&&chapterById(cur.ch),c=ch&&(ch.nodes[cur.node].c||[])[i];
  if(!c||(c.if&&!c.if())||(c.cost&&gold()<c.cost))return;
- if(c.grim&&!confirm('Someone’s life may depend on this. Are you sure?'))return;
+ if(c.grim&&!sure){ask('Someone’s life may depend on this. Are you sure?',()=>{pick(i,true);render();scrollTo(0,0)});return}
  if(c.cost)S.spent=(Number(S.spent)||0)+c.cost;
  let to=c.to,note='You chose: '+c.l;
  if(c.chk){const won=passes(c,die6(S.seed+':'+cur.ch+':'+cur.node+':'+i));to=c.chk[won?2:3];note+=' · '+SKILLS[c.chk[0]]+(won?' held':' was not enough')}
@@ -175,7 +176,7 @@ function chapterCard(){
  const choices=(n.c||[]).map((c,i)=>{if(c.if&&!c.if())return'';
   const tags=[c.chk&&SKILLS[c.chk[0]]+' · '+oddsWord(checkOdds(c)),c.cost&&c.cost+' gold',c.grim&&'A life is at stake'].filter(Boolean).join(' · ');
   return `<button class="choice" data-p="pick" data-i="${i}" ${c.cost&&gold()<c.cost?'disabled':''}>${c.l}${tags?`<small>${tags}</small>`:''}</button>`}).join('');
- return `<h2 class="first">${chapterName(ch)}</h2><div class="card story" id="scene">${cur.note?`<div class="dim" style="margin-bottom:10px">${esc(cur.note)}</div>`:''}${n.t().filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div>${n.end?'<button class="main" data-p="close">Close the chapter</button>':choices}`;
+ return `<h2 class="first">${chapterName(ch)}</h2><div class="card story" id="scene">${cur.note?`<div class="dim" style="margin-bottom:10px">${esc(cur.note)}</div>`:''}${n.t().filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div>${n.end?([...Object.values(BUILDINGS),...Object.values(WEAPONS),...Object.values(CLOAKS)].some(x=>x.from===ch.id)?'<div class="card event">Something new has turned up in your town or your shop.</div>':'')+'<button class="main" data-p="close">Close the chapter</button>':choices}`;
 }
 views.story=()=>{
  let main='';
@@ -234,3 +235,45 @@ setInterval(()=>{
  const now=S.q.filter(r=>Date.now()>=r.t1).length;
  if(now!==ready&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ready=now;render()}
 },1000);
+
+// ---------- steps and sleep ----------
+const healthGold=()=>Object.values(S.health).reduce((n,d)=>n+(d.sm?1:0)+(d.zm?1:0),0);
+const rested=()=>!!(S.health[key(day(0))]||{}).zm;
+const healthWords=d=>[d.sm&&'Step goal met: +1 gold, builds Might',d.zm&&'Sleep goal met: +1 gold, and you are well rested'].filter(Boolean).join('. ')||'Meet a goal to earn gold.';
+function setHealth(k,s,z){
+ const d=S.health[k]||{};
+ if(s!==undefined)d.s=s===''?'':Math.max(0,Math.min(100000,Math.round(+s)||0));
+ if(z!==undefined)d.z=z===''?'':Math.max(0,Math.min(24,Math.round(+z*10)/10||0));
+ d.sm=+d.s>=S.goals.steps;d.zm=+d.z>=S.goals.sleep;
+ S.health[k]=d;save();
+}
+// reads text such as "steps 8432 sleep 7.5", or a lone number
+function readHealth(text){
+ const t=String(text).replace(/(\d),(\d{3})/g,'$1$2'),num=r=>{const m=t.match(r);return m?m[1]:undefined};
+ let s=num(/steps?\D{0,12}?(\d+(?:\.\d+)?)/i),z=num(/sleep\D{0,12}?(\d+(?::\d\d)?(?:\.\d+)?)/i);
+ if(s===undefined&&z===undefined){const lone=t.trim().match(/^\d+(\.\d+)?$/);if(lone){+lone[0]>24?s=lone[0]:z=lone[0]}}
+ if(z&&z.includes(':')){const [h,m]=z.split(':');z=+h+m/60}
+ return{s,z};
+}
+const bodyCard=k=>{const d=S.health[k]||{};return `<h2>Body</h2><div class="card">
+ <div class="row"><label class="dim grow">Steps (goal ${S.goals.steps})<input id="steps" inputmode="numeric" data-day="${k}" value="${esc(d.s??'')}"></label><label class="dim grow">Hours slept (goal ${S.goals.sleep})<input id="sleep" inputmode="decimal" data-day="${k}" value="${esc(d.z??'')}"></label></div>
+ <div class="dim" id="healthsay">${healthWords(d)}</div><button data-p="paste" data-day="${k}" style="margin-top:8px">Paste from Health</button></div>`};
+const goalCard=()=>`<h2>Body goals</h2><div class="card"><div class="row"><label class="dim grow">Daily steps<input id="gsteps" inputmode="numeric" value="${esc(S.goals.steps)}"></label><label class="dim grow">Hours of sleep<input id="gsleep" inputmode="decimal" value="${esc(S.goals.sleep)}"></label></div></div>`;
+document.addEventListener('change',e=>{
+ const {id,value,dataset}=e.target;
+ if(id==='steps'||id==='sleep'){
+  setHealth(dataset.day,id==='steps'?value:undefined,id==='sleep'?value:undefined);
+  $('#healthsay').textContent=healthWords(S.health[dataset.day]);
+  const n=$('#top .gold');if(n)n.lastChild.textContent=gold();
+ }
+ if(id==='gsteps'&&+value>0){S.goals.steps=Math.round(+value);save()}
+ if(id==='gsleep'&&+value>0){S.goals.sleep=+value;save()}
+});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-p="paste"]');if(!b)return;
+ const k=b.dataset.day;let text='';
+ try{text=await navigator.clipboard.readText()}catch(x){}
+ const {s,z}=readHealth(text);
+ if(s===undefined&&z===undefined){tell('Nothing to paste yet. Run your Health shortcut first, then tap this again. You can also type the numbers in.');return}
+ setHealth(k,s,z);render();
+});

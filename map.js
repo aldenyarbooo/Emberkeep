@@ -68,7 +68,7 @@ function drawMap(cv,view,places,state,picked,movers=[]){
  g.imageSmoothingEnabled=false;g.fillStyle='#1c2038';g.fillRect(0,0,cw,ch);
  g.drawImage(paintMap(places,state),X(MAP_X),Y(MAP_Y),MAP_W*k,MAP_H*k);
  const taken=[];
- const text=(t,x,y,size,color)=>{g.font=`${size*dpr}px Pixel,Georgia,serif`;g.textAlign='center';g.textBaseline='top';
+ const text=(t,x,y,size,color)=>{g.font=`${size*dpr}px Pixel,monospace`;g.textAlign='center';g.textBaseline='top';
   const half=g.measureText(t).width/2+2*dpr,box=[x-half,y,x+half,y+size*dpr];
   if(taken.some(([a,b,c,d])=>box[0]<c&&box[2]>a&&box[1]<d&&box[3]>b))return;
   taken.push(box);g.lineWidth=3*dpr;g.lineJoin='miter';g.strokeStyle='#150c1a';g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
@@ -86,6 +86,6 @@ function drawMap(cv,view,places,state,picked,movers=[]){
   names.push([rank(p),p.n,x,y+8*dpr]);
  }
  for(const t of movers){const x=X(t.x),y=Y(t.y);marker(x,y,['.ooo.','owwwo','oweeo','.oeo.','oeeeo','.o.o.'],ink);names.push([-1,t.n,x,y+7*dpr])}
- names.sort((a,b)=>a[0]-b[0]).forEach(([,n,x,y])=>text(n,x,y,13,'#fff2cf'));
- for(const [x,y,t] of REGIONS)text(t,X(x),Y(y),15,'#c8bce0');
+ names.sort((a,b)=>a[0]-b[0]).forEach(([,n,x,y])=>text(n,x,y,17,'#fff2cf'));
+ for(const [x,y,t] of REGIONS)text(t,X(x),Y(y),19,'#c8bce0');
 }

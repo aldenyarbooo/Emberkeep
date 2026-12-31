@@ -20,7 +20,7 @@ const questsOn=k=>S.habits.filter(h=>h.type!=='bad'&&(S.log[k]||{})[h.id]===1).l
 const eventWon=k=>questsOn(k)>=eventFor(k)[2]&&Object.values(S.log[k]||{}).includes(1);
 function gold(){
  const today=key(day(0));
- let g=START_GOLD-(Number(S.spent)||0)+(Number(S.earned)||0);
+ let g=START_GOLD-(Number(S.spent)||0)+(Number(S.earned)||0)+healthGold();
  for(const [k,d] of Object.entries(S.log)){
   g+=Object.values(d).filter(v=>v===1).length;
   if(k>='2026-12-30'&&k<=today&&eventWon(k))g+=eventFor(k)[3];
@@ -38,8 +38,11 @@ const townName=()=>S.hero.town||'Your camp';
 const cloakId=()=>CLOAKS[S.equip.cloak]?S.equip.cloak:'moss';
 const has=(id,item)=>item.c===0||!!S.owned[id];
 const portrait=()=>'<canvas id="me" width="32" height="30" role="img" aria-label="Your character"></canvas>';
-const rank=()=>{const n=Object.keys(BUILDINGS).filter(b=>S.built[b]).length;return n>=7?'Stronghold':n>=5?'Town':n>=3?'Village':n>=1?'Steading':'Camp'};
+const rank=()=>{const n=Object.keys(BUILDINGS).filter(b=>S.built[b]).length;return n>=9?'Citadel':n>=7?'Stronghold':n>=5?'Town':n>=3?'Village':n>=1?'Steading':'Camp'};
 const placeState=p=>p.start||(p.by&&S.built[p.by])||S.seen[p.id]?'known':p.rumor?'rumored':'hidden';
+// things appear as the tale goes on; until then you only know something is there
+const revealed=(type,id,x)=>!!S[type][id]||(!x.story&&(!x.from||!!S.st.done[x.from])&&(!x.req||!!S.built[x.req]));
+const unknown=()=>`<div class="card row">${icon(itemArt('lock'))}<div class="grow"><b>???</b><div class="dim">Locked</div></div></div>`;
 const buyButton=(type,id,cost,req)=>req&&!S.built[req]?`<span class="dim">Needs ${BUILDINGS[req].n}</span>`:`<button class="buy" data-g="buy" data-type="${type}" data-id="${id}" ${gold()<cost?'disabled':''}><span class="coin"></span>${cost}</button>`;
 
 // ---- town and map ----
@@ -67,7 +70,7 @@ views.town=()=>{
  <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas></div>
  <div class="row" style="margin:6px 0"><span class="dim grow">Drag to explore, pinch to zoom, tap a mark.</span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
  <div class="card" id="place">${placeInfo()}</div>
- <h2>Build</h2>${Object.entries(BUILDINGS).map(([id,b])=>`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div><div class="dim perk">${PERKS[id]}</div></div>${S.built[id]?'<span class="dim">Built</span>':buyButton('built',id,b.c)}</div>`).join('')}`;
+ <h2>Build</h2>${Object.entries(BUILDINGS).map(([id,b])=>!revealed('built',id,b)?unknown():`<div class="card row">${icon(buildingArt(id),'house')}<div class="grow"><b>${b.n}</b><div class="dim">${b.d}</div><div class="dim perk">${PERKS[id]}</div></div>${S.built[id]?'<span class="dim">Built</span>':buyButton('built',id,b.c)}</div>`).join('')}`;
 };
 
 // ---- character and shop ----
@@ -84,18 +87,20 @@ views.character=()=>{
  <h2>Companions</h2>${S.built.lodge?`<div class="card row">${face('lodge')}<div class="grow"><b>Kestra Vane</b><div class="dim">Hunter. Blunt, sharp-eyed and loyal. Does not discuss her family.</div></div></div>`:''}${S.built.herbs?`<div class="card row">${face('herbs')}<div class="grow"><b>Orrin Ashby</b><div class="dim">Healer. Gentle and exact. Writes everything down.</div></div></div>`:''}${S.built.lodge||S.built.herbs?'':'<div class="card dim">You travel alone for now.</div>'}`;
 };
 views.shop=()=>{
- const sec=(title,list,stat)=>`<h2>${title}</h2>`+Object.entries(list).filter(([,x])=>x.c!==0).map(([id,x])=>`<div class="card row">${icon(itemArt(id),x.story&&!S.owned[id]?'locked':'')}<div class="grow"><b>${x.n}</b><div class="dim">${x.story&&!S.owned[id]?'Found through the story':stat?stat+' '+x.p:'A change of color'}</div></div>${S.owned[id]?'<span class="dim">Owned</span>':x.story?'<span class="dim">Locked</span>':buyButton('owned',id,x.c,x.req)}</div>`).join('');
+ const sec=(title,list,stat)=>`<h2>${title}</h2>`+Object.entries(list).filter(([,x])=>x.c!==0).map(([id,x])=>!revealed('owned',id,x)?unknown():`<div class="card row">${icon(itemArt(id))}<div class="grow"><b>${x.n}</b><div class="dim">${stat?stat+' '+x.p:'A change of color'}</div></div>${S.owned[id]?'<span class="dim">Owned</span>':buyButton('owned',id,x.c,x.req)}</div>`).join('');
  return `<div class="dim">Each finished deed or held day earns 1 gold. Town buildings are sold in the Town tab.</div>`+sec('Weapons',WEAPONS,'Power')+sec('Armor',ARMOR,'Guard')+sec('Cloaks',CLOAKS);
 };
 
 // ---- controls ----
 function buy(type,id){
  const item=type==='built'?BUILDINGS[id]:WEAPONS[id]||ARMOR[id]||CLOAKS[id];
- if(!item||item.story||S[type][id]||(item.req&&!S.built[item.req])||gold()<item.c)return;
- if(!confirm(`Spend ${item.c} gold on ${item.n}?`))return;
- S.spent=(Number(S.spent)||0)+item.c;S[type][id]=true;
- if(type==='owned')S.equip[WEAPONS[id]?'weapon':ARMOR[id]?'armor':'cloak']=id;
- save();
+ if(!item||S[type][id]||!revealed(type,id,item)||gold()<item.c)return;
+ ask(`Spend ${item.c} gold on ${item.n}?`,()=>{
+  if(S[type][id]||gold()<item.c)return;
+  S.spent=(Number(S.spent)||0)+item.c;S[type][id]=true;
+  if(type==='owned')S.equip[WEAPONS[id]?'weapon':ARMOR[id]?'armor':'cloak']=id;
+  save();render();
+ });
 }
 function zoom(f,cx=.5,cy=.5){
  const w=Math.max(220,Math.min(1000,map.w*f));
@@ -172,7 +177,7 @@ document.addEventListener('click',e=>{
  else if(g==='zin'){zoom(.75);return}
  else if(g==='zout'){zoom(1.33);return}
  else if(g==='skyoff'){sky={};keepSky()}
- else if(g==='skyon'){navigator.geolocation.getCurrentPosition(p=>{sky={at:[p.coords.latitude.toFixed(1),p.coords.longitude.toFixed(1)]};keepSky();render();weather(true)},()=>alert('Location was not allowed, so the sky follows the clock only.'));return}
+ else if(g==='skyon'){navigator.geolocation.getCurrentPosition(p=>{sky={at:[p.coords.latitude.toFixed(1),p.coords.longitude.toFixed(1)]};keepSky();render();weather(true)},()=>tell('Location was not allowed, so the sky follows the clock only.'));return}
  render();
 });
 document.addEventListener('input',e=>{const p=e.target.dataset.hero;if(p){S.hero[p]=e.target.value;save()}});
@@ -181,7 +186,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){weather()
 dress();
 render();
 weather();
-document.fonts?.load('16px Pixel').then(showMap).catch(()=>{});
+document.fonts?.load('16px Pixel').then(render).catch(()=>{});
 if('serviceWorker' in navigator){
  let had=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){had=false;location.reload()}});

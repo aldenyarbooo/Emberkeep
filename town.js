@@ -81,6 +81,8 @@ function drawTown(cv,o){
  if(n>=5){put(ftent(['#3f6a66','#27484a']),140,144);put(ftent(['#7a3448','#541e34']),72,142);
   P(120,228,30,22,'#5a4030');for(let y=230;y<249;y+=4){P(121,y,28,1,'#3e2c22');for(let x=123;x<148;x+=3)P(x,y-1,1,2,'#c8a84a')}open.push([114,218,148,252])}
  if(!n){add(tPile(),97,184);P(128,190,9,3,'#7a4f33');P(128,190,9,1,'#a8744a')}
+ if(b.shrine){dirt([[108,176],[82,168],[60,162],[40,162]]);put(shrine(),23,140);open.push([18,136,46,170])}
+ if(b.archive){dirt([[128,172],[134,140],[143,122]]);put(archive(),128,93)}
  add(fOak(),12,104);
  const near=(x,y)=>paths.some(pts=>pts.some((p,i)=>{if(!i)return false;const [ax,ay]=pts[i-1],dx=p[0]-ax,dy=p[1]-ay,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-ax-u*dx,y-ay-u*dy)<8}));
  const kinds=[tPine('#24504c','#193a40','#3a7066'),tPine('#1c3f46','#132e3a','#2f5c5c'),tPine('#2c5a48','#1f4038','#4a7c5c')];
@@ -93,7 +95,7 @@ function drawTown(cv,o){
    list.push([k,x,y,row*3+gx])}
   return list});
  for(const [k,x,y,s] of trees)add(kinds[k],x+((t+s+48)%24<12?0:1),y);
- if(b.palisade)for(let a=0;a<6.28;a+=.07){const x=cx+Math.cos(a)*(rx-7),y=cy+Math.sin(a)*(ry-6);if(Math.abs(x-119)>9&&Math.abs(x-sx(y))>7&&!(b.watch&&y<150&&x>158))add(wallBlock(),x-2,y-7)}
+ if(b.palisade)for(let a=0;a<6.28;a+=.07){const x=cx+Math.cos(a)*(rx-7),y=cy+Math.sin(a)*(ry-6);if(Math.abs(x-119)>9&&Math.abs(x-sx(y))>7&&!(b.watch&&y<150&&x>158)&&!(b.archive&&y<135&&x>124&&x<162))add(wallBlock(),x-2,y-7)}
  items.sort((p,q)=>p.base-q.base);
  const lamps=[],smokes=[];
  for(const it of items){if(it.img.width>14)disc(P,it.x+it.img.width/2+1,it.base-2,it.img.width*.45,2,'#00000030');L.drawImage(it.img,Math.round(it.x),Math.round(it.y));
