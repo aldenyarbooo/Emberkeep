@@ -51,7 +51,7 @@ const buyButton=(type,id,cost,req)=>req&&!S.built[req]?`<span class="dim">Needs 
 
 // ---- town and map ----
 const home=PLACES[0];
-const homeView=()=>({x:home.x-135,y:home.y-108,w:270});
+const homeView=()=>({x:home.x-100,y:home.y-78,w:200});
 let map=homeView(),picked='home';
 function placeInfo(){
  const p=PLACES.find(x=>x.id===picked)||home,st=placeState(p);
@@ -141,7 +141,7 @@ function buy(type,id){
  });
 }
 function zoom(f,cx=.5,cy=.5){
- const w=Math.max(130,Math.min(MAP_W,map.w*f));
+ const w=Math.max(90,Math.min(MAP_W,map.w*f));
  map={x:map.x+(map.w-w)*cx,y:map.y+(map.w-w)*.76*cy,w};
  panned(0,0);
 }
