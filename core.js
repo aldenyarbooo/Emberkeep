@@ -1,0 +1,136 @@
+// Habit tracking: saved data, today's list, progress, habit editing and backup.
+const KEY='emberkeep';
+const TRIGGERS=['Stressed','Bored','Tired','Lonely','Late night','Phone'];
+const fresh=()=>({v:2,habits:[
+ {id:'a',name:'Work out',type:'good',goal:3},
+ {id:'b',name:'Read',type:'good',goal:7},
+ {id:'c',name:'Study',type:'good',goal:5},
+ {id:'d',name:'Pray',type:'prayer',goal:7},
+ {id:'e',name:'The Gnawer',type:'bad'},
+ {id:'f',name:'The Whisperer',type:'bad'},
+ {id:'g',name:'The Veil',type:'bad'}],log:{},why:{},notes:{},
+ hero:{name:'',town:'',skin:1,hair:1,style:0},owned:{},equip:{weapon:'knife',armor:'clothes',cloak:'moss'},built:{},spent:0});
+// older saves and backups keep their history and gain the new fields
+function upgrade(d){const f=fresh();for(const k in f)if(d[k]==null)d[k]=f[k];return d}
+let S;
+try{S=upgrade(JSON.parse(localStorage.getItem(KEY))||fresh())}catch(e){S=fresh()}
+let tab='tasks',sub='Today',back=0,editing=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save on this phone.')}};
+const day=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d};
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const val=(h,n)=>(S.log[key(day(n))]||{})[h.id]||0;
+const monday=()=>(day(0).getDay()+6)%7;
+const weekCount=(h,w)=>{let c=0;const start=monday()+7*w;for(let i=0;i<7;i++){const n=start-i;if(n>=0&&val(h,n)===1)c++}return c};
+function streak(h){
+ let s=0;
+ if(h.type!=='bad'&&h.goal<7){
+  if(weekCount(h,0)>=h.goal)s++;
+  for(let w=1;w<520&&weekCount(h,w)>=h.goal;w++)s++;
+  return s+(s===1?' week':' weeks');
+ }
+ for(let n=val(h,0)?0:1;val(h,n)===1;n++)s++;
+ return s+(s===1?' day':' days');
+}
+const total=h=>Object.values(S.log).filter(d=>d[h.id]===1).length;
+
+const taskViews={
+Today(){
+ const d=day(back),k=key(d),L=S.log[k]||{};
+ const good=h=>`<div class="card row"><div class="grow">${esc(h.name)}<div class="dim">${h.goal<7?weekCount(h,0)+' of '+h.goal+' this week':'Daily'} · streak ${streak(h)}</div></div>
+  <button class="check ${L[h.id]===1?'done':''}" data-a="do" data-id="${h.id}" aria-label="Done: ${esc(h.name)}">${L[h.id]===1?'✓':''}</button></div>`;
+ const bad=h=>{const why=(S.why[k]||{})[h.id]||[];return `<div class="card"><div class="row"><div class="grow">${esc(h.name)}<div class="dim">Days held: ${total(h)} · streak ${streak(h)}</div></div>
+  <button class="${L[h.id]===1?'held':''}" data-a="held" data-id="${h.id}">Held</button><button class="${L[h.id]===-1?'slip':''}" data-a="slip" data-id="${h.id}">Slipped</button></div>
+  ${L[h.id]===-1?`<div class="dim" style="margin-top:8px">It happens. Your held days still count. What was going on?</div><div class="chips">${TRIGGERS.map(t=>`<button class="${why.includes(t)?'on':''}" data-a="why" data-id="${h.id}" data-t="${t}">${t}</button>`).join('')}</div>`:''}</div>`};
+ const sec=(title,type,fn)=>{const list=S.habits.filter(h=>h.type===type);return list.length?`<h2>${title}</h2>`+list.map(fn).join(''):''};
+ return `<div class="row"><div class="dim">${back?'Yesterday · ':''}${d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div>
+ <button data-a="day">${back?'Go to today':'Yesterday'}</button></div>${back?'':eventCard()}
+ ${sec('Quests','good',good)}${sec('Prayer','prayer',good)}${sec('Shadows','bad',bad)}
+ <h2>Note</h2><textarea id="note" placeholder="What helped or got in the way? (optional)">${esc(S.notes[k]||'')}</textarea>`;
+},
+Progress(){
+ return '<div class="dim">Last 5 weeks, Monday to Sunday. Bars show the last 8 weeks.</div>'+S.habits.map(h=>{
+  let cal='';const first=monday()+28;
+  for(let i=0;i<35;i++){const n=first-i;const v=n<0?0:val(h,n);cal+=`<i class="${n<0?'f':v===1?'y':v===-1?'n':''}"></i>`}
+  const bars=[7,6,5,4,3,2,1,0].map(w=>`<i style="height:${weekCount(h,w)/7*100}%"></i>`).join('');
+  const now=weekCount(h,0),prev=weekCount(h,1),before=weekCount(h,2);
+  const trend=prev>before?'Last week beat the one before':prev<before?'Last week dipped from the one before':'Steady';
+  const slips=Object.values(S.why).flatMap(d=>d[h.id]||[]),top=TRIGGERS.map(t=>[t,slips.filter(x=>x===t).length]).sort((a,b)=>b[1]-a[1])[0];
+  return `<div class="card" style="margin-top:12px"><div class="row"><b class="grow">${esc(h.name)}</b><span class="dim">${now} this week</span></div>
+  <div class="dim">${trend}${h.type==='bad'&&top[1]?' · common trigger: '+top[0]:''}</div><div class="cal">${cal}</div><div class="bars">${bars}</div></div>`}).join('')
+  +'<h2>Recent notes</h2>'+(Object.keys(S.notes).sort().reverse().slice(0,7).map(k=>`<div class="card"><div class="dim">${esc(k)}</div>${esc(S.notes[k])}</div>`).join('')||'<div class="dim">None yet.</div>');
+},
+Habits(){
+ const h=S.habits.find(x=>x.id===editing)||{name:'',type:'good',goal:7};
+ const opt=(v,l,c)=>`<option value="${v}" ${v==c?'selected':''}>${l}</option>`;
+ return `<div class="dim">Names stay on this phone. Code names are fine.</div>
+ ${S.habits.map(x=>`<div class="card row" style="margin-top:8px"><span class="grow">${esc(x.name)}</span><button data-a="edit" data-id="${x.id}">Edit</button></div>`).join('')}
+ <h2>${editing?'Edit habit':'Add habit'}</h2><div class="card">
+ <input id="name" placeholder="Name" maxlength="40" value="${esc(h.name)}">
+ <div class="row" style="margin:8px 0"><select id="type">${opt('good','Good habit',h.type)}${opt('prayer','Prayer',h.type)}${opt('bad','Habit to stop',h.type)}</select>
+ <select id="goal">${[1,2,3,4,5,6,7].map(n=>opt(n,n===7?'Daily':n+'× a week',h.goal||7)).join('')}</select></div>
+ <div class="dim" style="margin-bottom:8px">The goal is ignored for habits to stop.</div>
+ <button class="main" data-a="savehabit">Save</button>
+ ${editing?'<div class="row" style="margin-top:8px"><button data-a="cancel">Cancel</button><button data-a="del">Delete habit</button></div>':''}</div>
+ <h2>Backup</h2><div class="card"><div class="dim" style="margin-bottom:8px">Your history lives only on this phone. Save a backup now and then to Files. The backup is readable, so keep it somewhere private.</div>
+ <div class="row"><button data-a="export">Save backup</button><button data-a="import">Restore</button></div></div>`;
+}};
+
+const TABS={tasks:['Tasks','M5 12l4 4 10-10'],town:['Town','M4 20V10l8-6 8 6v10h-6v-6h-4v6z'],character:['Hero','M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-10 15-10 16 0'],shop:['Shop','M5 9h14l-1 11H6zM9 9V7a3 3 0 016 0v2'],story:['Story','M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14']};
+const views={
+ tasks:()=>`<div class="seg">${Object.keys(taskViews).map(n=>`<button class="${n===sub?'on':''}" data-a="sub" data-id="${n}">${n}</button>`).join('')}</div>${taskViews[sub]()}`
+};
+function render(){
+ $('#top').innerHTML=`<h1>${tab==='tasks'?(sub==='Today'?(back?'Yesterday':'Today'):sub):TABS[tab][0]}</h1><span class="gold" aria-label="${gold()} gold"><span class="coin"></span>${gold()}</span>`;
+ $('#view').innerHTML=views[tab]();
+ $('#nav').innerHTML=Object.entries(TABS).map(([id,[n,p]])=>`<button class="${id===tab?'on':''}" data-a="tab" data-id="${id}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${n}</button>`).join('');
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const {a,id,t}=b.dataset,k=key(day(back));
+ if(a==='tab'){tab=id;back=0;editing=null;scrollTo(0,0)}
+ else if(a==='sub'){sub=id;back=0;editing=null}
+ else if(a==='day')back=back?0:1;
+ else if(a==='do'||a==='held'||a==='slip'){
+  const L=S.log[k]||(S.log[k]={}),v=a==='slip'?-1:1;
+  if(L[id]===v)delete L[id];else L[id]=v;
+  if(L[id]!==-1&&S.why[k])delete S.why[k][id];
+  save();
+ }
+ else if(a==='why'){const W=S.why[k]||(S.why[k]={}),l=W[id]||(W[id]=[]),i=l.indexOf(t);i<0?l.push(t):l.splice(i,1);save()}
+ else if(a==='edit'){editing=id;render();$('#name').scrollIntoView();return}
+ else if(a==='cancel')editing=null;
+ else if(a==='savehabit'){
+  const name=$('#name').value.trim();if(!name)return;
+  const data={name,type:$('#type').value,goal:+$('#goal').value};
+  const h=S.habits.find(x=>x.id===editing);
+  h?Object.assign(h,data):S.habits.push({id:'h'+Date.now(),...data});
+  editing=null;save();
+ }
+ else if(a==='del'){if(!confirm('Delete this habit from your list?'))return;S.habits=S.habits.filter(x=>x.id!==editing);editing=null;save()}
+ else if(a==='export'){backup();return}
+ else if(a==='import'){$('#file').click();return}
+ render();
+});
+document.addEventListener('input',e=>{
+ if(e.target.id!=='note')return;
+ const k=key(day(back));
+ e.target.value?S.notes[k]=e.target.value:delete S.notes[k];
+ save();
+});
+function backup(){
+ const f=new File([JSON.stringify(S)],'emberkeep-backup-'+key(day(0))+'.json',{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
+}
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='file')return;
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const d=JSON.parse(await f.text());
+  if(!Array.isArray(d.habits)||!d.log||!d.habits.every(h=>/^\w+$/.test(h.id)))throw 0;
+  if(confirm('Replace what is on this phone with this backup?')){S=upgrade(d);save();render()}
+ }catch(x){alert('That file is not an Emberkeep backup.')}
+ e.target.value='';
+});

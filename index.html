@@ -11,27 +11,45 @@
 <link rel="apple-touch-icon" href="icon.png">
 <title>Emberkeep</title>
 <style>
-:root{--bg:#100d14;--card:#1c1723;--line:#332a3f;--text:#eee6da;--dim:#a2968f;--ember:#e8893a;--held:#5fae8a;--slip:#8a5a9e}
+:root{--bg:#100d14;--card:#1c1723;--line:#3a2f45;--text:#eee6da;--dim:#aa9e97;--ember:#e8893a;--gold:#f2c14e;--held:#5fae8a;--slip:#8a5a9e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 90px)}
+body{margin:0;background:radial-gradient(120% 50% at 50% 0,#2a1b25,var(--bg)) fixed var(--bg);color:var(--text);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:0 16px calc(env(safe-area-inset-bottom) + 96px);max-width:520px;margin:0 auto}
 h1,h2{font-family:Georgia,serif;margin:0}
 h1{font-size:28px}h2{font-size:14px;color:var(--ember);letter-spacing:.12em;text-transform:uppercase;margin:22px 0 8px}
+h2.first{margin-top:2px}
+#top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;background:#171119;margin:0 -16px 10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line)}
+.gold{display:flex;align-items:center;gap:7px;color:var(--gold);font-weight:700;border:1px solid #6d5527;border-radius:99px;padding:5px 13px;background:#2a2016}
+.coin{display:inline-block;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a3,#d89b25 70%);box-shadow:inset 0 0 0 2px #b77d18;vertical-align:-2px}
 .dim{color:var(--dim);font-size:13px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.card{background:linear-gradient(#211b2a,var(--card));border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.event{margin-top:10px;border-color:var(--ember)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 button,select,input,textarea{font:inherit;color:var(--text);background:#2a2233;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 input,textarea,select{font-size:16px;width:100%}
+input{margin:2px 0 8px}
 textarea{min-height:110px}
 button.done,button.held{background:var(--held);color:#0c1a14}
 button.slip{background:var(--slip)}
 button.main{background:var(--ember);color:#1d0f03;font-weight:600;width:100%}
+button.buy{display:flex;align-items:center;gap:6px;border-color:#8a6a2c;white-space:nowrap}
+button:disabled{opacity:.45}
 .check{width:48px;height:44px;font-size:20px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .chips button{font-size:13px;padding:6px 10px}
 .chips button.on{border-color:var(--ember);color:var(--ember)}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#17131d;border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px)}
-nav button{flex:1;background:none;border:0;color:var(--dim);font-size:13px}
+.chips .swatch{width:34px;height:34px;border-radius:50%;padding:0}
+.chips .swatch.on{box-shadow:0 0 0 3px var(--ember)}
+.seg{display:flex;gap:4px;background:#1a1520;border-radius:12px;padding:4px;margin-bottom:10px}
+.seg button{flex:1;background:none;border:0;color:var(--dim);padding:7px}
+.seg button.on{background:#34283c;color:var(--text)}
+.hero{display:flex;gap:14px;align-items:center}
+.stat{margin-top:8px}.stat b{color:var(--gold);font-size:20px}
+.story p{margin:0 0 12px;font-family:Georgia,serif;line-height:1.65}
+#map{touch-action:none;border:3px solid #6b5234;border-radius:12px;overflow:hidden;user-select:none;-webkit-user-select:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#17131d;border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 4px);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--dim);font-size:12px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 nav button.on{color:var(--ember);font-weight:600}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
 .cal i{height:16px;border-radius:4px;background:#2a2233}
@@ -41,144 +59,13 @@ nav button.on{color:var(--ember);font-weight:600}
 </style>
 </head>
 <body>
+<header id="top"></header>
 <main id="view"></main>
 <nav id="nav"></nav>
 <input type="file" id="file" accept=".json,application/json" hidden>
-<script>
-const KEY='emberkeep';
-const TRIGGERS=['Stressed','Bored','Tired','Lonely','Late night','Phone'];
-const fresh=()=>({v:1,habits:[
- {id:'a',name:'Work out',type:'good',goal:3},
- {id:'b',name:'Read',type:'good',goal:7},
- {id:'c',name:'Study',type:'good',goal:5},
- {id:'d',name:'Pray',type:'prayer',goal:7},
- {id:'e',name:'The Gnawer',type:'bad'},
- {id:'f',name:'The Whisperer',type:'bad'},
- {id:'g',name:'The Veil',type:'bad'}],log:{},why:{},notes:{}});
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
-let tab='Today',back=0,editing=null;
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save on this phone.')}};
-const day=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d};
-const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const val=(h,n)=>(S.log[key(day(n))]||{})[h.id]||0;
-const monday=()=>(day(0).getDay()+6)%7; // days since Monday
-const weekCount=(h,w)=>{let c=0;const start=monday()+7*w;for(let i=0;i<7;i++){const n=start-i;if(n>=0&&val(h,n)===1)c++}return c};
-function streak(h){
- let s=0;
- if(h.type!=='bad'&&h.goal<7){ // weekly streak; unfinished week never breaks it
-  if(weekCount(h,0)>=h.goal)s++;
-  for(let w=1;w<520&&weekCount(h,w)>=h.goal;w++)s++;
-  return s+(s===1?' week':' weeks');
- }
- for(let n=val(h,0)?0:1;val(h,n)===1;n++)s++;
- return s+(s===1?' day':' days');
-}
-const total=h=>Object.values(S.log).filter(d=>d[h.id]===1).length;
-const embers=()=>S.habits.reduce((a,h)=>a+total(h),0)+(window.bonus?bonus():0);
-
-const views={
-Today(){
- const d=day(back),k=key(d),L=S.log[k]||{};
- const good=h=>`<div class="card row"><div class="grow">${esc(h.name)}<div class="dim">${h.goal<7?weekCount(h,0)+' of '+h.goal+' this week':'Daily'} · streak ${streak(h)}</div></div>
-  <button class="check ${L[h.id]===1?'done':''}" data-a="do" data-id="${h.id}" aria-label="Done: ${esc(h.name)}">${L[h.id]===1?'✓':''}</button></div>`;
- const bad=h=>{const why=(S.why[k]||{})[h.id]||[];return `<div class="card"><div class="row"><div class="grow">${esc(h.name)}<div class="dim">Days held: ${total(h)} · streak ${streak(h)}</div></div>
-  <button class="${L[h.id]===1?'held':''}" data-a="held" data-id="${h.id}">Held</button><button class="${L[h.id]===-1?'slip':''}" data-a="slip" data-id="${h.id}">Slipped</button></div>
-  ${L[h.id]===-1?`<div class="dim" style="margin-top:8px">It happens. Your held days still count. What was going on?</div><div class="chips">${TRIGGERS.map(t=>`<button class="${why.includes(t)?'on':''}" data-a="why" data-id="${h.id}" data-t="${t}">${t}</button>`).join('')}</div>`:''}</div>`};
- const sec=(title,type,fn)=>{const list=S.habits.filter(h=>h.type===type);return list.length?`<h2>${title}</h2>`+list.map(fn).join(''):''};
- return `<div class="row"><div><h1>${back?'Yesterday':'Today'}</h1><div class="dim">${d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div>
- <button data-a="day">${back?'Go to today':'Yesterday'}</button></div>
- ${sec('Quests','good',good)}${sec('Prayer','prayer',good)}${sec('Shadows','bad',bad)}
- <h2>Note</h2><textarea id="note" placeholder="What helped or got in the way? (optional)">${esc(S.notes[k]||'')}</textarea>`;
-},
-Progress(){
- return '<h1>Progress</h1><div class="dim">Last 5 weeks, Monday to Sunday. Bars show the last 8 weeks.</div>'+S.habits.map(h=>{
-  let cal='';const first=monday()+28;
-  for(let i=0;i<35;i++){const n=first-i;const v=n<0?0:val(h,n);cal+=`<i class="${n<0?'f':v===1?'y':v===-1?'n':''}"></i>`}
-  const bars=[7,6,5,4,3,2,1,0].map(w=>`<i style="height:${weekCount(h,w)/7*100}%"></i>`).join('');
-  const now=weekCount(h,0),prev=weekCount(h,1),before=weekCount(h,2);
-  const trend=prev>before?'Last week beat the one before':prev<before?'Last week dipped from the one before':'Steady';
-  const slips=Object.values(S.why).flatMap(d=>d[h.id]||[]),top=TRIGGERS.map(t=>[t,slips.filter(x=>x===t).length]).sort((a,b)=>b[1]-a[1])[0];
-  return `<div class="card" style="margin-top:12px"><div class="row"><b class="grow">${esc(h.name)}</b><span class="dim">${now} this week</span></div>
-  <div class="dim">${trend}${h.type==='bad'&&top[1]?' · common trigger: '+top[0]:''}</div><div class="cal">${cal}</div><div class="bars">${bars}</div></div>`}).join('')
-  +'<h2>Recent notes</h2>'+(Object.keys(S.notes).sort().reverse().slice(0,7).map(k=>`<div class="card"><div class="dim">${k}</div>${esc(S.notes[k])}</div>`).join('')||'<div class="dim">None yet.</div>');
-},
-Story(){
- return `<h1>The Hollow Crown</h1><div class="card" style="margin-top:14px">The sun died three hundred years ago. Somewhere below the city, the last Emberwell is waiting for someone to feed it.</div>
- <div class="card"><b style="color:var(--ember);font-size:30px">${embers()}</b><div>embers gathered</div><div class="dim">Every finished quest, prayer and held day adds one. The first chapter is still sealed and arrives in a later update.</div></div>`;
-},
-Habits(){
- const h=S.habits.find(x=>x.id===editing)||{name:'',type:'good',goal:7};
- const opt=(v,l,c)=>`<option value="${v}" ${v==c?'selected':''}>${l}</option>`;
- return `<h1>Habits</h1><div class="dim">Names stay on this phone. Code names are fine.</div>
- ${S.habits.map(x=>`<div class="card row" style="margin-top:8px"><span class="grow">${esc(x.name)}</span><button data-a="edit" data-id="${x.id}">Edit</button></div>`).join('')}
- <h2>${editing?'Edit habit':'Add habit'}</h2><div class="card">
- <input id="name" placeholder="Name" maxlength="40" value="${esc(h.name)}">
- <div class="row" style="margin:8px 0"><select id="type">${opt('good','Good habit',h.type)}${opt('prayer','Prayer',h.type)}${opt('bad','Habit to stop',h.type)}</select>
- <select id="goal">${[1,2,3,4,5,6,7].map(n=>opt(n,n===7?'Daily':n+'× a week',h.goal||7)).join('')}</select></div>
- <div class="dim" style="margin-bottom:8px">The goal is ignored for habits to stop.</div>
- <button class="main" data-a="savehabit">Save</button>
- ${editing?'<div class="row" style="margin-top:8px"><button data-a="cancel">Cancel</button><button data-a="del">Delete habit</button></div>':''}</div>
- <h2>Backup</h2><div class="card"><div class="dim" style="margin-bottom:8px">Your history lives only on this phone. Save a backup now and then to Files. The backup is readable, so keep it somewhere private.</div>
- <div class="row"><button data-a="export">Save backup</button><button data-a="import">Restore</button></div></div>`;
-}};
-
-function render(){
- $('#view').innerHTML=views[tab]();
- $('#nav').innerHTML=Object.keys(views).map(t=>`<button class="${t===tab?'on':''}" data-a="tab" data-id="${t}">${t}</button>`).join('');
-}
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-a]');if(!b)return;
- const {a,id,t}=b.dataset,k=key(day(back));
- if(a==='tab'){tab=id;back=0;editing=null;scrollTo(0,0)}
- else if(a==='day')back=back?0:1;
- else if(a==='do'||a==='held'||a==='slip'){
-  const L=S.log[k]||(S.log[k]={}),v=a==='slip'?-1:1;
-  if(L[id]===v)delete L[id];else L[id]=v;
-  if(L[id]!==-1&&S.why[k])delete S.why[k][id];
-  save();
- }
- else if(a==='why'){const W=S.why[k]||(S.why[k]={}),l=W[id]||(W[id]=[]),i=l.indexOf(t);i<0?l.push(t):l.splice(i,1);save()}
- else if(a==='edit'){editing=id;render();$('#name').scrollIntoView();return}
- else if(a==='cancel')editing=null;
- else if(a==='savehabit'){
-  const name=$('#name').value.trim();if(!name)return;
-  const data={name,type:$('#type').value,goal:+$('#goal').value};
-  const h=S.habits.find(x=>x.id===editing);
-  h?Object.assign(h,data):S.habits.push({id:'h'+Date.now(),...data});
-  editing=null;save();
- }
- else if(a==='del'){if(!confirm('Delete this habit from your list?'))return;S.habits=S.habits.filter(x=>x.id!==editing);editing=null;save()}
- else if(a==='export'){backup();return}
- else if(a==='import'){$('#file').click();return}
- render();
-});
-document.addEventListener('input',e=>{
- if(e.target.id!=='note')return;
- const k=key(day(back));
- e.target.value?S.notes[k]=e.target.value:delete S.notes[k];
- save();
-});
-function backup(){
- const f=new File([JSON.stringify(S)],'emberkeep-backup-'+key(day(0))+'.json',{type:'application/json'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
- const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
-}
-$('#file').addEventListener('change',async e=>{
- const f=e.target.files[0];if(!f)return;
- try{
-  const d=JSON.parse(await f.text());
-  if(!Array.isArray(d.habits)||!d.log||!d.habits.every(h=>/^\w+$/.test(h.id)))throw 0;
-  if(confirm('Replace what is on this phone with this backup?')){S={...fresh(),...d};save();render()}
- }catch(x){alert('That file is not an Emberkeep backup.')}
- e.target.value='';
-});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){back=0;render()}});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-render();
-</script>
+<script src="world.js"></script>
+<script src="art.js"></script>
+<script src="core.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
