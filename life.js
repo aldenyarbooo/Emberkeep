@@ -152,7 +152,16 @@ const withLife=view=>()=>view().replace('<h2>Residents</h2>',raidCard()+repairCa
 const lifeTown=()=>({marks:townMarks(),damage:Object.keys(S.damage||{}).filter(damaged),raid:S.raid?{kind:S.raid.kind,p:raidNear(),traps:S.raid.traps}:null,guests:visitorsToday().map(v=>({id:v.id,n:v.n,cloak:v.p.cloak,waiting:answered(v.id)===undefined}))});
 
 // ---------- what you see in the town and on the map ----------
-const arrived={};               // when each visitor first walked into view
+const arrived={};               // when each visitor first walked into view, this sitting
+// walking up the road is seen once: after that they are simply there, even if the app was closed
+function arrival(id,delay){
+ const today=key(day(0)),k=today+id;
+ if(arrived[k]!==undefined)return arrived[k];
+ if(!S.walked||S.walked.day!==today)S.walked={day:today,ids:[]};
+ if(S.walked.ids.includes(id))return arrived[k]=0;
+ S.walked.ids.push(id);save();
+ return arrived[k]=Date.now()+delay;
+}
 const raidNear=()=>{const r=S.raid,from=r.from||r.t-6*36e5;return Math.max(0,Math.min(1,(Date.now()-from)/(r.t-from||1)))};
 const CLOAK={moss:'#4a8a5a',crimson:'#c22e48',midnight:'#4a4ac0',gold:'#e0a030',snow:'#d0d8f0'};
 function person(R,x,y,v,t,walking){
@@ -180,8 +189,7 @@ function lifeScene(R,t,o,hits,disc_){
  }
  // visitors walk up the road to your fire, then wait there
  (o.guests||[]).forEach((v,i)=>{
-  const k=key(day(0))+v.id;arrived[k]=arrived[k]||now+i*900;
-  const f=Math.max(0,Math.min(1,(now-arrived[k])/7000)),tx=i?142:96,x=Math.round(119+(tx-119)*Math.max(0,f*2-1)),y=Math.round(344+(190-344)*Math.min(1,f*2));
+  const f=Math.max(0,Math.min(1,(now-arrival(v.id,i*900))/7000)),tx=i?142:96,x=Math.round(119+(tx-119)*Math.max(0,f*2-1)),y=Math.round(344+(190-344)*Math.min(1,f*2));
   person(R,x,y,v,t,f<1);
   if(v.waiting&&f===1){const b=(t>>2)%2;R(x-1,y-18-b,3,7,'#150c1a');R(x,y-17-b,1,3,'#ffd24a');R(x,y-13-b,1,1,'#ffd24a')}
   hits.push({id:'guest'+i,n:v.n,x:x-4,y:y-14,w:10,h:16});
