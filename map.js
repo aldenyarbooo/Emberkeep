@@ -332,7 +332,7 @@ function drawMap(cv,view,places,state,picked,movers=[],work=false){
   names.push([rank(p),p.n,x,y+8*dpr]);
   if(p.id==='home'&&work)marker(x+9*u,y-4*u,['.oooooo.','owwwwwwo','owwwwwwo','.ooyyoo.','..oyyo..','..oyyo..','..oyyo..','..oooo..'],ink);
  }
- if(typeof mapMarks==='function')mapMarks(marker,X,Y);
+ if(typeof mapMarks==='function')mapMarks(marker,X,Y,names);
  for(const t of movers){const x=X(t.x),y=Y(t.y);marker(x,y,['.ooo.','owwwo','oweeo','.oeo.','oeeeo','.o.o.'],ink);names.push([-1,t.n,x,y+7*dpr])}
  const regions=()=>{for(const [x,y,t] of REGIONS)text(t,X(x),Y(y),view.w>1500?11:wide?15:19,'#d8ccf0')};
  if(wide)regions();

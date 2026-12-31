@@ -95,7 +95,9 @@ function rumor(id){
  if(id.startsWith('mon')){const m=monuments()[+id.slice(3)];return m?`A ${TIERS[m.tier-1][1].toLowerCase()} for ${esc(m.h.name)}: ${m.n} days${m.h.type==='bad'?' in a row':''}. You did that.`:''}
  if(id==='dragon')return DRAGON_LINES[dragonStage()][taps++%DRAGON_LINES[dragonStage()].length];
  if(id.startsWith('mark'))return (townMarks()[+id.slice(4)]||{}).why||'';
- if(id.startsWith('guest'))return 'Waiting by the fire. You can answer them below.';
+ if(id.startsWith('guest'))return 'Come to your fire. You can answer them below.';
+ if(id==='foe')return 'They are coming this way. Look to your defenses.';
+ if(id==='trap')return 'Sharpened stakes and snares. Somebody is going to regret the south road.';
  const r=RUMORS[id];if(!r)return'A good solid piece of work.';
  const hr=new Date().getHours(),k=kindOf(sky.code),extra=[];
  if(id==='lodge'&&K())extra.push('Kestra does not look up. “If you are going to stand there, hold this.”');

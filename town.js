@@ -175,8 +175,6 @@ function drawTown(cv,o){
  glows(R,t,dark,b);
  for(const s of sites){const x=Math.round(s.x+s.w/2)-9,y=Math.max(2,Math.round(s.y)-6);R(x-1,y-1,20,5,'#0b0710');R(x,y,18,3,'#3a2f45');R(x,y,Math.max(1,Math.round(18*s.p)),3,'#ffc44a');R(x,y,Math.max(1,Math.round(18*s.p)),1,'#fff0a0');
   if(dark)disc(R,Math.round(s.x+s.w-2),Math.round(s.foot)-4,8,5,'#ffb04a2a')}
- // visitors wait by the fire
- (o.guests||[]).forEach((v,i)=>{const col={moss:'#3f7048',crimson:'#a3243a',midnight:'#3a3a98',gold:'#c98a24',snow:'#b8c4e0'}[v.cloak],x=104+i*32,y=178+i*2;folk(x,y,col,'#2b1c18');R(x,y-6-((t>>2)%2),2,3,'#ffd24a');R(x,y-2-((t>>2)%2),2,1,'#ffd24a');hits.push({id:'guest'+i,n:v.n,x:x-3,y:y-8,w:8,h:14})});
  const fx=121,fy=182;
  if(dark){disc(R,fx,fy,32+t%2,21,'#ff9a3c10');disc(R,fx,fy,22+t%2,14,'#ff9a3c18');disc(R,fx,fy,11,8,'#ffb04a34')}
  [[-4,1],[-2,3],[2,3],[4,1],[-3,-1],[3,-1]].forEach(([x,y])=>R(fx+x,fy+y,2,1,'#8d8893'));R(fx-3,fy+1,7,2,'#6b4530');
@@ -195,8 +193,7 @@ function drawTown(cv,o){
  for(const id of o.damage||[]){const h=hits.find(x=>x.id===id);if(!h)continue;const cx_=Math.round(h.x+h.w/2),cy_=Math.round(h.y+h.h*.6);
   for(const dx of [-6,4]){const f=3+(t+dx+9)%3;R(cx_+dx,cy_-f,3,f,'#ee6426');R(cx_+dx+1,cy_-f+1,1,f-1,'#ffd24a')}
   for(let i=0;i<4;i++){const a=(t+i*3)%12;disc(R,cx_+a*.6,cy_-6-a*2,1+a/4,1+a/4,`rgba(60,52,70,${.7-a*.05})`)}}
- // raiders coming up the south road
- if(o.raid!=null)for(let i=0;i<7;i++){const x=Math.round(102+(i*13)%38),y=Math.round(262+o.raid*14+(i%3)*6+((t+i)%2));R(x,y,3,4,'#2a1018');R(x,y-2,3,2,'#c0394a');R(x+4,y-5,1,6,'#5a3a28');disc(R,x+4,y-6,3,3,'#ff9a3c33');R(x+3,y-7,2,2,'#ffb13a')}
+ if(typeof lifeScene==='function')lifeScene(R,t,o,hits,disc);
  if(o.festival)bunting(R,t);
  if(o.lanterns)lanterns(R,t);
  if(o.fireworks)fireworks(R,t);
