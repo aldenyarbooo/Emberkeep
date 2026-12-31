@@ -10,7 +10,7 @@ const fresh=()=>({v:2,habits:[
  {id:'f',name:'The Whisperer',type:'bad'},
  {id:'g',name:'The Veil',type:'bad'}],log:{},why:{},notes:{},
  hero:{name:'',town:'',skin:1,hair:1,style:0},owned:{},pots:{},luck:false,clear:'',equip:{weapon:'knife',armor:'clothes',art:''},built:{},spent:0,
- health:{},goals:{steps:8000,sleep:7},building:{},newBuilt:{},
+ health:{},goals:{steps:8000,sleep:7},building:{},newBuilt:{},jobs:{},prep:{},
  seed:Math.floor(Math.random()*1e9),q:[],did:{},daily:{},earned:0,hurt:{},dead:{},relics:{},seen:{},reports:[],st:{done:{},cur:null,flags:{},log:[]}});
 // older saves and backups keep their history and gain the new fields
 function upgrade(d){

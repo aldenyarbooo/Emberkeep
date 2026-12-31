@@ -91,7 +91,7 @@ const QUESTS=[
  {id:'ilvane',n:'Sail to Port Ilvane',cost:8,h:24,sk:'wits',d:9,at:'ilvane',req:'trade',loot:['bell','map','bead'],
   o:['Sold to the palace itself.','A tidy profit on the quays.','Harbour fees ate nearly everything.','Wrecked on the shoals and walked home.']}];
 const REST={id:'rest',n:'Rest and mend',cost:0,h:3,d:0,at:'home'};
-const questById=id=>id==='rest'?REST:QUESTS.find(q=>q.id===id);
+const questById=id=>id==='rest'?REST:[...QUESTS,...STORY_QUESTS,...JOBS].find(q=>q.id===id);
 const EVENT_MODS={'Strange tracks':{patrol:2,hunt:-1},'A bitter night':{forage:-2,vigil:-1},'Fallen timber':{forage:1},'Wolves at the edge':{hunt:-2,patrol:1},
  'Lights in the wood':{vigil:2,gully:-1},'The river gives':{fish:2},'A peddler passes through':{wenlow:2},'A quiet day':{vigil:1}};
 const moonFull=ms=>{const s=skyPos(ms,0,0,'sun'),m=skyPos(ms,0,0,'moon'),ph=((m.l-s.l)/rad%360+360)%360;return ph>145&&ph<215};
@@ -121,7 +121,18 @@ function questScore(q,who){
 }
 const tierOf=(sc,d,roll)=>{const m=sc+roll-d;return m>=3||(roll===6&&m>=0)?0:m>=0||roll===6?1:m>=-3?2:3};
 const goodOdds=(q,who)=>[1,2,3,4,5,6].filter(r=>tierOf(questScore(q,who),q.d,r)<2).length;
-const openQuest=q=>(!q.req||B(q.req))&&(!q.after||S.st.done[q.after]);
+// two odd jobs a day, picked once so they hold still until midnight
+function todaysJobs(){
+ const d=key(day(0));
+ if(S.jobs.d!==d){
+  const can=JOBS.filter(j=>(!j.b||B(j.b))&&(!j.after||S.st.done[j.after]));
+  const fresh_=can.filter(j=>!(S.jobs.ids||[]).includes(j.id)),pool=fresh_.length>1?fresh_:can;
+  S.jobs={d,ids:pool.map(j=>[hash(S.seed+d+j.id),j.id]).sort((a,b)=>a[0]-b[0]).slice(0,2).map(x=>x[1])};save();
+ }
+ return S.jobs.ids;
+}
+const storyOpen=q=>{const c=nextMain();return !!c&&c.id===q.ch&&!S.did[q.id]&&!S.q.some(r=>r.id===q.id)};
+const openQuest=q=>q.ch?storyOpen(q):JOBS.includes(q)?todaysJobs().includes(q.id):(!q.req||B(q.req))&&(!q.after||S.st.done[q.after]);
 const hoursFor=q=>Math.round((q.id==='rest'&&lv('longhouse')?[2,1.5,1][lv('longhouse')-1]:q.h)*(carrying('hourglass')?.8:1)*10)/10;
 function sendOn(id,who){
  const q=questById(id);
@@ -147,7 +158,9 @@ function collect(i){
  const spare=(q.loot||[]).filter(r=>!S.relics[r]);
  if(spare.length&&(tier===0||(tier===1&&hash(run.seed+'loot')%4===0))){const r=spare[hash(run.seed+'which')%spare.length];relic(r);notes.push('found: '+RELICS[r][0].toLowerCase())}
  if(tier===3){hurt(who,q.d>7?18:8);notes.push('wounded')}
- if(tier<3){S.did[q.id]=(S.did[q.id]||0)+1;if(typeof q.at==='string')see(q.at)}
+ // a story quest counts however it went; going well leaves you ready for the chapter
+ if(q.ch&&tier<2&&!S.st.done[q.ch]){S.prep[q.ch]=(S.prep[q.ch]||0)+1;notes.push('+1 in the chapter ahead')}
+ if(tier<3||q.ch){S.did[q.id]=(S.did[q.id]||0)+1;if(typeof q.at==='string')see(q.at)}
  report(q.n+' · '+['Great success','Success','Poor luck','Went badly'][tier],q.o[tier],NAMES[who]+' · '+notes.join(' · '));
  save();
 }
@@ -162,15 +175,17 @@ const questsView=()=>{
  const card=q=>{
   const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
   const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Done today':'';
-  return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.id))}<div class="grow"><b>${q.n}</b>
+  return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':JOBS.includes(q)?'job':q.id))}<div class="grow"><b>${q.n}</b>${q.ch?`<div class="dim">${q.need?'The story waits on this.':'Limited time. Optional, and gone once the chapter ends.'} Go well for +1 in that chapter.</div>`:''}
   <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')}</div></div>
   ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div>
   ${why.length?`<div class="why">${why.map(([v,w])=>tag(v>0?'o2':'o0',(v>0?'+':'−')+Math.abs(v)+' '+w)).join('')}</div>`:''}</div>`};
- const open=QUESTS.filter(openQuest),closed=QUESTS.filter(q=>q.req&&!B(q.req));
+ const open=QUESTS.filter(openQuest),closed=QUESTS.filter(q=>q.req&&!B(q.req)),story=STORY_QUESTS.filter(openQuest),ids=todaysJobs(),jobs=JOBS.filter(j=>ids.includes(j.id));
  return (out?'<h2>Out now</h2>'+out:'')
  +`<h2>Send</h2><div class="chips">${people().map(w=>`<button class="${w===sender?'on':''}" data-p="who" data-id="${w}">${NAMES[w]}${busy(w)?' · away':wounded(w)?' · hurt':''}</button>`).join('')}</div>
  <div class="dim" style="margin-bottom:8px">Each quest once a day. <span class="odds o2">Green</span> chips help you today, <span class="odds o0">red</span> ones hurt.</div>
- ${wounded(sender)?card(REST):''}${open.map(card).join('')}
+ ${wounded(sender)?card(REST):''}${story.length?'<h2>For the story</h2>'+story.map(card).join(''):''}
+ <h2>Today only</h2>${jobs.map(card).join('')}<div class="dim" style="margin-bottom:8px">New odd jobs arrive at midnight.</div>
+ <h2>Always open</h2>${open.map(card).join('')}
  ${closed.length?'<div class="card dim">Farther places open as your town grows.</div>':''}
  ${S.reports.length?'<h2>Latest report</h2>'+report_(S.reports[0])+(S.reports.length>1?fold('reports','Older reports · '+(S.reports.length-1),S.reports.slice(1).map(report_).join('')):''):''}`;
 };
@@ -183,7 +198,7 @@ function litSince(done){return done?Object.entries(S.log).filter(([k,d])=>(k>don
 function waiting(c){
  const i=MAIN.indexOf(c),out=[];
  if(c.days){const have=litSince(S.st.done[MAIN[i-1].id]);if(have<c.days)out.push(`${c.days-have} more day${c.days-have>1?'s':''} with at least one deed done or held`)}
- if(c.quest&&!S.did[c.quest])out.push('Complete the quest “'+questById(c.quest).n+'”');
+ for(const id of [c.quest,...STORY_QUESTS.filter(q=>q.need&&q.ch===c.id).map(q=>q.id)])if(id&&!S.did[id])out.push('Complete the quest “'+questById(id).n+'”');
  return out;
 }
 const sideReady=()=>CHAPTERS.filter(c=>c.side&&!S.st.done[c.id]&&c.when());
@@ -197,7 +212,7 @@ function begin(id){
  const c=chapterById(id);if(!c||S.st.cur||S.st.done[id]||(c.side?!c.when():c!==nextMain()||waiting(c).length))return;
  S.st.cur={ch:id,node:c.start,note:''};enter(c,c.start);save();
 }
-function checkScore(c){const [a]=c.chk;return 1+skill(a)+gear(a)+(carrying('unlit')?1:0)+(S.clear===key(day(0))?3:0)+(c.ally&&here(c.ally)&&!wounded(c.ally)?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(a==='spirit'?lv('shrine'):0)+(a==='lore'?lv('archive'):0)+(rested()?1:0)}
+function checkScore(c){const [a]=c.chk;return 1+skill(a)+gear(a)+(carrying('unlit')?1:0)+(S.clear===key(day(0))?3:0)+(c.ally&&here(c.ally)&&!wounded(c.ally)?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(a==='spirit'?lv('shrine'):0)+(a==='lore'?lv('archive'):0)+(rested()?1:0)+(S.prep[S.st.cur.ch]||0)}
 const passes=(c,r)=>r===6||checkScore(c)+r>=c.chk[1];
 const checkOdds=c=>[1,2,3,4,5,6].filter(r=>passes(c,r)).length;
 function pick(i,sure){
@@ -244,11 +259,16 @@ function chapterCard(){
  return `<div class="card story" id="scene"><div class="chap">${ch.side?'A quieter tale':chapterNo(ch)}<b>${ch.n}</b></div>${picture(ch.id,cur.node)}${outcome(cur.note)}${castRow(text.join(' '))}${text.map(t=>`<p>${spoken(t)}</p>`).join('')}${ending?`<div class="actend">${ending}</div>`:''}</div>`
  +(n.end?(found?'<div class="card event">Something new has turned up in your town or your shop.</div>':'')+'<button class="main" data-p="close">Close the chapter</button>':`<h2>What do you do?</h2>${choices}`);
 }
+function questRow(q,extra){
+ const ok=!!S.did[q.id],away=S.q.some(r=>r.id===q.id);
+ return `<div class="need ${ok?'met':''}"><div class="grow">${extra?'Limited-time quest':'Quest'}: ${q.n}${extra&&!ok?'<div class="dim">Optional. Gone once this chapter ends.</div>':''}</div>${ok?'<span>Done</span>':away?'<span>Out now</span>':'<button data-p="sub" data-id="quests">Go</button>'}</div>`;
+}
+const extraRows=c=>STORY_QUESTS.filter(q=>!q.need&&q.ch===c.id).map(q=>questRow(q,true)).join('');
 function lockedCard(c){
  const i=MAIN.indexOf(c),need_=[];
  if(c.days){const have=Math.min(c.days,litSince(S.st.done[MAIN[i-1].id]));need_.push(`<div class="need ${have>=c.days?'met':''}"><div class="grow">Days with a deed done<div class="pips">${Array.from({length:c.days},(_,k)=>`<i class="${k<have?'done':''}"></i>`).join('')}</div></div><span>${have} / ${c.days}</span></div>`)}
- if(c.quest){const ok=!!S.did[c.quest];need_.push(`<div class="need ${ok?'met':''}"><div class="grow">Quest: ${questById(c.quest).n}</div>${ok?'<span>Done</span>':'<button data-p="sub" data-id="quests">Go</button>'}</div>`)}
- return `<div class="card story"><div class="chap">${chapterNo(c)} · Locked<b>???</b></div>${need_.join('')}</div>`;
+ for(const q of [c.quest&&questById(c.quest),...STORY_QUESTS.filter(q=>q.need&&q.ch===c.id)])if(q)need_.push(questRow(q));
+ return `<div class="card story"><div class="chap">${chapterNo(c)} · Locked<b>???</b></div>${need_.join('')}${extraRows(c)}</div>`;
 }
 const storyView=()=>{
  let main='';
@@ -257,7 +277,7 @@ const storyView=()=>{
  if(!S.st.cur){
   if(!next)main='<div class="card story"><div class="chap">The end, for now<b>Act II is complete</b></div><p>Act III has not been written into the world yet. Your keeper, your choices and your dead will be remembered.</p></div>';
   else if(waiting(next).length)main=lockedCard(next);
-  else main=`<div class="card story"><div class="chap">${chapterNo(next)}<b>${next.n}</b></div>${picture(next.id,next.start)}<button class="main" data-p="begin" data-id="${next.id}">Begin</button></div>`;
+  else main=`<div class="card story"><div class="chap">${chapterNo(next)}<b>${next.n}</b></div>${picture(next.id,next.start)}${extraRows(next)}<button class="main" data-p="begin" data-id="${next.id}">Begin</button></div>`;
   main+=sideReady().map(s=>`<div class="card event row"><div class="grow"><div class="dim">A quieter tale</div><b>${s.n}</b></div><button data-p="begin" data-id="${s.id}">Listen</button></div>`).join('');
  }
  const found=Object.keys(RELICS).filter(r=>S.relics[r]),lore=Object.entries(BUILDINGS).filter(([id])=>S.built[id]);

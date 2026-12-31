@@ -285,6 +285,8 @@ function sceneArt(kind){
 }
 function questArt(id){return once('quest'+id,()=>sprite(14,14,R=>{
  const line=(x0,y0,x1,y1,c,w=1)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let i=0;i<=n;i++)R(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),w,w,c)};
+ if(id==='story'){R(3,3,8,9,'#f0e4c8');R(2,2,10,2,'#d8b25a');R(2,11,10,2,'#d8b25a');for(let y=5;y<10;y+=2)R(4,y,6,1,'#6a4430');R(8,9,3,3,'#c0394a')}
+ if(id==='job'){R(2,1,10,11,'#8a5c3e');R(3,2,8,9,'#f0e4c8');R(6,1,2,2,'#c4cede');R(4,4,6,1,'#3a2420');R(4,6,5,1,'#8a7a58');R(4,8,6,1,'#8a7a58')}
  if(id==='fish'){disc(R,6,7,5,3,'#6ab8e8');R(11,4,2,7,'#3a88c0');R(10,6,1,3,'#3a88c0');R(3,6,1,1,'#10101c');R(4,8,6,1,'#d0f0ff')}
  if(id==='forage'){disc(R,7,6,5,3,'#d8485a');R(5,4,1,1,'#fff');R(9,5,1,1,'#fff');R(5,9,4,4,'#f0e4c8');R(2,11,2,2,'#5a9a4a');R(11,11,2,2,'#5a9a4a')}
  if(id==='patrol'){R(2,2,10,6,'#8d8ab8');R(3,8,8,2,'#8d8ab8');R(5,10,4,2,'#8d8ab8');R(6,12,2,1,'#8d8ab8');R(7,2,5,6,'#6a6890');R(6,4,2,5,'#ffcf4a');R(4,5,6,2,'#ffcf4a')}
