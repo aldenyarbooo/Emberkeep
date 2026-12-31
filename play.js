@@ -255,6 +255,14 @@ function progress(c){
  const i=c?MAIN.indexOf(c):MAIN.length-1,first=i<10?0:10,done=MAIN.slice(first,first+10).filter(x=>S.st.done[x.id]).length;
  return `<div class="progress"><span>${first?'Act II':'Act I'}</span><div class="pips">${MAIN.slice(first,first+10).map(x=>`<i class="${S.st.done[x.id]?'done':x===c?'now':''}"></i>`).join('')}</div><span class="dim">${done} of 10</span></div>`;
 }
+// how a quest went, in a box you close yourself
+function questPop(r){
+ $('#pop')?.remove();
+ const d=document.createElement('div');d.id='pop';
+ d.innerHTML=report_(r).replace('<div class="card">','<div class="card" role="dialog" aria-modal="true">').replace(/<\/div>$/,'<button class="main" data-x="shut">Exit</button></div>');
+ d.addEventListener('click',e=>{if(!e.target.closest('button'))return;e.stopPropagation();d.remove()});
+ document.body.appendChild(d);
+}
 function chapterCard(){
  const cur=S.st.cur,ch=chapterById(cur.ch),n=ch&&ch.nodes[cur.node];
  if(!n){S.st.cur=null;return''}
@@ -327,7 +335,7 @@ document.addEventListener('click',e=>{
  const {p,id,i}=b.dataset;
  if(p==='who')sender=id;
  else if(p==='send')sendOn(id,sender);
- else if(p==='collect')collect(+i);
+ else if(p==='collect'){const before=S.reports[0];collect(+i);if(S.reports[0]!==before)questPop(S.reports[0])}
  else if(p==='begin'){begin(id);render();scrollTo(0,0);return}
  else if(p==='pick'){pick(+i);render();scrollTo(0,0);return}
  else if(p==='close'){S.st.cur=null;save();render();scrollTo(0,0);return}
