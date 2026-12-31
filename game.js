@@ -55,7 +55,8 @@ function residents(k){
  const pick=a=>a[n%a.length];
  const kestra=night?'On watch. “Go to bed. The dark is my job.”':wet?'Oiling her bowstring under the eaves. “Tracks wash out. Waste of a day.”':hr<11?pick(['Already back from the snares.','“Deer moved east overnight. Something pushed them.”']):pick(['Skinning hares and pretending not to hum.','“That oak creaked at me. I did not like it.”']);
  const orrin=night?'Writing by one candle, checking each line twice.':wet?'Counting jars. Losing count. Starting over.':hr<11?pick(['Picking feverleaf before the dew goes.','“Have we met this morning? I did write it down.”']):pick(['Grinding roots and murmuring names.','“The stone under the fire is warm again.”']);
- return [['Kestra Vane','Hunter',kestra],['Orrin Ashby','Healer',orrin]].map(([a,b,c])=>`<div class="card"><b>${a}</b> <span class="dim">${b}</span><div>${c}</div></div>`).join('');
+ const here=[['lodge','Kestra Vane','Hunter',kestra],['herbs','Orrin Ashby','Healer',orrin]].filter(r=>S.built[r[0]]);
+ return here.length?here.map(([,a,b,c])=>`<div class="card"><b>${a}</b> <span class="dim">${b}</span><div>${c}</div></div>`).join(''):'<div class="card dim">Nobody else lives here yet. Some buildings draw people in.</div>';
 }
 views.town=()=>{
  const k=kindOf(sky.code),words={clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',snow:'Snow',storm:'Storm'};
@@ -78,7 +79,7 @@ views.character=()=>{
  <div class="dim">Skin</div><div class="chips">${swatch('skin',SKINS)}</div><div class="dim">Hair</div><div class="chips">${swatch('hair',HAIRS)}</div>
  <div class="chips">${STYLES.map((n,i)=>`<button class="${h.style===i?'on':''}" data-g="look" data-prop="style" data-v="${i}">${n}</button>`).join('')}</div></div>
  <h2>Your gear</h2><div class="card"><div class="dim">Weapon</div><div class="chips">${gear('weapon',WEAPONS,S.equip.weapon)}</div><div class="dim">Armor</div><div class="chips">${gear('armor',ARMOR,S.equip.armor)}</div><div class="dim">Cloak</div><div class="chips">${gear('cloak',CLOAKS,cloakId())}</div></div>
- <h2>Companions</h2><div class="card"><b>Kestra Vane</b><div class="dim">Hunter. Blunt, sharp-eyed and loyal. Does not discuss her family.</div></div><div class="card"><b>Orrin Ashby</b><div class="dim">Healer. Gentle and exact. Writes everything down.</div></div>`;
+ <h2>Companions</h2>${S.built.lodge?'<div class="card"><b>Kestra Vane</b><div class="dim">Hunter. Blunt, sharp-eyed and loyal. Does not discuss her family.</div></div>':''}${S.built.herbs?'<div class="card"><b>Orrin Ashby</b><div class="dim">Healer. Gentle and exact. Writes everything down.</div></div>':''}${S.built.lodge||S.built.herbs?'':'<div class="card dim">You travel alone for now.</div>'}`;
 };
 views.shop=()=>{
  const sec=(title,list,stat)=>`<h2>${title}</h2>`+Object.entries(list).filter(([,x])=>x.c!==0).map(([id,x])=>`<div class="card row"><div class="grow"><b>${x.n}</b><div class="dim">${x.story?'Found through the story':stat?stat+' '+x.p:'A change of color'}</div></div>${x.story?'<span class="dim">Locked</span>':S.owned[id]?'<span class="dim">Owned</span>':buyButton('owned',id,x.c,x.req)}</div>`).join('');

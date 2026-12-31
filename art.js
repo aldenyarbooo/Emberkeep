@@ -70,12 +70,13 @@ function townScene(o){
  if(built.longhouse)add(cabin(88,200,70,30,'#6d3b35','#7a5638'));
  else s+='<path d="M92 204L120 170L148 204Z" fill="#b9a27c"/><path d="M120 170L130 204H110Z" fill="#3a2c24"/>';
  if(built.lodge)add(cabin(268,212,44,26,'#3f5540','#6e4c33'));
- else s+='<path d="M262 210L284 184L306 210Z" fill="#a08a68"/><path d="M284 184L292 210H276Z" fill="#3a2c24"/>';
  if(built.herbs){add(cabin(46,232,34,22,'#4c6a4a','#8a7352'));s+='<path d="M50 214v7M57 213v9M74 214v7" stroke="#9fc47a" stroke-width="3"/>'}
  if(built.smithy){add(cabin(296,246,44,28,'#4a4650','#77706a'));lit.push('<rect x="313" y="232" width="12" height="14" fill="#ff7a2e"/>');s+='<path d="M278 244h14v-4h-18zM282 246h6v6h-6z" fill="#2b2b33"/>'}
  if(built.trade)s+='<rect x="84" y="232" width="46" height="14" fill="#7a5638"/><path d="M80 218h54l-6-12H86z" fill="#a8434a"/><path d="M95 206l-4 12M107 206v12M119 206l4 12" stroke="#e9ddc0" stroke-width="5"/><path d="M86 218v30M128 218v30" stroke="#4a3122" stroke-width="3"/><circle cx="96" cy="229" r="4" fill="#d98b3a"/><circle cx="108" cy="229" r="4" fill="#8fae54"/>';
  const person=(x,y,z,h,e,c)=>`<ellipse cx="${x+50*z}" cy="${y+150*z}" rx="${26*z}" ry="3" fill="#000" opacity=".3"/><g transform="translate(${x} ${y}) scale(${z})">${figure(h,e,c)}</g>`;
- s+=person(134,188,.34,hero,equip,cloak)+person(205,192,.3,{skin:2,hair:1,style:2},{armor:'leather',weapon:'bow'},'moss')+person(228,190,.29,{skin:0,hair:4,style:1},{armor:'clothes'},'midnight');
+ s+=person(134,188,.34,hero,equip,cloak);
+ if(built.lodge)s+=person(205,192,.3,{skin:2,hair:1,style:2},{armor:'leather',weapon:'bow'},'moss');
+ if(built.herbs)s+=person(228,190,.29,{skin:0,hair:4,style:1},{armor:'clothes'},'midnight');
  if(night)s+=`<path d="M0 55L45 78L128 52L228 74L312 62L360 100V260H0Z" fill="#0a0c28" opacity=".48"/>`;
  else if(twi)s+='<rect y="120" width="360" height="140" fill="#b4486a" opacity=".13"/>';
  s+=`<g fill="${night||twi?'#ffd478':'#2b2130'}">${lit.join('')}</g>`;

@@ -7,7 +7,9 @@ The empire of Vhal did not fall to war. Its last empress, Ysolt, saw that magic 
 
 Second twist: Orrin Ashby is over 300 years old. He was Ysolt's court tithemaster and has paid for long life with nearly every memory. His notebooks are how he knows who he is.
 
-Third twist: the player's families were not wandering by chance. Grandmother Oak called them, because the seal needs a new keeper.
+Third twist: the player did not wander here by chance. Grandmother Oak called them, because the seal needs a new keeper.
+
+The player arrives **alone**. Others join only as the town is built: Kestra with the hunters' lodge, Orrin with the herbalist's hut. Story scenes must not assume anyone has arrived unless that building exists.
 
 ## Ages
 1. **Age of Roots** (before record): forest peoples speak with trees through rootsong.
