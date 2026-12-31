@@ -245,7 +245,12 @@ const scenery=()=>once('scenery',()=>{
 
  // roads first, so nothing grows on them
  const roads=[],routes=[];
- for(const route of ROADS){let n=0;const line=[];routes.push(line);along(route,.45,(x,y)=>{const [a,b]=widen(x,y);n++;const X=a+Math.sin(n/19)*2.5,Y=b+Math.cos(n/16)*2.5;roads.push([X,Y,!at(X,Y)]);if(n%12===1)line.push([X,Y]);cells(road,X-2,Y-2,X+2,Y+2,true);mark(X-3,Y-2,X+3,Y+4)})}
+ // no roads through the deep forest round the camp: they stop at its edge
+ const deep=(x,y)=>((x-315)/200)**2+((y-470)/160)**2<1,trail=[];
+ for(const route of ROADS){let n=0,line=null;along(route,.45,(x,y)=>{n++;if(deep(x,y)){line=null;return}if(!line)routes.push(line=[]);
+  const [a,b]=widen(x,y),X=a+Math.sin(n/19)*2.5,Y=b+Math.cos(n/16)*2.5;roads.push([X,Y,!at(X,Y)]);if(n%12===1)line.push([X,Y]);cells(road,X-2,Y-2,X+2,Y+2,true);mark(X-3,Y-2,X+3,Y+4)})}
+ // only a thin footpath, half grown over
+ {let n=0;along([[330,470],[398,505],[455,455],[515,410]],.45,(x,y)=>{n++;const [a,b]=widen(x,y),X=a+Math.sin(n/11)*4+Math.sin(n/29)*5,Y=b+Math.cos(n/13)*4;trail.push([X,Y,!at(X,Y)]);mark(X-2,Y-2,X+2,Y+7)})}
  for(const p of PLACES)mark(p.x-9,p.y-8,p.x+9,p.y+10);
 
  // ---- towns: many small roofs ----
@@ -356,7 +361,7 @@ const scenery=()=>once('scenery',()=>{
  const buckets=new Map();
  things.forEach((t,i)=>{const a=t.img.width/HW,b=t.img.height/PPU;
   for(let j=Math.floor((t.y-b-MAP_Y)/CELL);j<=Math.floor((t.y-MAP_Y)/CELL);j++)for(let k=Math.floor((t.x-a-MAP_X)/CELL);k<=Math.floor((t.x+a-MAP_X)/CELL);k++){const key=j*1000+k;(buckets.get(key)||buckets.set(key,[]).get(key)).push(i)}});
- return{things,buckets,routes,roads,fields,piers,towns,free,dry};
+ return{things,buckets,routes:routes.filter(l=>l.length>1),trail,roads,fields,piers,towns,free,dry};
 });
 
 // ---------- the trees, grown only where you are looking ----------
@@ -454,6 +459,10 @@ function paint(ox,oy,W,H,ppu){
  for(const pass of [0,1])for(const [x,y,wet] of sc.roads){if(x<X0-9||x>X1+9||y<Y0-9||y>Y1+9)continue;const a=px(x),b=py(y);
   if(wet){if(!pass)R(a-S_(5),b-S_(4),S_(11),S_(10),'#4a2e1c');else{R(a-S_(4),b-S_(3),S_(9),S_(7),'#a87c4c');R(a-S_(4),b,S_(9),1,'#6a4428')}}
   else if(!pass)R(a-S_(3),b-S_(2),S_(7),S_(6),'#62462c');else{R(a-S_(2),b-S_(1),S_(5),S_(4),'#b08c5c');if(fine&&hash2(a+ox,b+oy)%5===0)R(a,b,2,1,'#dcc08c')}}
+ // the footpath: broken dabs of bare earth, stepping stones where it meets water
+ sc.trail.forEach(([x,y,wet],n)=>{if(x<X0-4||x>X1+4||y<Y0-4||y>Y1+4)return;const a=px(x),b=py(y);
+  if(wet){if(n%5===0){R(a-S_(2),b-S_(1),S_(4),S_(3),'#8a8c90');R(a-S_(2),b-S_(1),S_(3),1,'#c4c6c8')}}
+  else if(hash2(n,7)%9>0)R(a-S_(1.5),b,S_(3),S_(2.5),'#b39a6ccc')});
  // everything that stands up, north to south
  g.imageSmoothingEnabled=!fine;
  let list;
