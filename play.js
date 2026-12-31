@@ -108,6 +108,7 @@ function conditions(id){
  const q=questById(id);
  add((q.sk==='wits'?lv('longhouse'):0)+(id==='patrol'?lv('palisade'):0)+(id==='hunt'?lv('lodge'):0)+(id==='forage'?lv('herbs'):0)+(q.sk==='might'?lv('smithy'):0)+(id==='patrol'||id==='gully'?lv('watch'):0)+(q.sk==='spirit'?lv('shrine'):0)+(q.sk==='lore'?lv('archive'):0)+(lv('trade')>1&&(id==='wenlow'||id==='ilvane')?1:0),'your town');
  add(rested()?1:0,'well rested');
+ add(dragonBonus(),'your dragon');
  add(carrying('locket')?2:0,'locket');
  add(S.luck?3:0,'heron’s luck');
  return out;
@@ -154,6 +155,7 @@ function collect(i){
  if(tier<2&&(q.id==='wenlow'||q.id==='ilvane'))g+=lv('trade')>2?2:Math.min(1,lv('trade'));
  if(tier<2&&carrying('coin'))g++;
  earn(g);
+ if(g)sfx('coin');
  const notes=[g?'+'+g+' gold':'No gold'];
  const spare=(q.loot||[]).filter(r=>!S.relics[r]);
  if(spare.length&&(tier===0||(tier===1&&hash(run.seed+'loot')%4===0))){const r=spare[hash(run.seed+'which')%spare.length];relic(r);notes.push('found: '+RELICS[r][0].toLowerCase())}
@@ -212,7 +214,7 @@ function begin(id){
  const c=chapterById(id);if(!c||S.st.cur||S.st.done[id]||(c.side?!c.when():c!==nextMain()||waiting(c).length))return;
  S.st.cur={ch:id,node:c.start,note:''};enter(c,c.start);save();
 }
-function checkScore(c){const [a]=c.chk;return 1+skill(a)+gear(a)+(carrying('unlit')?1:0)+(S.clear===key(day(0))?3:0)+(c.ally&&here(c.ally)&&!wounded(c.ally)?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(a==='spirit'?lv('shrine'):0)+(a==='lore'?lv('archive'):0)+(rested()?1:0)+(S.prep[S.st.cur.ch]||0)}
+function checkScore(c){const [a]=c.chk;return 1+skill(a)+gear(a)+(carrying('unlit')?1:0)+(S.clear===key(day(0))?3:0)+(c.ally&&here(c.ally)&&!wounded(c.ally)?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(a==='spirit'?lv('shrine'):0)+(a==='lore'?lv('archive'):0)+(rested()?1:0)+(S.prep[S.st.cur.ch]||0)+(S.dragon&&dragonStage()>=4?1:0)}
 const passes=(c,r)=>r===6||checkScore(c)+r>=c.chk[1];
 const checkOdds=c=>[1,2,3,4,5,6].filter(r=>passes(c,r)).length;
 function pick(i,sure){
@@ -234,7 +236,7 @@ const fold=(id,title,body)=>`<details class="card fold" data-fold="${id}" ${open
 document.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id)e.target.open?opened.add(id):opened.delete(id)},true);
 const SCENE_OF={c1:'fire',c2:'road',c3:'fire',c4:'felled',c5:'lamps',c6:'oak',c7:'stair',c8:'fire',c9:'snow',c10:'oak',d1:'barge',d2:'road',d3:'lamps',d4:'palace',d5:'felled',d6:'snow',d7:'oak',d8:'city',d9:'city',d10:'tower',s1:'fire',s2:'hearth',s3:'hearth',s4:'oak',s5:'river',s6:'hearth',s7:'road',
  'c1.oak':'oak','c1.named':'oak','c1.heard':'oak','c1.silent':'oak','c1.dream':'tower','c10.end':'tower','d9.barge':'barge','d9.grieve':'barge','d9.sangdown':'barge','d9.lostb':'barge','d9.broken':'barge','d9.tore':'barge','d9.smashed':'barge'};
-const picture=(ch,node)=>`<img class="scene" src="${sceneArt(SCENE_OF[ch+'.'+node]||SCENE_OF[ch]||'fire')}" alt="">`;
+const picture=(ch,node)=>ch.startsWith('dr')?`<div class="lair"><img class="scene dragon" src="${url(scaled(dragonArt(ch==='dr1'?0:+ch[2],S.dragon?S.dragon.color:0),5))}" alt=""></div>`:`<img class="scene" src="${sceneArt(SCENE_OF[ch+'.'+node]||SCENE_OF[ch]||'fire')}" alt="">`;
 const CAST=[['lodge','Kestra',/Kestra/],['herbs','Orrin',/Orrin/],['pip','Pip',/\bPip\b/],['sefa','Sefa',/Sefa/],['seraphe','Seraphe',/Seraphe|the queen/i],['hesper','Hesper',/Hesper/],['brannoc','Brannoc',/Brannoc/]];
 const castRow=text=>{const here_=CAST.filter(c=>c[2].test(text));return here_.length?`<div class="cast">${here_.map(([id,n])=>`<figure>${face(id)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`:''};
 const spoken=s=>esc(s).replace(/“[^”]*”?/g,m=>`<span class="say">${m}</span>`);
@@ -282,8 +284,8 @@ const storyView=()=>{
  }
  const found=Object.keys(RELICS).filter(r=>S.relics[r]),lore=Object.entries(BUILDINGS).filter(([id])=>S.built[id]);
  const entry=(t,x)=>`<div class="entry"><b>${t}</b><div class="dim">${x}</div></div>`;
- return progress(c&&!c.side?c:next)+main+'<h2>Your book</h2>'
- +(S.st.log.length?fold('journal','Journal · '+S.st.log.length,S.st.log.slice().reverse().map(([t,x])=>entry(esc(t),esc(x))).join('')):'')
+ return progress(c&&!c.side?c:next)+(S.st.cur?'':mailCard())+main+'<h2>Your book</h2>'
+ +(S.st.log.length?fold('journal','Journal · '+S.st.log.length,S.st.log.slice().reverse().map(([t,x])=>entry(esc(t),esc(x))).join('')):'')+letterFold()
  +fold('relics','Curiosities · '+found.length+' of '+Object.keys(RELICS).length,found.length?found.map(r=>entry(RELICS[r][0],RELICS[r][1])).join(''):'<div class="dim">Quests and choices turn things up.</div>')
  +fold('lore','Lore of the world · '+lore.length,lore.length?lore.map(([,b])=>entry(b.lore[0],b.lore[1])).join(''):'<div class="dim">Build in the Town tab to learn more about the world.</div>')
  +fold('prologue','Prologue',`<div class="story">${PROLOGUE.map(x=>`<p>${x}</p>`).join('')}</div>`);
@@ -299,11 +301,11 @@ const skillsCard=()=>'<h2>Strengths</h2><div class="card">'+Object.entries(SKILL
   +'<div class="dim">Ranks never go down. A +1 means you showed up on four of the last seven days.</div></div>';
 function banner(){
  const back_=S.q.filter(r=>Date.now()>=r.t1).length;
- return Object.keys(S.newBuilt).filter(id=>BUILDINGS[id]).map(id=>`<div class="card event row"><span class="grow">${BUILDINGS[id].n}: ${lv(id)>1?'now level '+lv(id):'building finished'}.</span><button data-a="tab" data-id="town">See</button></div>`).join('')
+ return extrasBanner()+Object.keys(S.newBuilt).filter(id=>BUILDINGS[id]).map(id=>`<div class="card event row"><span class="grow">${BUILDINGS[id].n}: ${lv(id)>1?'now level '+lv(id):'building finished'}.</span><button data-a="tab" data-id="town">See</button></div>`).join('')
   +(back_?`<div class="card event row"><span class="grow">${back_>1?back_+' quests are':'A quest is'} waiting to be collected.</span><button data-p="go" data-id="quests">See</button></div>`:'')
   +(storyReady()?'<div class="card event row"><span class="grow">The story is waiting for you.</span><button data-p="go" data-id="story">Read</button></div>':'');
 }
-const badge=id=>(id==='story'&&(questsReady()||storyReady()))||(id==='town'&&Object.keys(S.newBuilt).length)?'<b class="badge"></b>':'';
+const badge=id=>(id==='story'&&(questsReady()||storyReady()||!!S.mail.open))||(id==='town'&&Object.keys(S.newBuilt).length)?'<b class="badge"></b>':'';
 // little travellers on the world map
 function travellers(){
  const home=PLACES[0];

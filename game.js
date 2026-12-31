@@ -73,9 +73,10 @@ function buildCard([id,b]){
 views.town=()=>{
  const k=kindOf(sky.code),words={clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',snow:'Snow',storm:'Storm'};
  return `<div class="dim">${esc(rank())} on the edge of the Mossdeep</div><h2 class="first">${esc(townName())}</h2><div class="framed"><canvas id="town" width="${VW}" height="${VH}" role="img" aria-label="Your settlement"></canvas></div>
+ <div class="card event" id="say" hidden></div><div class="dim">Tap a building or the fire to listen in.</div>
  ${Object.entries(S.building).map(siteCard).join('')}
  <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?'Updates when online':'Real weather and exact sun and moon. Sends a rough location to Open-Meteo.'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
- <h2>Residents</h2>${residents(k)}
+ <h2>Residents</h2>${residents(k)}${monumentList()}
  <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas></div>
  <div class="row" style="margin:6px 0"><span class="dim grow">Drag to explore, pinch to zoom, tap a mark.</span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
  <div class="card" id="place">${placeInfo()}</div>
@@ -127,7 +128,7 @@ function buy(type,id){
  const words=level?`Spend ${cost} gold to upgrade ${item.n} to level ${level+1}?`:`Spend ${cost} gold on ${item.n}?`;
  ask(words+(work?` It takes ${buildTime(item.hours[level])}.`:''),()=>{
   if(taken()||gold()<cost)return;
-  S.spent=(Number(S.spent)||0)+cost;
+  S.spent=(Number(S.spent)||0)+cost;sfx('coin');
   if(again)pot(id);else if(work)S.building[id]={t0:Date.now(),t1:Date.now()+item.hours[level]*36e5};
   else{S.owned[id]=true;S.equip[WEAPONS[id]?'weapon':'armor']=id}
   save();render();if(work)scrollTo(0,0);
@@ -184,9 +185,10 @@ function animate(){
   const [lat,lon]=whereAmI(),kind=kindOf(sky.code),h=heroOpts(S.hero,S.equip);
   const cloud=sky.cloud??25;
   const away=who=>!!S.dead[who]||(!!busy(who)&&busy(who).id!=='rest');
-  drawTown(town,{ms:Date.now(),frame,built:S.built,building:Object.fromEntries(Object.entries(S.building).map(([id,w])=>[id,Math.min(1,(Date.now()-w.t0)/(w.t1-w.t0))])),lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
+  drawTown(town,{...townExtras(),ms:Date.now(),frame,built:S.built,building:Object.fromEntries(Object.entries(S.building).map(([id,w])=>[id,Math.min(1,(Date.now()-w.t0)/(w.t1-w.t0))])),lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
    weather:{kind,cloud,wind:sky.wind??8,precip:sky.precip??1}});
  }
+ const wyrm=$('#wyrm');if(wyrm)drawWyrm(wyrm,frame);
  const me=$('#me');
  if(me){
   const g=me.getContext('2d');g.clearRect(0,0,me.width,me.height);
@@ -216,6 +218,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{const p=e.target.dataset.hero;if(p){S.hero[p]=e.target.value;save()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){weather();render()}});
 
+views.character=withDragon(views.character);
 dress();
 render();
 weather();
