@@ -141,10 +141,10 @@ function townMarks(){
 }
 function mapMarks(marker,X,Y,names){
  mapRaid(marker,X,Y,names);
- const ink={o:'#150c1a',r:'#c0394a',e:'#ff7a28',y:'#ffd24a',g:'#4a3a40'};
- if(F('burned'))marker(X(445),Y(560),['.e...e.','.o...o.','.ooooo.','.o...o.','ggggggg'],ink);
- if(F('peaceful'))marker(X(398),Y(478),['o....o','orr.oy','orr.oy','o....o','o....o'],ink);
- if(chainDone('bell'))marker(X(430),Y(540),['.ooo.','oyyyo','oyyyo','ooooo','..o..'],ink);
+ const ink={o:'#150c1a',r:'#c0394a',e:'#ff7a28',y:'#ffd24a',g:'#4a3a40'},put=(x,y,rows)=>{const [a,b]=widen(x,y);marker(X(a),Y(b),rows,ink)};
+ if(F('burned'))put(445,560,['.e...e.','.o...o.','.ooooo.','.o...o.','ggggggg']);
+ if(F('peaceful'))put(398,478,['o....o','orr.oy','orr.oy','o....o','o....o']);
+ if(chainDone('bell'))put(430,540,['.ooo.','oyyyo','oyyyo','ooooo','..o..']);
 }
 
 // ---------- the town screen and the daily notices ----------
@@ -181,7 +181,7 @@ function lifeScene(R,t,o,hits,disc_){
  // visitors walk up the road to your fire, then wait there
  (o.guests||[]).forEach((v,i)=>{
   const k=key(day(0))+v.id;arrived[k]=arrived[k]||now+i*900;
-  const f=Math.max(0,Math.min(1,(now-arrived[k])/4500)),tx=i?142:96,x=Math.round(119+(tx-119)*Math.max(0,f*2-1)),y=Math.round(262+(190-262)*Math.min(1,f*2));
+  const f=Math.max(0,Math.min(1,(now-arrived[k])/7000)),tx=i?142:96,x=Math.round(119+(tx-119)*Math.max(0,f*2-1)),y=Math.round(344+(190-344)*Math.min(1,f*2));
   person(R,x,y,v,t,f<1);
   if(v.waiting&&f===1){const b=(t>>2)%2;R(x-1,y-18-b,3,7,'#150c1a');R(x,y-17-b,1,3,'#ffd24a');R(x,y-13-b,1,1,'#ffd24a')}
   hits.push({id:'guest'+i,n:v.n,x:x-4,y:y-14,w:10,h:16});
@@ -193,8 +193,9 @@ function mapRaid(marker,X,Y,names){
  const r=S.raid;if(!r)return;
  const home=PLACES.find(p=>p.id==='home'),[dx,dy]=WAY[r.kind],p=raidNear(),far=1-p*.85;
  const ink={o:'#2a1420',y:'#ffd24a',w:'#fff2cf',e:'#ff7a28',r:'#c0394a',c:'#5affd0'};
- for(let i=1;i<=6;i++){const f=far+(1-far)*i/6;if(f<=1)marker(X(home.x+dx*f),Y(home.y+dy*f),['r'],ink)}
- const x=X(home.x+dx*far),y=Y(home.y+dy*far);
+ const spot=f=>{const [a,b]=widen(home.x+dx*f,home.y+dy*f);return[X(a),Y(b)]};
+ for(let i=1;i<=9;i++){const f=far+(1-far)*i/9;if(f<=1)marker(...spot(f),['r'],ink)}
+ const [x,y]=spot(far);
  marker(x,y,['..rrrrr..','.r.....r.','r.......r','r.......r','r.......r','r.......r','r.......r','.r.....r.','..rrrrr..'],ink);
  marker(x,y,RAID_ICON[r.kind],ink);
  names.push([-2,RAIDERS[r.kind][0]+' · '+left(r.t),x,y+14*(window.devicePixelRatio||1)]);

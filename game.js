@@ -141,7 +141,7 @@ function buy(type,id){
  });
 }
 function zoom(f,cx=.5,cy=.5){
- const w=Math.max(130,Math.min(2660,map.w*f));
+ const w=Math.max(130,Math.min(MAP_W,map.w*f));
  map={x:map.x+(map.w-w)*cx,y:map.y+(map.w-w)*.76*cy,w};
  panned(0,0);
 }

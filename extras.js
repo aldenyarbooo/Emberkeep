@@ -48,7 +48,7 @@ const perfect=n=>perfectOn(S.log[key(day(n))]||{});
 const lanternsUp=()=>perfect(0)||(new Date().getHours()<5&&perfect(1));
 function lanterns(R,t){
  for(let i=0;i<26;i++){
-  const y=Math.round(290-((t*(.7+(i%3)*.25)+hash('ly'+i)%310)%310)),x=Math.round(6+hash('lx'+i)%226+Math.sin((t+i*7)/9)*4);
+  const y=Math.round(362-((t*(.7+(i%3)*.25)+hash('ly'+i)%390)%390)),x=Math.round(-18+hash('lx'+i)%272+Math.sin((t+i*7)/9)*4);
   disc(R,x+1,y+2,5,5,'#ffb04a22');R(x,y,3,4,'#ff9a3c');R(x+1,y+1,1,2,'#fff0a0');R(x,y+4,3,1,'#8a3a1a');
  }
 }

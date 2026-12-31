@@ -123,18 +123,25 @@ function questScore(q,who){
 }
 const tierOf=(sc,d,roll)=>{const m=sc+roll-d;return m>=3||(roll===6&&m>=0)?0:m>=0||roll===6?1:m>=-3?2:3};
 const goodOdds=(q,who)=>[1,2,3,4,5,6].filter(r=>tierOf(questScore(q,who),q.d,r)<2).length;
-// two odd jobs a day, picked once so they hold still until midnight
-function todaysJobs(){
+// a handful of quests a day, picked once so they hold still until midnight
+function todaysBoard(){
  const d=key(day(0));
- if(S.jobs.d!==d){
-  const can=JOBS.filter(j=>(!j.b||B(j.b))&&(!j.after||S.st.done[j.after]));
-  const fresh_=can.filter(j=>!(S.jobs.ids||[]).includes(j.id)),pool=fresh_.length>1?fresh_:can;
-  S.jobs={d,ids:pool.map(j=>[hash(S.seed+d+j.id),j.id]).sort((a,b)=>a[0]-b[0]).slice(0,2).map(x=>x[1])};save();
+ if(S.board.d!==d){
+  const can=QUESTS.filter(q=>!q.chain&&(!q.req||B(q.req))&&(!q.after||S.st.done[q.after]));
+  const jobs=JOBS.filter(j=>(!j.b||B(j.b))&&(!j.after||S.st.done[j.after]));
+  // shuffled by the date, with yesterday's pushed to the back
+  const old=S.board.ids||[],order=list=>list.map(q=>[(old.includes(q.id)?1:0)+hash(S.seed+d+q.id)/4294967296,q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  // always one quick cheap one and a couple of odd jobs
+  const quick=order(can.filter(q=>q.id==='fish'||q.id==='forage'))[0],odd=order(jobs).slice(0,2);
+  const rest=order([...can,...jobs].filter(q=>q!==quick&&!odd.includes(q)));
+  S.board={d,ids:[quick,...odd,...rest].filter(Boolean).slice(0,Math.min(8,4+people().length)).map(q=>q.id)};save();
  }
- return S.jobs.ids;
+ return S.board.ids;
 }
 const storyOpen=q=>{const c=nextMain();return !!c&&c.id===q.ch&&!S.did[q.id]&&!S.q.some(r=>r.id===q.id)};
-const openQuest=q=>q.ch?storyOpen(q):JOBS.includes(q)?todaysJobs().includes(q.id):(!q.req||B(q.req))&&(!q.after||S.st.done[q.after])&&(!q.chain||(!S.did[q.id]&&(!q.prev||!!S.did[q.prev])));
+// the quest the next chapter is waiting on stays listed until it is done
+const wanted=id=>{const c=nextMain();return !!c&&c.quest===id&&!S.did[id]};
+const openQuest=q=>q.ch?storyOpen(q):wanted(q.id)||((!q.req||B(q.req))&&(!q.after||S.st.done[q.after])&&(q.chain?!S.did[q.id]&&(!q.prev||!!S.did[q.prev]):todaysBoard().includes(q.id)));
 const hoursFor=q=>Math.round((q.id==='rest'&&lv('longhouse')?[2,1.5,1][lv('longhouse')-1]:q.h)*(carrying('hourglass')?.8:1)*10)/10;
 // long shots pay extra if they come off: 2 for risky, 4 for grim
 const longShot=odds=>odds>=4?0:odds>=2?2:4;
@@ -182,21 +189,21 @@ const questsView=()=>{
  const free=!busy(sender),today=key(day(0));
  const card=q=>{
   const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
-  const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Done today':'';
-  return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':JOBS.includes(q)?'job':q.id))}<div class="grow"><b>${q.n}</b>${q.chain?`<div class="dim">${q.cname} · part ${q.part} of ${q.parts}</div>`:''}${q.ch?`<div class="dim">${q.need?'The story waits on this.':'Limited time. Optional, and gone once the chapter ends.'} Go well for +1 in that chapter.</div>`:''}
+  const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Again tomorrow':'';
+  return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':q.chain||(JOBS.includes(q)||/^e\d$/.test(q.id)?'job':q.id)))}<div class="grow"><b>${q.n}</b>${q.chain?`<div class="kind">Quest chain · ${q.cname} · ${q.part} of ${q.parts}</div>`:''}${q.ch?`<div class="kind">${q.need?'Story · the chapter waits on this':'Story · extra, gone when the chapter ends'}. Go well for +1 in it.</div>`:wanted(q.id)?'<div class="kind">Story · the chapter waits on this</div>':''}
   <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')+(longShot(odds)?tag('o1','+'+longShot(odds)+' gold if it works'):'')}</div></div>
   ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div>
   ${why.length?`<div class="why">${why.map(([v,w])=>tag(v>0?'o2':'o0',(v>0?'+':'−')+Math.abs(v)+' '+w)).join('')}</div>`:''}</div>`};
- const open=QUESTS.filter(q=>!q.chain&&openQuest(q)),chains=QUESTS.filter(q=>q.chain&&openQuest(q)),closed=QUESTS.filter(q=>q.req&&!B(q.req)),story=STORY_QUESTS.filter(openQuest),ids=todaysJobs(),jobs=JOBS.filter(j=>ids.includes(j.id));
- return (out?'<h2>Out now</h2>'+out:'')
- +(chains.length?'<h2>Quest chains</h2>'+chains.map(card).join(''):'')
- +`<h2>Send</h2><div class="chips">${people().map(w=>`<button class="${w===sender?'on':''}" data-p="who" data-id="${w}">${NAMES[w]}${busy(w)?' · away':wounded(w)?' · hurt':''}</button>`).join('')}</div>
- <div class="dim" style="margin-bottom:8px">Each quest once a day. <span class="odds o2">Green</span> chips help you today, <span class="odds o0">red</span> ones hurt.</div>
- ${wounded(sender)?card(REST):''}${story.length?'<h2>For the story</h2>'+story.map(card).join(''):''}
- <h2>Today only</h2>${jobs.map(card).join('')}<div class="dim" style="margin-bottom:8px">New odd jobs arrive at midnight.</div>
- <h2>Always open</h2>${open.map(card).join('')}
- ${closed.length?'<div class="card dim">Farther places open as your town grows.</div>':''}
- ${S.reports.length?'<h2>Latest report</h2>'+report_(S.reports[0])+(S.reports.length>1?fold('reports','Older reports · '+(S.reports.length-1),S.reports.slice(1).map(report_).join('')):''):''}`;
+ // one list: the story's quests, then your chains, then today's handful
+ const gone=new Set(S.q.map(r=>r.id)),story=[...STORY_QUESTS.filter(openQuest),...QUESTS.filter(q=>wanted(q.id))],chains=QUESTS.filter(q=>q.chain&&openQuest(q));
+ const todays=todaysBoard().map(questById).filter(q=>q&&!wanted(q.id)&&openQuest(q)),done=todays.filter(q=>!gone.has(q.id)&&S.daily[q.id]===today).length;
+ const list=[...[...story,...chains].filter(q=>!gone.has(q.id)),...todays.filter(q=>!gone.has(q.id)&&S.daily[q.id]!==today)];
+ return out
+ +(people().length>1?`<div class="chips">${people().map(w=>`<button class="${w===sender?'on':''}" data-p="who" data-id="${w}">${NAMES[w]}${busy(w)?' · away':wounded(w)?' · hurt':''}</button>`).join('')}</div>`:'')
+ +`<div class="dim" style="margin-bottom:8px"><span class="odds o2">Green</span> chips help you today, <span class="odds o0">red</span> ones hurt.</div>`
+ +(wounded(sender)?card(REST):'')+list.map(card).join('')
+ +`<div class="dim" style="margin-bottom:8px">${done?done+' done today. ':''}New quests at midnight.</div>`
+ +(S.reports.length?fold('reports','Past reports · '+S.reports.length,S.reports.map(report_).join('')):'');
 };
 
 // ---------- story ----------
@@ -333,7 +340,7 @@ const badge=id=>(id==='story'&&(questsReady()||storyReady()||!!S.mail.open))||(i
 function travellers(){
  const home=PLACES[0];
  return S.q.map(r=>{const q=questById(r.id);if(!q||r.id==='rest'||Date.now()>=r.t1)return null;
-  const to=Array.isArray(q.at)?{x:q.at[0],y:q.at[1]}:PLACES.find(p=>p.id===q.at),p=(Date.now()-r.t0)/(r.t1-r.t0),u=p<.5?p*2:(1-p)*2;
+  const spot=Array.isArray(q.at)&&widen(...q.at),to=spot?{x:spot[0],y:spot[1]}:PLACES.find(p=>p.id===q.at),p=(Date.now()-r.t0)/(r.t1-r.t0),u=p<.5?p*2:(1-p)*2;
   return{x:home.x+(to.x-home.x)*u,y:home.y+(to.y-home.y)*u,n:NAMES[r.who]}}).filter(Boolean);
 }
 

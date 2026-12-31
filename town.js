@@ -1,5 +1,5 @@
 // The living town: real sun and moon, real weather, and a clearing that grows as you build.
-const VW=240,VH=280,rad=Math.PI/180;
+const VW=300,VH=372,OX=30,OY=20,rad=Math.PI/180;
 // where the sun or moon actually is, worked out on the phone
 function skyPos(ms,lat,lon,body){
  const d=ms/864e5-10957.5,e=23.4397*rad;let l,b=0;
@@ -15,21 +15,21 @@ function skyLayer(R,t,sun,moon,night,dusk,w){
   :sun.alt<1?(grey?['#2a2a44','#3c3854','#524662','#6a546c','#836470','#9a7874']:['#262458','#3f336c','#6b4278','#a5527a','#d96d68','#f29a5e'])
   :dusk?(grey?['#46506e','#5a6280','#74748c','#908694','#aa9a98','#c0ae9c']:['#3f5e9c','#6a78b0','#9c8ab0','#d0969a','#eeab7c','#ffd08a'])
   :(grey?['#5c6c8c','#6c7c9a','#7e8eaa','#92a2bc','#aab8cc','#c4d0de']:['#3b7bd4','#4b91e2','#60a7ec','#7cbcf2','#9dd2f6','#c6e8fb']);
- bands.forEach((c,i)=>{R(0,i*13,W,i>4?40:13,c);if(i)for(let x=0;x<W;x+=2){R(x,i*13-1,1,1,c);if(x%4===0)R(x+1,i*13-3,1,1,c)}});
- if(night){const r=rnd(5),n=Math.round(110*Math.max(0,1-w.cloud/90));for(let i=0;i<n;i++){const x=r()*W,y=r()*70,tw=(i+t)%11;if(tw)R(x,y,1,1,i%4?'#9aa2cc':'#fff');if(i%17===0&&tw){R(x-1,y,3,1,'#cfd6ff');R(x,y-1,1,3,'#cfd6ff')}}}
+ bands.forEach((c,i)=>{R(0,i*13,W,i>4?40+OY:13,c);if(i)for(let x=0;x<W;x+=2){R(x,i*13-1,1,1,c);if(x%4===0)R(x+1,i*13-3,1,1,c)}});
+ if(night){const r=rnd(5),n=Math.round(110*Math.max(0,1-w.cloud/90));for(let i=0;i<n;i++){const x=r()*W,y=r()*(70+OY),tw=(i+t)%11;if(tw)R(x,y,1,1,i%4?'#9aa2cc':'#fff');if(i%17===0&&tw){R(x-1,y,3,1,'#cfd6ff');R(x,y-1,1,3,'#cfd6ff')}}}
  // low in the sky means it sits behind the mountains, so it rises and sets over them
- const place=p=>[W/2+p.az/125*112,60-p.alt*.62];
+ const place=p=>[W/2+p.az/125*138,60+OY-p.alt*.66];
  if(sun.alt>-4){const [x,y]=place(sun),low=sun.alt<9;
   if(w.cloud>85){disc(R,x,y,9,9,'#ffffff1c');disc(R,x,y,6,6,'#d8d4c8aa')}
   else{disc(R,x,y,14,14,'#ffffff14');disc(R,x,y,11,11,'#ffffff22');disc(R,x,y,8,8,low?'#ff9d52':'#ffdf6a');disc(R,x-1,y-1,5,5,low?'#ffbd70':'#ffef9e');disc(R,x-2,y-2,2,2,'#fffbe0')}}
  if(moon.alt>-4){const [x,y]=place(moon),ph=((moon.l-sun.l)/rad%360+360)%360,k=Math.cos(ph*rad),mx=Math.round(x),my=Math.round(y);if(night)disc(R,mx,my,11,11,'#aab4ff12');
   for(let j=-8;j<=8;j++){const s=Math.round(Math.sqrt(72-j*j));for(let i=-s;i<=s;i++){const lit=ph<180?i>=k*s:i<=-k*s,cr=((i+3)**2+(j+2)**2<6)||((i-2)**2+(j-3)**2<4)||((i-4)**2+(j+3)**2<3);if(lit)R(mx+i,my+j,1,1,cr?'#cbc4b4':i>4?'#e2dccb':'#f6f1df');else if(night)R(mx+i,my+j,1,1,'#2f3665')}}}
  // as many clouds as the real sky has, blown along by the real wind
- const n=Math.round(w.cloud/100*13),dark=w.kind==='storm'||w.kind==='rain';
+ const n=Math.round(w.cloud/100*17),dark=w.kind==='storm'||w.kind==='rain';
  const c=night?(dark?['#1e2138','#2a2d46']:['#2d3359','#3a416c']):dusk?['#e2a9ae','#fbd3c4']:dark?['#6a7084','#868ca0']:grey?['#b4bac8','#d4d8e2']:['#cfe2f4','#ffffff'];
- for(let i=0;i<n;i++){const s=.55+(i*7%5)*.17,x=(i*83+t*(.08+w.wind/70)*(1+i%3*.3))%(W+70)-35,y=8+i*31%44;
+ for(let i=0;i<n;i++){const s=.55+(i*7%5)*.17,x=(i*83+t*(.08+w.wind/70)*(1+i%3*.3))%(W+70)-35,y=8+i*31%(44+OY);
   disc(R,x,y+4,20*s,4,c[0]);disc(R,x,y+2,19*s,4,c[1]);disc(R,x-7*s,y-1,9*s,6*s,c[1]);disc(R,x+7*s,y-3,11*s,8*s,c[1]);disc(R,x+16*s,y+2,7*s,3,c[1])}
- if(!night&&!dark&&w.kind!=='snow')[[0,30],[9,35],[20,27]].forEach(([dx,y])=>{const x=(t*2+dx+150)%(W+20)-10,f=(t+dx)%4<2?1:-1;R(x,y,1,1,'#2a2438');R(x-2,y-f,2,1,'#2a2438');R(x+1,y-f,2,1,'#2a2438')});
+ if(!night&&!dark&&w.kind!=='snow')[[0,30],[9,35],[20,27]].forEach(([dx,y])=>{const x=(t*2+dx+190)%(W+20)-10,f=(t+dx)%4<2?1:-1;R(x,y,1,1,'#2a2438');R(x-2,y-f,2,1,'#2a2438');R(x+1,y-f,2,1,'#2a2438')});
 }
 // horizon landmarks and glowing details
 function landmarks(P){const c='#2c2a50';for(let y=34;y<92;y++){const w=1+Math.floor((y-34)/14);P(204-w,y,w*2,1,c)}P(203,28,1,6,c);P(200,48,3,2,c);P(205,60,4,2,c);P(203,40,2,2,'#c9a0ff');
@@ -37,12 +37,37 @@ function landmarks(P){const c='#2c2a50';for(let y=34;y<92;y++){const w=1+Math.fl
 function glows(R,t,dark,b){
  const crystal=(x,y,c)=>{disc(R,x,y,4+(t>>2)%2,3,c+'22');R(x,y-3,1,5,c);R(x-2,y-1,1,3,c);R(x+2,y,1,2,c);R(x,y-3,1,1,'#fff')};
  crystal(58,152,'#8ef0ff');crystal(194,206,'#c9a0ff');
- [[72,240],[76,243],[182,116],[30,200]].forEach(([x,y],i)=>{R(x,y,1,2,'#d8d0e8');R(x-1,y,3,1,i%2?'#c9a0ff':'#7dffc8');if(dark)disc(R,x,y,3,2,'#7dffc822')});
+ [[72,240],[76,243],[182,116],[30,200],[-14,250],[40,344],[218,338],[256,190]].forEach(([x,y],i)=>{R(x,y,1,2,'#d8d0e8');R(x-1,y,3,1,i%2?'#c9a0ff':'#7dffc8');if(dark)disc(R,x,y,3,2,'#7dffc822')});
  disc(R,40,142,7,8,'#8ef0ff14');
  for(let i=0;i<9;i++){const a=(t+i*5)%24;R(36+(i*7)%18+Math.sin((a+i)/3)*3,160-a*2,1,1,a<16?'#a8f4ff':'#6aa8c0')}
  // torches along the wall
  if(b.palisade)[[52,166],[96,126],[150,128],[188,176],[68,222],[174,232],[103,240],[137,240]].forEach(([x,y],i)=>{R(x,y,1,6,'#3a2420');const h=2+(t+i)%3;disc(R,x,y-1,dark?6:3,dark?5:2,'#ff9a3c22');R(x-1,y-h+1,3,h,'#ff7a28');R(x,y-h,1,h,'#ffd24a')});
 }
+const tw=(k,w,h,draw)=>once('tw-'+k,()=>sprite(w,h,draw));
+const twLog=()=>tw('log',11,4,R=>{R(0,0,11,4,'#7a4f33');R(0,0,11,1,'#a8744a');R(9,0,2,4,'#d9ab74');R(9,1,1,2,'#7a4f33')});
+const twWood=()=>tw('wood',17,10,R=>{for(let row=0;row<3;row++)for(let i=0;i<4-row;i++){const x=i*4+row*2,y=7-row*3;R(x,y,4,3,'#8a5a38');R(x+1,y+1,2,1,'#d9ab74')}});
+const twBarrel=()=>tw('barrel',7,9,R=>{R(1,0,5,9,'#8a5c3e');R(0,2,7,5,'#9a6a44');R(0,2,7,1,'#4a3a44');R(0,6,7,1,'#4a3a44');R(1,0,5,1,'#c29061')});
+const twCrate=()=>tw('crate',8,7,R=>{R(0,0,8,7,'#a8784c');R(0,0,8,1,'#d9ab74');R(0,3,8,1,'#6a4430');R(3,0,1,7,'#6a4430')});
+const twRack=()=>tw('rack',15,13,R=>{R(1,0,1,13,'#8a5a3a');R(13,0,1,13,'#8a5a3a');R(0,1,15,1,'#a9764a');R(3,2,4,7,'#b8845a');R(4,9,2,1,'#b8845a');R(8,2,4,6,'#9a6a44')});
+const twAnvil=()=>tw('anvil',10,8,R=>{R(0,0,10,2,'#aab4c8');R(2,2,6,2,'#6a7488');R(3,4,4,2,'#5a6478');R(2,6,6,2,'#6a4430')});
+const twSign=()=>tw('sign',11,14,R=>{R(5,0,1,14,'#8a5a3a');R(1,1,8,3,'#c29061');R(9,2,1,1,'#c29061');R(2,6,8,3,'#a8784c');R(1,7,1,1,'#a8784c');R(3,2,4,1,'#5a3424');R(4,7,4,1,'#5a3424')});
+const twLamp=()=>{const a=tw('lamp',5,15,R=>{R(2,4,1,11,'#4a3a44');R(0,1,5,4,'#6a4430');R(1,2,3,2,'#ffe9a0');R(1,0,3,1,'#4a3a44')});a.win=[[1,2,3,2,'#ffd96a']];return a};
+const twCrow=()=>tw('crow',11,15,R=>{R(5,4,1,11,'#8a5a3a');R(1,6,9,1,'#8a5a3a');R(3,6,5,5,'#a3243a');R(4,2,3,4,'#e8c890');R(2,1,7,1,'#c89a40');R(4,0,3,1,'#c89a40');R(0,6,1,3,'#e8c860');R(10,6,1,3,'#e8c860')});
+const twHive=()=>tw('hive',8,10,R=>{R(2,0,4,2,'#e0b050');R(1,2,6,3,'#d8a040');R(0,5,8,3,'#e0b050');R(3,6,2,2,'#4a3038');R(1,8,1,2,'#6a4430');R(6,8,1,2,'#6a4430')});
+const twBoat=()=>tw('boat',9,15,R=>{for(let y=0;y<15;y++){const k=Math.min(4,y<3?y+1:15-y);R(4-k,y,k*2+1,1,'#8a5c3e')}R(2,3,5,9,'#c29061');R(2,6,5,1,'#5f3d29');R(2,9,5,1,'#5f3d29')});
+const twRuin=()=>tw('ruin',22,21,R=>{R(1,4,5,17,'#9a96a8');R(2,4,1,17,'#c8c4d8');R(0,2,7,2,'#b4b0c8');R(3,0,3,2,'#b4b0c8');R(14,11,5,10,'#8a87a0');R(15,11,1,10,'#b4b0c8');R(13,9,6,2,'#b4b0c8');R(8,18,5,3,'#8a87a0');R(9,18,3,1,'#b4b0c8');R(1,12,3,2,'#5a8a48');R(15,17,4,2,'#5a8a48')});
+const twRock=()=>tw('rock',11,7,R=>{disc(R,5,4,5,2,'#8a87a0');disc(R,4,3,3,2,'#b4b0c8');R(7,1,2,2,'#5a8a48')});
+const twReed=()=>tw('reed',8,10,R=>{for(const [x,h,cat] of [[1,8,1],[3,10,0],[5,7,1],[6,9,0]]){R(x,10-h,1,h,'#6a9a50');if(cat)R(x,10-h,1,3,'#8a5a3a')}});
+const twStump=()=>tw('stump',7,6,R=>{R(1,1,5,5,'#7a4f33');R(1,0,5,2,'#d9ab74');R(3,1,1,1,'#7a4f33')});
+// the animals move, so they are painted fresh each frame
+function twDeer(R,x,y,t){const down=(t>>4)%4===0,c='#b07a48',o='#2a1a20';R(x-1,y+9,13,1,'#00000050');
+ for(const k of [1,3,7,9])R(x+k,y+5,1,4,o);R(x,y+1,11,5,o);R(x+1,y+2,9,3,c);R(x+10,y+1,2,2,'#e8dcc0');
+ if(down){R(x-3,y+4,5,3,o);R(x-4,y+6,4,3,o);R(x-3,y+6,2,2,c);R(x-2,y+4,4,2,c)}
+ else{R(x-1,y-3,3,6,o);R(x-4,y-4,5,3,o);R(x,y-2,1,5,c);R(x-3,y-3,3,1,c);R(x-1,y-7,1,3,'#e8dcc0');R(x+1,y-6,1,2,'#e8dcc0');R(x-2,y-6,1,1,'#e8dcc0')}}
+function twDog(R,x,y,t,left){const o='#150c1a',c='#c89058',s=t%2,d=left?-1:1,X=k=>left?x+7-k:x+k;R(x,y+5,9,1,'#00000050');
+ R(x,y+1,8,3,o);R(x+1,y+2,6,1,c);R(X(1)+s*d,y+4,1,2,o);R(X(6)-s*d,y+4,1,2,o);R(X(6),y-1,1,1,o);R(left?x-1:x+5,y,4,3,o);R(left?x:x+6,y+1,2,1,c);R(left?x+8:x-1,y-(t>>1)%2,1,2,o)}
+function twChick(R,x,y,t,i){const peck=(t+i*5)%9<3;R(x,y+3,4,1,'#00000040');R(x,y+1,3,2,'#f4f0e8');R(x+(peck?3:2),y+(peck?2:0),1,1,'#f4f0e8');R(x+(peck?3:2),y+(peck?1:-1),1,1,'#e0303a');R(x+1,y+3,1,1,'#e8a030')}
+function twDuck(R,x,y,t,i,left){const bob=(t+i*3)%10<5?0:1,d=left?-1:1;R(x-3,y+2+bob,8,1,'#cdeaf7aa');R(x-2,y+bob,5,2,i%2?'#e8e4da':'#b89058');R(x+(left?-3:2),y-2+bob,2,3,i%2?'#f8f6ee':'#2c6a48');R(x+(left?-4:4),y-1+bob,1,1,'#f0a030')}
 // o: {ms, frame, built, lat, lon, hero:{hair, cloak}, weather:{kind, cloud, wind, precip}}
 // a building site: footings, scaffolding and walls that rise as the work goes on
 const siteArt=(w,h,stage)=>once('site'+w+'x'+h+'s'+stage,()=>{
@@ -75,25 +100,30 @@ const SEASONS={spring:{g:'#4f7854',a:'#476c4a',b:'#5c8a5c',d:'#3a5c40',l:'#7aa87
 const leafTree=se=>se==='spring'?oak('#e890b0','#c06888','#f8c0d8'):se==='autumn'?oak('#d8782a','#a8521e','#f0a840'):se==='winter'?deadTree('#6a5a58'):oak('#4a8a50','#356a40','#6aac66');
 function drawTown(cv,o){
  const g=cv.getContext('2d'),R=pen(g),t=o.frame,b=o.built,w=o.weather,W=VW,H=VH;
- g.imageSmoothingEnabled=false;
+ g.imageSmoothingEnabled=false;g.setTransform(1,0,0,1,0,0);
  const sun=skyPos(o.ms,o.lat,o.lon,'sun'),moon=skyPos(o.ms,o.lat,o.lon,'moon'),night=sun.alt<-7,dusk=!night&&sun.alt<9;
  skyLayer(R,t,sun,moon,night,dusk,w);
- const land=once('land',()=>mk(W,H)),L=land.getContext('2d'),P=pen(L);L.clearRect(0,0,W,H);L.imageSmoothingEnabled=false;
+ const land=once('land',()=>mk(W,H)),L=land.getContext('2d'),P=pen(L);L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,W,H);L.setTransform(1,0,0,1,OX,OY);L.imageSmoothingEnabled=false;
+ // from here the numbers are those of the old, smaller scene: it runs from -OX to 240+OX, and down to deep
+ const deep=H-OY,right=240+OX;
  const peak=(cx,top,half,c,s,snow)=>{const base=90;for(let y=top;y<base;y++){const k=Math.round((y-top)*half/(base-top));P(cx-k,y,k*2+1,1,c);P(cx+(y%4<2?1:0),y,k+1,1,s)}if(snow)for(let x=-half;x<=half;x++){const edge=top+Math.abs(x)*(base-top)/half,low=top+9+((x*7+cx)%4+4)%4;for(let y=Math.ceil(edge);y<low;y++)P(cx+x,y,1,1,x>0?'#c4cde8':'#f4f6fd')}};
- [[10,66],[70,70],[150,64],[232,68]].forEach(([x,y])=>peak(x,y,34,'#6c6896','#5c5884',0));
- landmarks(P);[[36,58,36],[94,46,44],[178,54,40],[222,64,28]].forEach(([x,y,h])=>peak(x,y,h,'#4a4674','#36345e',1));
+ [[-28,70],[10,66],[70,70],[150,64],[232,68],[270,66]].forEach(([x,y])=>peak(x,y,34,'#6c6896','#5c5884',0));
+ landmarks(P);[[-16,56,36],[36,58,36],[94,46,44],[178,54,40],[222,64,28],[262,50,40]].forEach(([x,y,h])=>peak(x,y,h,'#4a4674','#36345e',1));
  const se=season(),pal=SEASONS[se];
- P(0,88,W,H-88,pal.g);const r=rnd(11);
- for(let i=0;i<90;i++){const x=r()*W,y=90+r()*190;disc(P,x,y,4+r()*10,2+r()*4,i%2?pal.a:pal.b)}
- for(let i=0;i<900;i++){const x=r()*W,y=89+r()*190;P(x,y,1,1,i%3?pal.d:pal.l)}
- if(w.kind==='snow')for(let i=0;i<60;i++){const x=r()*W,y=92+r()*186,k=2+r()*6;disc(P,x,y,k,k/3,'#c4cde0');disc(P,x-1,y-1,k*.6,k/5,'#eef2fa')}
+ P(-OX,88,W,deep-88,pal.g);const r=rnd(11);
+ for(let i=0;i<150;i++){const x=r()*W-OX,y=90+r()*(deep-90);disc(P,x,y,4+r()*10,2+r()*4,i%2?pal.a:pal.b)}
+ for(let i=0;i<1600;i++){const x=r()*W-OX,y=89+r()*(deep-89);P(x,y,1,1,i%3?pal.d:pal.l)}
+ if(w.kind==='snow')for(let i=0;i<100;i++){const x=r()*W-OX,y=92+r()*(deep-94),k=2+r()*6;disc(P,x,y,k,k/3,'#c4cde0');disc(P,x-1,y-1,k*.6,k/5,'#eef2fa')}
  // the clearing is small at first and widens with every building
  const lv=id=>Number(b[id])||0,c=o.building||{},n=Object.keys(b).length,m=n+Object.keys(c).length,wallAt=b.palisade||'palisade' in c,cx=120,cy=180,rx=wallAt?86:Math.min(86,36+m*9),ry=wallAt?64:Math.min(64,25+m*6);
- const sx=y=>212+Math.sin(y/21)*8-(y-90)*.05;
- for(let y=88;y<H;y++){const x=sx(y),k=2+(y-90)*.025;P(x-k-1,y,k*2+2,1,'#7c8c80');P(x-k,y,k*2,1,'#34608c');P(x-k,y,1,1,'#356f9a')}
- for(let i=0;i<26;i++){const y=92+(i*23+t*2)%186;P(sx(y)-2+(i*5)%5,y,2,1,'#cdeaf7')}
+ const sx=y=>212+Math.sin(y/21)*8-(y-90)*.05+Math.max(0,116-y)*.7;
+ for(let y=88;y<deep;y++){const x=sx(y),k=2+(y-90)*.025;P(x-k-1,y,k*2+2,1,'#7c8c80');P(x-k,y,k*2,1,'#34608c');P(x-k,y,1,1,'#356f9a')}
+ for(let i=0;i<36;i++){const y=92+(i*23+t*2)%(deep-94);P(sx(y)-2+(i*5)%5,y,2,1,'#cdeaf7')}
+ const fall=Math.round(sx(90));for(let y=64;y<92;y++){const k=1+((y-64)>>3);P(fall-k,y,k*2+1,1,'#4a7ca8');P(fall-k,y,1,1,'#8cc0dc')}
+ for(let i=0;i<10;i++){const y=64+(i*7+t*3)%26;P(fall-2+(i*3)%5,y,1,3,'#e8f8ff')}
+ disc(P,fall,92,7,2,'#cdeaf7');for(let i=0;i<5;i++)P(fall-8+(i*5+t)%17,90+(i+t)%3,2,1,'#ffffff')
  const paths=[],dirt=pts=>{paths.push(pts);for(const [c,s] of [['#2e2a3a',3],['#7c768a',2]])for(let i=0;i<pts.length-1;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],m=Math.ceil(Math.hypot(bx-ax,by-ay));for(let j=0;j<=m;j++)P(ax+(bx-ax)*j/m+Math.sin((ay+(by-ay)*j/m)/6)-s/2,ay+(by-ay)*j/m,s+1,s,c)}};
- dirt([[116,282],[124,250],[114,222],[121,196],[121,184]]);
+ dirt([[108,deep+4],[119,324],[108,304],[116,282],[124,250],[114,222],[121,196],[121,184]]);
  if(n){disc(P,121,184,17,10,'#2e2a3a');disc(P,121,184,15,9,'#7c768a')}else disc(P,121,184,11,7,'#6e6478');
  const at=id=>b[id]||id in c;
  if(at('longhouse'))dirt([[121,184],[120,160]]);if(at('lodge'))dirt([[130,184],[152,178],[174,183]]);if(at('herbs'))dirt([[110,184],[92,180],[76,188]]);if(at('smithy'))dirt([[128,190],[150,220],[164,230]]);if(at('trade'))dirt([[115,196],[94,226]]);if(at('watch'))dirt([[132,180],[156,150],[175,134]]);
@@ -132,29 +162,52 @@ function drawTown(cv,o){
  if(at('shrine')){dirt([[108,176],[82,168],[60,162],[40,162]]);open.push([18,136,46,170])}
  if(at('archive'))dirt([[128,172],[134,140],[143,122]]);
  add(fOak(),12,104);
+ open.push([26,294,94,344],[132,298,186,348],[176,250,206,278],[-26,280,12,308],[226,296,264,330],[126,278,144,300],[28,336,102,deep],[128,338,184,deep],[82,152,102,172]);
  const near=(x,y)=>paths.some(pts=>pts.some((p,i)=>{if(!i)return false;const [ax,ay]=pts[i-1],dx=p[0]-ax,dy=p[1]-ay,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-ax-u*dx,y-ay-u*dy)<8}));
  const kinds=[tPine('#24504c','#193a40','#3a7066'),tPine('#1c3f46','#132e3a','#2f5c5c'),tPine('#2c5a48','#1f4038','#4a7c5c')];
  const trees=once('forest'+rx+Object.entries(b).sort()+'|'+Object.keys(c).sort()+'|'+(o.marks||[]).map(m=>m.k)+'|'+(o.monuments||[]).length+(o.dragon?o.dragon.stage:''),()=>{const jr=rnd(21),list=[];
-  for(let gy=84,row=0;gy<H;gy+=7,row++)for(let gx=-6+(row%2)*4;gx<W;gx+=8){
+  for(let gy=84,row=0;gy<deep;gy+=7,row++)for(let gx=-OX-6+(row%2)*4;gx<right;gx+=8){
    const x=gx+jr()*4-2,y=gy+jr()*3-1,mx=x+5,my=y+13,k=Math.floor(jr()*3),edge=jr()*.35;
    if(((mx-cx)/rx)**2+((my-cy)/(my>cy&&n?Math.min(84,ry+20):ry))**2<1+edge)continue;
    if(open.some(([a,c,d,e])=>mx>a&&mx<d&&my>c&&my<e))continue;
    if(Math.abs(mx-sx(my))<9||near(mx,my)||(mx<64&&my>112&&my<162))continue;
-   list.push([k,x,y,row*3+gx])}
+   list.push([k,x,y,row*3+gx+OX])}
   return list});
  const leaf=leafTree(se);
  for(const [k,x,y,s] of trees)add(hash(Math.round(x)+':'+Math.round(y))%5===0?leaf:kinds[k],x+((t+s+48)%24<12?0:1),y);
+ const deco=(img,x,y)=>add(img,Math.round(x-img.width/2),y-img.height);
+ deco(twRuin(),-8,304);deco(twRock(),96,330);deco(twRock(),250,348);deco(twRock(),-18,200);deco(twStump(),228,276);deco(twStump(),-12,336);
+ for(const [x,y] of [[34,310],[40,326],[80,326],[88,312]])deco(twReed(),x,y);
+ for(const y of [112,178,246,300,348])deco(twReed(),sx(y)-4-(y-90)*.025,y);
+ deco(twWood(),91,171);deco(twLog(),101,194);deco(twLog(),141,188);
+ if(n>=1){deco(twBarrel(),146,213);deco(twBarrel(),154,215);deco(twCrate(),150,222);deco(twSign(),135,296);deco(twLamp(),104,284);deco(twLamp(),131,322)}
+ if(n>=2){deco(twCrow(),174,320);for(let x=136;x<=182;x+=9){deco(tw('post',2,6,R=>R(0,0,2,6,'#c29061')),x,305);deco(tw('post',2,6,R=>R(0,0,2,6,'#c29061')),x,335)}for(const y of [303,333])deco(tw('rail',46,1,R=>R(0,0,46,1,'#a8784c')),159,y)}
+ if(n>=3){deco(twBoat(),sx(268)-1,274);deco(twLamp(),181,268);deco(twLamp(),98,348)}
+ if(n>=4){deco(twHive(),188-28,344);deco(twHive(),172,346);deco(twCrate(),76,216)}
+ if(b.lodge)deco(twRack(),188,206);
+ if(b.smithy)deco(twAnvil(),147,238);
+ if(b.trade){deco(twCrate(),112,228);deco(twBarrel(),119,232)}
  const ring=a=>[cx+Math.cos(a)*(rx-7),cy+Math.sin(a)*(ry-6)],upto=c.palisade;
  const have=lv('palisade'),next='palisade' in c?have+1:0;
  if(wallAt){let i=0;for(let a=0;a<6.28;a+=.07,i++){const [x,y]=ring(a);if(!(Math.abs(x-119)>9&&Math.abs(x-sx(y))>7&&!(at('watch')&&y<150&&x>158)&&!(at('archive')&&y<135&&x>124&&x<162)))continue;
    const l=next&&a/6.28<upto?next:have;
    if(l){const art=wallArt(l);add(art,x-2,y+3-art.height);if(l>2&&[7,37,54,83].includes(i))add(wallTower(),x-5,y-17)}else if(i%3===0)add(stake(),x-1,y-2)}
   if(next){const [x,y]=ring(upto*6.28);sites.push({p:upto,x:x-9,y:y-9,w:16,foot:y+4})}}
+// the pond
+ disc(P,59,314,30,13,'#7c8c80');disc(P,59,314,27,11,'#34608c');disc(P,54,312,17,6,'#356f9a');
+ for(const [x,y] of [[44,318],[50,321],[74,310],[68,320]]){disc(P,x,y,3,1,'#4a8a50');P(x,y-1,1,1,w.kind==='snow'?'#eef2fa':'#f4b8d0')}
+ for(let i=0;i<5;i++)P(40+(i*17+(t>>1))%36,307+i*3,3,1,'#cdeaf7');
+ // the garden patch: bare earth at first, then rows
+ if(n>=2){P(137,306,45,27,'#5a4030');for(let y=309;y<331;y+=5){P(139,y+2,41,1,'#3e2c22');for(let x=141;x<178;x+=4)P(x,y,2,2,se==='winter'?'#c8d4dc':['#7fcf5a','#e8a030','#c85a8a','#d8c850'][((y-309)/5+0)%4])}}
+ // a meadow where the camp has not spread
+ {const m=rnd(31);for(let i=0;i<150;i++){const x=i%2?30+m()*70:130+m()*52,y=337+m()*(deep-339);if(Math.abs(x-116)>14){P(x,y,1,2,pal.d);if(w.kind!=='snow')P(x,y-1,i%3?1:2,1,pal.bits[i%pal.bits.length])}}}
+ // the little landing on the river
+ if(n>=3){P(180,262,14,7,'#8a5c3e');for(let x=182;x<194;x+=3)P(x,262,1,7,'#5f3d29');P(180,261,14,1,'#c29061')}
  items.sort((p,q)=>p.base-q.base);
  const lamps=[],smokes=[];
  for(const it of items){if(it.img.width>14)disc(P,it.x+it.img.width/2+1,it.base-2,it.img.width*.45,2,'#00000030');L.drawImage(it.img,Math.round(it.x),Math.round(it.y));
   if(it.img.win)it.img.win.forEach(([x,y,wd,h,c])=>lamps.push([it.x+x+1,it.y+y+1,wd,h,c]));if(it.img.smoke)smokes.push([it.x+it.img.smoke[0],it.y+it.img.smoke[1]]);else if(it.extra==='smoke')smokes.push([it.x+it.img.width-5,it.y])}
- for(let i=0;i<30;i++){const x=cx-rx*.7+(i*47)%(rx*1.4),y=cy+ry*.35+(i*13)%(ry*.5);if(Math.abs(x-119)>12&&w.kind!=='snow')P(x,y,1,1,pal.bits[i%pal.bits.length])}
+ for(let i=0;i<60;i++){const x=cx-rx*.75+(i*47)%(rx*1.5),y=cy+ry*.35+(i*13)%(ry*.5);if(Math.abs(x-119)>12&&w.kind!=='snow')P(x,y,1,1,pal.bits[i%pal.bits.length])}
  // tiny people stroll the paths
  const folk=(x,y,c,h)=>{P(x-1,y+4,4,1,'#00000050');P(x,y,2,2,'#f0b890');P(x,y,2,1,h);P(x,y+2,2,2,c);P(x+(t%2),y+4,1,1,'#3a2418')};
  const walk=(a,z,off)=>{const u=Math.abs(((t+off)%48)/24-1);return a+(z-a)*u};
@@ -168,8 +221,14 @@ function drawTown(cv,o){
  if(b.lodge&&!away.kestra)folk(walk(134,170,12),walk(181,180,12),'#9a5c30','#2b1c18');
  if(b.herbs&&!away.orrin)folk(walk(80,110,30),walk(188,183,30),'#4450a0','#e8e6e4');
  L.globalCompositeOperation='source-atop';
- if(night)P(0,0,W,H,n<3?'rgba(16,20,68,.42)':'rgba(16,20,68,.5)');else if(dusk)P(0,0,W,H,'rgba(150,60,110,.2)');else P(0,0,W,H,w.cloud>75?'rgba(30,34,60,.26)':'rgba(44,26,80,.14)');
- L.globalCompositeOperation='source-over';g.drawImage(land,0,0);
+ P(-OX,-OY,W,H,night?(n<3?'rgba(16,20,68,.42)':'rgba(16,20,68,.5)'):dusk?'rgba(150,60,110,.2)':w.cloud>75?'rgba(30,34,60,.26)':'rgba(44,26,80,.14)');
+ L.globalCompositeOperation='source-over';g.drawImage(land,0,0);g.setTransform(1,0,0,1,OX,OY);
+ // life around the edges
+ twDeer(R,236,314,t);twDuck(R,48+Math.round(Math.sin(t/19)*9),309,t,0,Math.cos(t/19)<0);twDuck(R,68+Math.round(Math.sin(t/23+2)*10),317,t,1,Math.cos(t/23+2)<0);
+ {const y=120+Math.round((Math.sin(t/41)+1)*30);twDuck(R,Math.round(sx(y)),y,t,2,false)}
+ if(t%47<6){const y=232,x=Math.round(sx(y)),a=t%47;R(x-2+a,y-Math.round(Math.sin(a/5*3.14)*6),3,2,'#c4e4f4');if(a>3)R(x+2,y,4,1,'#ffffff')}
+ if(n>=1&&!o.raid){const u=(t%120)/60,x=Math.round(u<1?92+u*22:114-(u-1)*22);twDog(R,x,201,t>>1,u>=1)}
+ if(n>=2)[[136,340],[145,346],[127,333]].forEach(([x,y],i)=>twChick(R,x+Math.round(Math.sin((t+i*40)/23)*4),y,t,i));
  const dark=night||dusk;
  lamps.forEach(([x,y,wd,h,c])=>{disc(R,x+wd/2,y+h/2,dark?wd+3:wd,dark?h+2:h,(c||'#ffb84a')+'26');if(dark)R(x,y,wd,h,c||'#ffd96a')});
  glows(R,t,dark,b);
@@ -181,15 +240,17 @@ function drawTown(cv,o){
  const ht=[7,9,6,8][t%4];for(let i=0;i<ht;i++){const k=Math.max(1,Math.round(5*Math.sin(Math.PI*(i+2)/(ht+2))));R(fx-k/2+.5,fy+1-i,k,1,'#ee6426');if(i<ht*.55&&k>2)R(fx-k/2+1.5,fy+1-i,k-2,1,'#ffd24a')}
  const lean=Math.min(2.4,w.wind/14);
  for(const [x,y] of [[fx,fy-9],...smokes])for(let i=0;i<3;i++){const a=(t+i*4)%12,s=a/5;disc(R,x+a*(.3+lean*.5),y-2-a*1.8,s,s,`rgba(226,222,234,${.55-a*.042})`)}
- if(dark&&w.kind!=='rain'&&w.kind!=='storm'&&w.kind!=='snow')for(let i=0;i<14;i++){const x=(i*53+Math.sin((t+i*4)/3)*5+W)%W,y=130+(i*37)%135;if((t+i)%5){disc(R,x,y,1,1,'#d8ff7a33');R(x,y,1,1,'#f4ffa8')}}
+ if(dark&&w.kind!=='rain'&&w.kind!=='storm'&&w.kind!=='snow')for(let i=0;i<26;i++){const x=(i*53+Math.sin((t+i*4)/3)*5+W)%W-OX,y=130+(i*37)%(deep-140);if((t+i)%5){disc(R,x,y,1,1,'#d8ff7a33');R(x,y,1,1,'#f4ffa8')}}
  // petals in spring, leaves in autumn
- if(pal.fall)for(let i=0;i<18;i++){const y=90+(i*61+t*(1+i%2))%185,x=(i*47+Math.round(Math.sin((t+i*3)/4)*5)+t)%W;R(x,y,2,1,pal.fall)}
+ if(pal.fall)for(let i=0;i<30;i++){const y=90+(i*61+t*(1+i%2))%(deep-95),x=(i*47+Math.round(Math.sin((t+i*3)/4)*5)+t)%W-OX;R(x,y,2,1,pal.fall)}
  // weather in front of everything
- if(w.kind==='fog')for(let i=0;i<9;i++){const y=70+i*24,x=(i*97+t*(i%2?.4:-.3)+9e12)%(W+160)-80;disc(R,x,y,80,9,'rgba(214,214,230,.22)');disc(R,(x+130)%(W+160)-80,y+10,60,7,'rgba(214,214,230,.18)')}
- if(w.kind==='rain'||w.kind==='storm'){const m=Math.round(70+Math.min(1,w.precip/3)*130),slant=Math.min(3,w.wind/12);for(let i=0;i<m;i++){const y=(i*61+t*23)%H,x=((i*47-y*slant*.3)%W+W)%W;R(x,y,1,3,'#b4ccf088');R(x-slant/2,y+3,1,2,'#b4ccf066')}}
- if(w.kind==='snow')for(let i=0;i<110;i++){const y=(i*61+t*(2+i%3))%H,x=(((i*47+Math.sin((t+i)/5)*4+t*w.wind/25)%W)+W)%W;R(x,y,i%4?1:2,i%4?1:2,'#f4f7ff')}
+ g.setTransform(1,0,0,1,0,0);
+ if(w.kind==='fog')for(let i=0;i<12;i++){const y=70+i*24,x=(i*97+t*(i%2?.4:-.3)+9e12)%(W+160)-80;disc(R,x,y,80,9,'rgba(214,214,230,.22)');disc(R,(x+130)%(W+160)-80,y+10,60,7,'rgba(214,214,230,.18)')}
+ if(w.kind==='rain'||w.kind==='storm'){const m=Math.round(110+Math.min(1,w.precip/3)*200),slant=Math.min(3,w.wind/12);for(let i=0;i<m;i++){const y=(i*61+t*23)%H,x=((i*47-y*slant*.3)%W+W)%W;R(x,y,1,3,'#b4ccf088');R(x-slant/2,y+3,1,2,'#b4ccf066')}}
+ if(w.kind==='snow')for(let i=0;i<180;i++){const y=(i*61+t*(2+i%3))%H,x=(((i*47+Math.sin((t+i)/5)*4+t*w.wind/25)%W)+W)%W;R(x,y,i%4?1:2,i%4?1:2,'#f4f7ff')}
  if(w.kind==='storm'&&(t%57<1||t%57===3))R(0,0,W,H,'rgba(236,236,255,.45)');
  // damaged buildings burn and smoke until they are mended
+ g.setTransform(1,0,0,1,OX,OY);
  for(const id of o.damage||[]){const h=hits.find(x=>x.id===id);if(!h)continue;const cx_=Math.round(h.x+h.w/2),cy_=Math.round(h.y+h.h*.6);
   for(const dx of [-6,4]){const f=3+(t+dx+9)%3;R(cx_+dx,cy_-f,3,f,'#ee6426');R(cx_+dx+1,cy_-f+1,1,f-1,'#ffd24a')}
   for(let i=0;i<4;i++){const a=(t+i*3)%12;disc(R,cx_+a*.6,cy_-6-a*2,1+a/4,1+a/4,`rgba(60,52,70,${.7-a*.05})`)}}
@@ -197,6 +258,7 @@ function drawTown(cv,o){
  if(o.festival)bunting(R,t);
  if(o.lanterns)lanterns(R,t);
  if(o.fireworks)fireworks(R,t);
- if(dr&&dr.stage===4){const u=(o.ms%40000)/9000;if(u<1)g.drawImage(flyingArt(dr.color,(t>>2)%2),Math.round(250-u*300),Math.round(30+Math.sin(u*6)*8))}
- cv.hits=hits;
+ if(dr&&dr.stage===4){const u=(o.ms%40000)/9000;if(u<1)g.drawImage(flyingArt(dr.color,(t>>2)%2),Math.round(280-u*350),Math.round(30+Math.sin(u*6)*8))}
+ g.setTransform(1,0,0,1,0,0);
+ cv.hits=hits.map(h=>({...h,x:h.x+OX,y:h.y+OY}));
 }
