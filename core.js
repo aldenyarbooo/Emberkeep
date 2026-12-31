@@ -9,7 +9,8 @@ const fresh=()=>({v:2,habits:[
  {id:'e',name:'The Gnawer',type:'bad'},
  {id:'f',name:'The Whisperer',type:'bad'},
  {id:'g',name:'The Veil',type:'bad'}],log:{},why:{},notes:{},
- hero:{name:'',town:'',skin:1,hair:1,style:0},owned:{},equip:{weapon:'knife',armor:'clothes',cloak:'moss'},built:{},spent:0});
+ hero:{name:'',town:'',skin:1,hair:1,style:0},owned:{},equip:{weapon:'knife',armor:'clothes',cloak:'moss'},built:{},spent:0,
+ seed:Math.floor(Math.random()*1e9),q:[],did:{},daily:{},earned:0,hurt:{},dead:{},relics:{},seen:{},reports:[],st:{done:{},cur:null,flags:{},log:[]}});
 // older saves and backups keep their history and gain the new fields
 function upgrade(d){const f=fresh();for(const k in f)if(d[k]==null)d[k]=f[k];return d}
 let S;
@@ -44,9 +45,9 @@ Today(){
   <button class="${L[h.id]===1?'held':''}" data-a="held" data-id="${h.id}">Held</button><button class="${L[h.id]===-1?'slip':''}" data-a="slip" data-id="${h.id}">Slipped</button></div>
   ${L[h.id]===-1?`<div class="dim" style="margin-top:8px">It happens. Your held days still count. What was going on?</div><div class="chips">${TRIGGERS.map(t=>`<button class="${why.includes(t)?'on':''}" data-a="why" data-id="${h.id}" data-t="${t}">${t}</button>`).join('')}</div>`:''}</div>`};
  const sec=(title,type,fn)=>{const list=S.habits.filter(h=>h.type===type);return list.length?`<h2>${title}</h2>`+list.map(fn).join(''):''};
- return `<div class="row"><div class="dim">${back?'Yesterday · ':''}${d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div>
+ return `${back?'':banner()}<div class="row"><div class="dim">${back?'Yesterday · ':''}${d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div>
  <button data-a="day">${back?'Go to today':'Yesterday'}</button></div>${back?'':eventCard()}
- ${sec('Quests','good',good)}${sec('Prayer','prayer',good)}${sec('Shadows','bad',bad)}
+ ${sec('Daily deeds','good',good)}${sec('Prayer','prayer',good)}${sec('Shadows','bad',bad)}
  <h2>Note</h2><textarea id="note" placeholder="What helped or got in the way? (optional)">${esc(S.notes[k]||'')}</textarea>`;
 },
 Progress(){
@@ -70,21 +71,22 @@ Habits(){
  <input id="name" placeholder="Name" maxlength="40" value="${esc(h.name)}">
  <div class="row" style="margin:8px 0"><select id="type">${opt('good','Good habit',h.type)}${opt('prayer','Prayer',h.type)}${opt('bad','Habit to stop',h.type)}</select>
  <select id="goal">${[1,2,3,4,5,6,7].map(n=>opt(n,n===7?'Daily':n+'× a week',h.goal||7)).join('')}</select></div>
- <div class="dim" style="margin-bottom:8px">The goal is ignored for habits to stop.</div>
+ <label class="dim">In the game it builds<select id="feeds">${['might','lore','wits','spirit'].map(a=>opt(a,SKILLS[a],h.name?feedOf({...h,type:h.type==='bad'?'good':h.type}):'wits')).join('')}</select></label>
+ <div class="dim" style="margin:8px 0">Habits to stop always build Resolve, and ignore the goal. A slip never takes anything away.</div>
  <button class="main" data-a="savehabit">Save</button>
  ${editing?'<div class="row" style="margin-top:8px"><button data-a="cancel">Cancel</button><button data-a="del">Delete habit</button></div>':''}</div>
  <h2>Backup</h2><div class="card"><div class="dim" style="margin-bottom:8px">Your history lives only on this phone. Save a backup now and then to Files. The backup is readable, so keep it somewhere private.</div>
  <div class="row"><button data-a="export">Save backup</button><button data-a="import">Restore</button></div></div>`;
 }};
 
-const TABS={tasks:'Tasks',town:'Town',character:'Hero',shop:'Shop',story:'Story'};
+const TABS={tasks:'Tasks',quests:'Quests',town:'Town',character:'Hero',shop:'Shop',story:'Story'};
 const views={
  tasks:()=>`<div class="seg">${Object.keys(taskViews).map(n=>`<button class="${n===sub?'on':''}" data-a="sub" data-id="${n}">${n}</button>`).join('')}</div>${taskViews[sub]()}`
 };
 function render(){
  $('#top').innerHTML=`<h1>${tab==='tasks'?(sub==='Today'?(back?'Yesterday':'Today'):sub):TABS[tab]}</h1><span class="gold" aria-label="${gold()} gold"><span class="coin"></span>${gold()}</span>`;
  $('#view').innerHTML=views[tab]();
- $('#nav').innerHTML=Object.entries(TABS).map(([id,n])=>`<button class="${id===tab?'on':''}" data-a="tab" data-id="${id}">${navIcon(id)}${n}</button>`).join('');
+ $('#nav').innerHTML=Object.entries(TABS).map(([id,n])=>`<button class="${id===tab?'on':''}" data-a="tab" data-id="${id}">${navIcon(id)}${n}${badge(id)}</button>`).join('');
  paint();
 }
 document.addEventListener('click',e=>{
@@ -104,7 +106,7 @@ document.addEventListener('click',e=>{
  else if(a==='cancel')editing=null;
  else if(a==='savehabit'){
   const name=$('#name').value.trim();if(!name)return;
-  const data={name,type:$('#type').value,goal:+$('#goal').value};
+  const data={name,type:$('#type').value,goal:+$('#goal').value,feeds:$('#feeds').value};
   const h=S.habits.find(x=>x.id===editing);
   h?Object.assign(h,data):S.habits.push({id:'h'+Date.now(),...data});
   editing=null;save();

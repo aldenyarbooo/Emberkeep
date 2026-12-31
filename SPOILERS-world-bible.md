@@ -42,7 +42,7 @@ Every working costs a memory, chosen by the magic, not the caster. Small working
 - **Brannoc**, Skarn exile, recruitable later.
 - **Sefa**, Hollin child who remembers things that have not happened.
 
-## Act I: The Name Under the Fire (to be written)
+## Act I: The Name Under the Fire (written: see story.js)
 1. A stone under the campfire bears a Vhal crest and a scratched-out name.
 2. Branch: show it to Orrin (he hides his recognition), sell it to Pip (Gleaners arrive), or rebury it (Sefa arrives).
 3. Kestra's hunt finds a felled marked tree. Someone else is digging.

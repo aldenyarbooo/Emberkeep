@@ -60,7 +60,7 @@ function paintMap(places,state){
 }
 const REGIONS=[[470,105,'THE HOARFANGS'],[235,625,'THE MOSSDEEP'],[720,285,'VHAL'],[830,750,'SALT CROWNS']];
 // view: {x, y, w} in world units. Labels are drawn at screen size so they stay readable.
-function drawMap(cv,view,places,state,picked){
+function drawMap(cv,view,places,state,picked,movers=[]){
  const dpr=window.devicePixelRatio||1,cw=Math.round(cv.clientWidth*dpr),ch=Math.round(cw*.76);
  if(!cw)return;
  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
@@ -85,6 +85,7 @@ function drawMap(cv,view,places,state,picked){
   else marker(x,y,['..o..','.owo.','orrro','.oro.','..o..'],ink);
   names.push([rank(p),p.n,x,y+8*dpr]);
  }
+ for(const t of movers){const x=X(t.x),y=Y(t.y);marker(x,y,['.ooo.','owwwo','oweeo','.oeo.','oeeeo','.o.o.'],ink);names.push([-1,t.n,x,y+7*dpr])}
  names.sort((a,b)=>a[0]-b[0]).forEach(([,n,x,y])=>text(n,x,y,13,'#fff2cf'));
  for(const [x,y,t] of REGIONS)text(t,X(x),Y(y),15,'#c8bce0');
 }

@@ -22,7 +22,7 @@ const CLOAKS={
 const BUILDINGS={
  longhouse:{n:'Longhouse Tavern',c:12,d:'A real roof, a hot hearth and room for others.',lore:['The Quiet','Three hundred and twelve years ago the empire of Vhal fell silent in a single night. Nobody agrees why. Stranger still, nobody’s grandmother has a story about it.']},
  palisade:{n:'Palisade',c:18,d:'Sharpened timber against the dark.',lore:['The Mossdeep','The oldest trees carry a white mark. Forest law says they are never cut. The law is older than anyone who enforces it.']},
- lodge:{n:'Hunters’ lodge',c:20,d:'Draws a hunter to your town. Timed hunts arrive in the next update.',lore:['The Hollow Stair','Kestra says there is a stair west of camp that goes down farther than a rope can measure. She will not say how she knows.']},
+ lodge:{n:'Hunters’ lodge',c:20,d:'Draws a hunter to your town. Send her on quests, or take her with you.',lore:['The Hollow Stair','Kestra says there is a stair west of camp that goes down farther than a rope can measure. She will not say how she knows.']},
  herbs:{n:'Herbalist’s hut',c:25,d:'Draws a healer to your town.',lore:['The Tithe','Magic in Orrowen is paid for with memory. A small working may take the smell of rain. A great one may take your mother’s face.']},
  smithy:{n:'Smithy',c:30,d:'Unlocks stronger weapons and armor.',lore:['Vhal steel','Smiths can still rework imperial steel, but none can make it. Every blade bears a place where a name was filed away.']},
  watch:{n:'Watchtower',c:35,d:'Reveals more of the map.',lore:['The Hoarfangs','The Skarn clans of the high holds recite their ancestors aloud each night. They will trade iron, but never write anything down.']},
@@ -42,16 +42,16 @@ const PLACES=[
  {id:'ilvane',n:'Port Ilvane',x:778,y:575,by:'trade',rumor:'A queen across the water is buying relics.',d:'White harbor walls, crowded docks and a palace with its shutters closed.'},
  {id:'gull',n:'Gullmarket',x:878,y:655,by:'trade',d:'A floating market where anything can be bought, including, some say, a memory.'},
  {id:'spire',n:'The Nameless Spire',x:868,y:148,rumor:'A mark on one old map, scratched over many times.'}];
-const EVENTS=[ // title, text, quests needed (0 = a gift), gold
+const EVENTS=[ // title, text, deeds needed (0 = a gift), gold
  ['A coin in the roots','You dig up an old imperial penny. The face has been filed off.',0,1],
  ['A peddler passes through','He overpays for your spare furs and leaves quickly.',0,2],
  ['A quiet day','Woodsmoke, birdsong and no bad news.',0,0],
  ['A stray hound','It decides your fire is its fire now.',0,0],
- ['Strange tracks','Something big circled your camp last night. Finish 2 quests to set a proper watch.',2,3],
- ['A bitter night','Frost creeps toward the fire. Finish 1 quest to keep it fed.',1,2],
- ['Fallen timber','A storm-felled trunk blocks the spring. Finish 2 quests to clear it.',2,2],
- ['Wolves at the edge','Finish 3 quests to drive them back into the trees.',3,4],
- ['Lights in the wood','Pale lamps, moving together. Finish 2 quests to keep your nerve.',2,3],
+ ['Strange tracks','Something big circled your camp last night. Finish 2 deeds to set a proper watch.',2,3],
+ ['A bitter night','Frost creeps toward the fire. Finish 1 deed to keep it fed.',1,2],
+ ['Fallen timber','A storm-felled trunk blocks the spring. Finish 2 deeds to clear it.',2,2],
+ ['Wolves at the edge','Finish 3 deeds to drive them back into the trees.',3,4],
+ ['Lights in the wood','Pale lamps, moving together. Finish 2 deeds to keep your nerve.',2,3],
  ['The river gives','A crate washes up at Heron Ford.',0,2]];
 const PROLOGUE=[
  'You did not choose the Mossdeep. After the lowland harvests failed you walked up the river alone, and when your legs would go no farther, you stopped beneath an oak too large to see around.',

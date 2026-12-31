@@ -102,9 +102,10 @@ function drawTown(cv,o){
  // tiny people stroll the paths
  const folk=(x,y,c,h)=>{P(x-1,y+4,4,1,'#00000050');P(x,y,2,2,'#f0b890');P(x,y,2,1,h);P(x,y+2,2,2,c);P(x+(t%2),y+4,1,1,'#3a2418')};
  const walk=(a,z,off)=>{const u=Math.abs(((t+off)%48)/24-1);return a+(z-a)*u};
- folk(walk(108,132,0),188,o.hero.cloak,o.hero.hair);
- if(b.lodge)folk(walk(134,170,12),walk(181,180,12),'#9a5c30','#2b1c18');
- if(b.herbs)folk(walk(80,110,30),walk(188,183,30),'#4450a0','#e8e6e4');
+ const away=o.away||{};
+ if(!away.hero)folk(walk(108,132,0),188,o.hero.cloak,o.hero.hair);
+ if(b.lodge&&!away.kestra)folk(walk(134,170,12),walk(181,180,12),'#9a5c30','#2b1c18');
+ if(b.herbs&&!away.orrin)folk(walk(80,110,30),walk(188,183,30),'#4450a0','#e8e6e4');
  L.globalCompositeOperation='source-atop';
  if(night)P(0,0,W,H,n<3?'rgba(16,20,68,.42)':'rgba(16,20,68,.5)');else if(dusk)P(0,0,W,H,'rgba(150,60,110,.2)');else P(0,0,W,H,w.cloud>75?'rgba(30,34,60,.26)':'rgba(44,26,80,.14)');
  L.globalCompositeOperation='source-over';g.drawImage(land,0,0);
