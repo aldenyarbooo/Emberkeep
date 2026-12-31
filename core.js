@@ -112,6 +112,7 @@ function render(){
  finishBuilds();
  mailCheck();
  raidTick();
+ if(tab!=='town')document.body.classList.remove('fullmap','placeup');
  const theme=tab==='story'&&ssub==='quests'?'quests':tab;
  document.body.dataset.tab=theme;
  document.querySelector('meta[name=theme-color]').content=THEMES[theme].head;

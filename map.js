@@ -503,7 +503,7 @@ function fog(places,state){
 // view: {x, y, w} in world units. Labels are drawn at screen size so they stay readable.
 return function drawMap(cv,view,places,state,picked,movers=[],work=false){
  latest=[cv,view,places,state,picked,movers,work];
- const dpr=window.devicePixelRatio||1,cw=Math.round(cv.clientWidth*dpr),ch=Math.round(cw*.76);
+ const dpr=window.devicePixelRatio||1,cw=Math.round(cv.clientWidth*dpr),ch=Math.round(document.body.classList.contains('fullmap')?cv.clientHeight*dpr:cw*.76);
  if(!cw)return;
  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
  const g=cv.getContext('2d'),k=cw/view.w,X=x=>(x-view.x)*k,Y=y=>(y-view.y)*k,wide=view.w>2400,huge=view.w>4800;
@@ -517,6 +517,7 @@ return function drawMap(cv,view,places,state,picked,movers=[],work=false){
   g.imageSmoothingEnabled=k<L.ppu*.95;
   const t0=performance.now();let left_=0,made=0;
   const j0=Math.max(0,Math.floor((view.y-MAP_Y)/SPAN)),j1=Math.min(Math.ceil(MAP_H/SPAN)-1,Math.floor((view.y+ch/k-MAP_Y)/SPAN)),i0=Math.max(0,Math.floor((view.x-MAP_X)/SPAN)),i1=Math.min(Math.ceil(MAP_W/SPAN)-1,Math.floor((view.x+view.w-MAP_X)/SPAN));
+  L.keep=Math.max(30,Math.min(64,(i1-i0+3)*(j1-j0+3))); // a tall full screen view needs more squares kept
   for(let j=j0;j<=j1;j++)
    for(let i=i0;i<=i1;i++){
     if(!L.tiles.has(i+','+j)){if(made&&performance.now()-t0>60){left_++;continue}made++}

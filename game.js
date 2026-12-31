@@ -82,9 +82,9 @@ views.town=()=>{
  ${Object.entries(S.building).map(siteCard).join('')}
  <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?'Updates when online':'Real weather and exact sun and moon. Sends a rough location to Open-Meteo.'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
  <h2>Residents</h2>${residents(k)}${monumentList()}
- <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas></div>
+ <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas><button id="mapx" data-g="mapclose" aria-label="Close the full screen map">×</button></div>
  <div class="row" style="margin:6px 0"><button data-g="world">Whole world</button><button data-g="homeview">Home</button><span class="grow"></span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
- <div class="dim" style="margin-bottom:8px">Drag to explore, pinch to zoom, tap a mark. ${mapped()}</div>
+ <div class="dim" style="margin-bottom:8px">Tap the map to fill the screen. Drag to explore, pinch to zoom. ${mapped()}</div>
  <div class="card" id="place">${placeInfo()}</div>
  <h2>Build</h2>${Object.entries(BUILDINGS).filter(([id,b])=>revealed('built',id,b)).map(buildCard).join('')}${Object.entries(BUILDINGS).some(([id,b])=>!revealed('built',id,b))?unknown():''}`;
 };
@@ -140,22 +140,38 @@ function buy(type,id){
   save();render();if(work)scrollTo(0,0);
  });
 }
+// the map fills the screen after a tap, until the × is pressed
+const isFull=()=>document.body.classList.contains('fullmap');
+const mapTall=()=>{const c=$('#mapc');return isFull()&&c&&c.clientWidth?c.clientHeight/c.clientWidth:.76}; // height over width
+let openedAt=0;
+function fullMap(on){
+ const c=$('#mapc');if(!c||on===isFull())return;
+ const wide=c.clientWidth,cx=map.x+map.w/2,cy=map.y+map.w*mapTall()/2;
+ document.body.classList.toggle('fullmap',on);document.body.classList.remove('placeup');
+ // the same spot stays in the middle, at the same size
+ const w=Math.max(90,Math.min(MAP_W,map.w*c.clientWidth/wide));
+ map={x:cx-w/2,y:cy-w*mapTall()/2,w};
+ if(on)openedAt=Date.now();
+ panned(0,0);
+}
+// the tap that opens the map must not also press whatever appears under the finger
+document.addEventListener('click',e=>{if(isFull()&&Date.now()-openedAt<350){e.stopPropagation();e.preventDefault()}},true);
 function zoom(f,cx=.5,cy=.5){
  const w=Math.max(90,Math.min(MAP_W,map.w*f));
- map={x:map.x+(map.w-w)*cx,y:map.y+(map.w-w)*.76*cy,w};
+ map={x:map.x+(map.w-w)*cx,y:map.y+(map.w-w)*mapTall()*cy,w};
  panned(0,0);
 }
 function panned(dx,dy){
  // keep inside the painted world, centred when the view is wider than it
  const fit=(v,lo,hi,size)=>size>hi-lo?(lo+hi-size)/2:Math.max(lo,Math.min(hi-size,v));
  map.x=fit(map.x+dx,MAP_X,MAP_X+MAP_W,map.w);
- map.y=fit(map.y+dy,MAP_Y,MAP_Y+MAP_H,map.w*.76);
+ map.y=fit(map.y+dy,MAP_Y,MAP_Y+MAP_H,map.w*mapTall());
  showMap();
 }
 const showMap=()=>{const c=$('#mapc');if(c)drawMap(c,map,PLACES,placeState,picked,travellers(),Object.keys(S.building).length>0)};
 const fingers=new Map();let moved=0;
 document.addEventListener('pointerdown',e=>{
- if(!e.target.closest('#map'))return;
+ if(!e.target.closest('#map')||e.target.closest('button'))return;
  if(!fingers.size)moved=0;else moved=99;
  fingers.set(e.pointerId,[e.clientX,e.clientY]);
 });
@@ -174,7 +190,10 @@ const lift=e=>{
  const box=$('#mapc').getBoundingClientRect(),k=box.width/map.w;
  let best=null,far=28;
  for(const p of PLACES){if(placeState(p)==='hidden')continue;const d=Math.hypot(box.left+(p.x-map.x)*k-e.clientX,box.top+(p.y-map.y)*k-e.clientY);if(d<far){far=d;best=p}}
- if(best){picked=best.id;$('#place').innerHTML=placeInfo();showMap()}
+ if(best){picked=best.id;$('#place').innerHTML=placeInfo()}
+ if(!isFull())fullMap(true);
+ document.body.classList.toggle('placeup',!!best);
+ if(best)showMap();
 };
 document.addEventListener('pointerup',lift);
 document.addEventListener('pointercancel',lift);
@@ -220,6 +239,7 @@ document.addEventListener('click',e=>{
  else if(g==='zin'){zoom(.75);return}
  else if(g==='zout'){zoom(1.33);return}
  else if(g==='world'){map={x:MAP_X,y:MAP_Y,w:MAP_W};panned(0,0);return}
+ else if(g==='mapclose'){fullMap(false);return}
  else if(g==='homeview'){map=homeView();picked='home';$('#place').innerHTML=placeInfo();panned(0,0);return}
  else if(g==='skyoff'){sky={};keepSky()}
  else if(g==='skyon'){navigator.geolocation.getCurrentPosition(p=>{sky={at:[p.coords.latitude.toFixed(1),p.coords.longitude.toFixed(1)]};keepSky();render();weather(true)},()=>tell('Location was not allowed, so the sky follows the clock only.'));return}
