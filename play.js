@@ -28,7 +28,8 @@ const die=who=>{S.dead[who]=true;S.q=S.q.filter(q=>q.who!==who)};
 const give=id=>{S.owned[id]=true;if(ARTIFACTS[id]&&!S.equip.art)S.equip.art=id};
 const relic=id=>{S.relics[id]=true};
 const see=id=>{S.seen[id]=true};
-const busy=who=>S.q.find(q=>q.who===who);
+// out on a quest, or away with the story
+const busy=who=>S.q.find(q=>q.who===who)||([S.trip,S.at].some(t=>t&&t.who.includes(who))?{id:'trip',who}:undefined);
 const people=()=>['hero',K()&&'kestra',O()&&'orrin',BR()&&'brannoc'].filter(Boolean);
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const die6=seed=>1+hash(seed)%6;
@@ -208,7 +209,7 @@ const questsView=()=>{
  const free=!busy(sender),today=key(day(0));
  const card=q=>{
   const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
-  const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Again tomorrow':'';
+  const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+(busy(sender).id==='trip'?' away with the story':' away'):!rest&&wounded(sender)?'Wounded':used?'Again tomorrow':'';
   return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':q.chain||(JOBS.includes(q)||/^e\d$/.test(q.id)?'job':q.id)))}<div class="grow"><b>${q.n}</b>${JOBS.includes(q)?`<div class="kind">Small job · ${SLOT_NAMES[q.t]}</div>`:''}${q.chain?`<div class="kind">Quest chain · ${q.cname} · ${q.part} of ${q.parts}</div>`:''}${q.ch?`<div class="kind">${q.need?'Story · the chapter waits on this':'Story · extra, gone when the chapter ends'}. Go well for +1 in it.</div>`:wanted(q.id)?'<div class="kind">Story · the chapter waits on this</div>':''}
   <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')+(longShot(odds)?tag('o1','+'+longShot(odds)+' gold if it works'):'')}</div></div>
   ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div>
@@ -240,7 +241,7 @@ const habitsToday=()=>S.habits.filter(h=>val(h,0)===1).length;
 const readToday=()=>Object.entries(S.st.done).some(([id,v])=>{const c=chapterById(id);return v.d===key(day(0))&&c&&(!c.side||c.daily)});
 const slot=()=>!readToday()&&habitsToday()>=habitsNeeded();
 function waiting(c){
- const out=[],left_=habitsNeeded()-habitsToday();
+ const out=S.trip&&S.trip.back?['Get home from the road']:[],left_=habitsNeeded()-habitsToday();
  if(readToday())out.push('The next piece arrives tomorrow');
  else if(left_>0)out.push(`${left_} more habit${left_>1?'s':''} today`);
  if(c.build&&!S.built[c.build])out.push('Build the '+BUILDINGS[c.build].n);
@@ -249,15 +250,16 @@ function waiting(c){
  return out;
 }
 const sideReady=()=>CHAPTERS.filter(c=>c.side&&!S.st.done[c.id]&&c.when()&&(!c.daily||slot()));
-const storyReady=()=>!!S.st.cur||(nextMain()&&!waiting(nextMain()).length)||sideReady().length>0;
+const storyReady=()=>S.trip?arrivedNow():!!S.st.cur||(nextMain()&&!waiting(nextMain()).length)||sideReady().length>0;
 function enter(ch,id){
+ if(journeyFor(ch,id))return;
  const n=ch.nodes[id];S.st.cur.node=id;
  if(n.fx)n.fx();
- if(n.end){const k=key(day(0));S.st.done[ch.id]={d:k,lit:Object.values(S.log[k]||{}).includes(1)};S.st.log.push([ch.n,n.sum()||''])
+ if(n.end){goHome();const k=key(day(0));S.st.done[ch.id]={d:k,lit:Object.values(S.log[k]||{}).includes(1)};S.st.log.push([ch.n,n.sum()||''])
   const next=nextMain();if(!ch.side&&next&&next.quest)metQuest(next)}
 }
 function begin(id){
- const c=chapterById(id);if(!c||S.st.cur||S.st.done[id]||(c.side?!c.when()||(c.daily&&!slot()):c!==nextMain()||waiting(c).length))return;
+ const c=chapterById(id);if(!c||S.st.cur||S.trip||(tripDef(c,c.start)&&tripWaits(tripDef(c,c.start)).length)||S.st.done[id]||(c.side?!c.when()||(c.daily&&!slot()):c!==nextMain()||waiting(c).length))return;
  S.st.cur={ch:id,node:c.start,note:''};enter(c,c.start);save();
 }
 function checkScore(c){const [a]=c.chk;return 1+skill(a)+gear(a)+(carrying('unlit')?1:0)+(S.clear===key(day(0))?3:0)+(c.ally&&here(c.ally)&&!wounded(c.ally)?2:0)+(c.ally!=='kestra'&&B('longhouse')&&a==='spirit'?1:0)+(B('palisade')&&S.st.cur.ch==='c5'?2:0)-(wounded('hero')?2:0)+(a==='spirit'?lv('shrine'):0)+(a==='lore'?lv('archive'):0)+(rested()?1:0)+(S.prep[S.st.cur.ch]||0)+(S.dragon&&dragonStage()>=4?1:0)}
@@ -267,9 +269,11 @@ function pick(i,sure){
  const cur=S.st.cur,ch=cur&&chapterById(cur.ch),c=ch&&(ch.nodes[cur.node].c||[])[i];
  if(!c||(c.if&&!c.if())||(c.cost&&gold()<c.cost))return;
  if(c.grim&&!sure){ask('Someone’s life may depend on this. Are you sure?',()=>{pick(i,true);render();scrollTo(0,0)});return}
- if(c.cost)S.spent=(Number(S.spent)||0)+c.cost;
  let to=c.to,note='You chose: '+c.l;
  if(c.chk){const won=passes(c,die6(S.seed+':'+cur.ch+':'+cur.node+':'+i));to=c.chk[won?2:3];note+=' · '+SKILLS[c.chk[0]]+(won?' held':' was not enough')}
+ const trip=tripDef(ch,to),out=trip?tripWaits(trip):[];
+ if(out.length){tell('This means leaving camp, and '+joinNames(out.map(w=>w==='hero'?'you are':NAMES[w]+' is'))+' still out on a quest. Come back to this when everyone is home.');return}
+ if(c.cost)S.spent=(Number(S.spent)||0)+c.cost;
  if(c.fx)c.fx();
  cur.note=note;enter(ch,to);save();
 }
@@ -322,6 +326,7 @@ function questRow(q,extra,ok=!!S.did[q.id]){
 const extraRows=c=>STORY_QUESTS.filter(q=>!q.need&&q.ch===c.id).map(q=>questRow(q,true)).join('');
 function lockedCard(c){
  const i=MAIN.indexOf(c),need_=[];
+ if(S.trip)need_.push('<div class="need"><div class="grow">You are still on the road home.</div></div>');
  const have=Math.min(habitsNeeded(),habitsToday());
  if(readToday())need_.push('<div class="need"><div class="grow">You have read today’s piece. The next arrives tomorrow.</div></div>');
  else need_.push(`<div class="need ${have>=habitsNeeded()?'met':''}"><div class="grow">Habits done today<div class="pips">${Array.from({length:habitsNeeded()},(_,k)=>`<i class="${k<have?'done':''}"></i>`).join('')}</div></div><span>${have} / ${habitsNeeded()}</span></div>`);
@@ -333,16 +338,16 @@ function lockedCard(c){
 const storyView=()=>{
  let main='';
  const c=S.st.cur?chapterById(S.st.cur.ch):null,next=nextMain();
- if(S.st.cur)main=chapterCard();
+ if(S.st.cur)main=onRoad()?journeyCard():chapterCard();
  if(!S.st.cur){
   if(!next)main='<div class="card story"><div class="chap">The end, for now<b>Act II is complete</b></div><p>Act III has not been written into the world yet. Your keeper, your choices and your dead will be remembered.</p></div>';
   else if(waiting(next).length)main=lockedCard(next);
-  else main=`<div class="card story"><div class="chap">${chapterNo(next)}<b>${next.n}</b></div>${picture(next.id,next.start)}${extraRows(next)}<button class="main" data-p="begin" data-id="${next.id}">Begin</button></div>`;
-  main+=sideReady().map(s=>`<div class="card event row"><div class="grow"><div class="dim">${s.book||'A quieter tale'}</div><b>${s.n}</b></div><button data-p="begin" data-id="${s.id}">Listen</button></div>`).join('');
+  else main=`<div class="card story"><div class="chap">${chapterNo(next)}<b>${next.n}</b></div>${picture(next.id,next.start)}${extraRows(next)}${tripDef(next,next.start)?setOutCard(next):`<button class="main" data-p="begin" data-id="${next.id}">Begin</button>`}</div>`;
+  main+=S.trip?'':sideReady().map(s=>tripDef(s,s.start)?`<div class="card story"><div class="chap">${s.book||'A quieter tale'}<b>${s.n}</b></div>${setOutCard(s)}</div>`:`<div class="card event row"><div class="grow"><div class="dim">${s.book||'A quieter tale'}</div><b>${s.n}</b></div><button data-p="begin" data-id="${s.id}">Listen</button></div>`).join('');
  }
  const found=Object.keys(RELICS).filter(r=>S.relics[r]),lore=Object.entries(BUILDINGS).filter(([id])=>S.built[id]);
  const entry=(t,x)=>`<div class="entry"><b>${t}</b><div class="dim">${x}</div></div>`;
- return progress(c&&!c.side?c:next)+(S.st.cur?'':mailCard())+main+'<h2>Your book</h2>'
+ return progress(c&&!c.side?c:next)+(S.st.cur?'':homeCard()+mailCard())+main+'<h2>Your book</h2>'
  +(S.st.log.length?fold('journal','Journal · '+S.st.log.length,S.st.log.slice().reverse().map(([t,x])=>entry(esc(t),esc(x))).join('')):'')+letterFold()
  +fold('relics','Curiosities · '+found.length+' of '+Object.keys(RELICS).length,found.length?found.map(r=>entry(RELICS[r][0],RELICS[r][1])).join(''):'<div class="dim">Quests and choices turn things up.</div>')
  +fold('lore','Lore of the world · '+lore.length,lore.length?lore.map(([,b])=>entry(b.lore[0],b.lore[1])).join(''):'<div class="dim">Build in the Town tab to learn more about the world.</div>')
@@ -359,17 +364,17 @@ const skillsCard=()=>'<h2>Strengths</h2><div class="card">'+Object.entries(SKILL
   +'<div class="dim">Ranks never go down. A +1 means you showed up on four of the last seven days.</div></div>';
 function banner(){
  const back_=S.q.filter(r=>Date.now()>=r.t1).length;
- return extrasBanner()+Object.keys(S.newBuilt).filter(id=>BUILDINGS[id]).map(id=>`<div class="card event row"><span class="grow">${BUILDINGS[id].n}: ${lv(id)>1?'now level '+lv(id):'building finished'}.</span><button data-a="tab" data-id="town">See</button></div>`).join('')
+ return (arrivedNow()?`<div class="card event row"><span class="grow">You have reached ${S.trip.name}.</span><button data-p="go" data-id="story">Read</button></div>`:'')+extrasBanner()+Object.keys(S.newBuilt).filter(id=>BUILDINGS[id]).map(id=>`<div class="card event row"><span class="grow">${BUILDINGS[id].n}: ${lv(id)>1?'now level '+lv(id):'building finished'}.</span><button data-a="tab" data-id="town">See</button></div>`).join('')
   +(back_?`<div class="card event row"><span class="grow">${back_>1?back_+' quests are':'A quest is'} waiting to be collected.</span><button data-p="go" data-id="quests">See</button></div>`:'')
-  +(storyReady()?'<div class="card event row"><span class="grow">The story is waiting for you.</span><button data-p="go" data-id="story">Read</button></div>':'');
+  +(storyReady()&&!S.trip?'<div class="card event row"><span class="grow">The story is waiting for you.</span><button data-p="go" data-id="story">Read</button></div>':'');
 }
 const badge=id=>(id==='story'&&(questsReady()||storyReady()||!!S.mail.open))||(id==='town'&&Object.keys(S.newBuilt).length)?'<b class="badge"></b>':'';
 // little travellers on the world map
 function travellers(){
  const home=PLACES[0];
- return S.q.map(r=>{const q=questById(r.id);if(!q||r.id==='rest'||Date.now()>=r.t1)return null;
+ return [...journeyTravellers(),...S.q.map(r=>{const q=questById(r.id);if(!q||r.id==='rest'||Date.now()>=r.t1)return null;
   const spot=Array.isArray(q.at)&&widen(...q.at),to=spot?{x:spot[0],y:spot[1]}:PLACES.find(p=>p.id===q.at),p=(Date.now()-r.t0)/(r.t1-r.t0),u=p<.5?p*2:(1-p)*2;
-  return{x:home.x+(to.x-home.x)*u,y:home.y+(to.y-home.y)*u,n:NAMES[r.who]}}).filter(Boolean);
+  return{x:home.x+(to.x-home.x)*u,y:home.y+(to.y-home.y)*u,n:NAMES[r.who]}}).filter(Boolean)];
 }
 
 document.addEventListener('click',e=>{

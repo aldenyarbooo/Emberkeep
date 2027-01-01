@@ -33,3 +33,6 @@ Dark and epic. Plant clues at least two chapters before a twist. Choices have la
 
 ## Working with the player
 When they say not to start, discuss only. Otherwise build and publish. Plain words, spoiler-free reports, no screenshots of locked or later content. Be efficient.
+
+## Journeys
+`journeys.js`: a chapter node listed in `TRIPS` (key `chapter.node`) is reached on foot before it is read. State: `S.trip` (walking), `S.at` (arrived, chapter open). `busy()` covers both. A new chapter or book that leaves camp needs a `TRIPS` entry; road moments are in `ROAD`.
