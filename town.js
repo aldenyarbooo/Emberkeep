@@ -9,26 +9,23 @@ function skyPos(ms,lat,lon,body){
  const Ha=(280.16+360.9856235*d+lon)*rad-ra,p=lat*rad;
  return{alt:Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(Ha))/rad,az:Math.atan2(Math.sin(Ha),Math.cos(Ha)*Math.sin(p)-Math.tan(dec)*Math.cos(p))/rad,l};
 }
-function skyLayer(R,t,sun,moon,night,dusk,w){
- const grey=w.cloud>75,W=VW;
+function skyLayer(R,t,sun,moon,night,dusk,w,g){
+ const grey=w.solid>75,W=VW;
  const bands=night?(grey?['#12141f','#181a28','#1f2231','#27293a','#2f3244','#383b4e']:['#0a0d26','#0f1332','#161a40','#1f2450','#2a2f60','#353a70'])
   :sun.alt<1?(grey?['#2a2a44','#3c3854','#524662','#6a546c','#836470','#9a7874']:['#262458','#3f336c','#6b4278','#a5527a','#d96d68','#f29a5e'])
   :dusk?(grey?['#46506e','#5a6280','#74748c','#908694','#aa9a98','#c0ae9c']:['#3f5e9c','#6a78b0','#9c8ab0','#d0969a','#eeab7c','#ffd08a'])
   :(grey?['#5c6c8c','#6c7c9a','#7e8eaa','#92a2bc','#aab8cc','#c4d0de']:['#3b7bd4','#4b91e2','#60a7ec','#7cbcf2','#9dd2f6','#c6e8fb']);
  bands.forEach((c,i)=>{R(0,i*13,W,i>4?40+OY:13,c);if(i)for(let x=0;x<W;x+=2){R(x,i*13-1,1,1,c);if(x%4===0)R(x+1,i*13-3,1,1,c)}});
- if(night){const r=rnd(5),n=Math.round(110*Math.max(0,1-w.cloud/90));for(let i=0;i<n;i++){const x=r()*W,y=r()*(70+OY),tw=(i+t)%11;if(tw)R(x,y,1,1,i%4?'#9aa2cc':'#fff');if(i%17===0&&tw){R(x-1,y,3,1,'#cfd6ff');R(x,y-1,1,3,'#cfd6ff')}}}
+ if(night){const r=rnd(5),n=Math.round(110*Math.max(0,1-w.solid/90));for(let i=0;i<n;i++){const x=r()*W,y=r()*(70+OY),tw=(i+t)%11;if(tw)R(x,y,1,1,i%4?'#9aa2cc':'#fff');if(i%17===0&&tw){R(x-1,y,3,1,'#cfd6ff');R(x,y-1,1,3,'#cfd6ff')}}}
  // low in the sky means it sits behind the mountains, so it rises and sets over them
  const place=p=>[W/2+p.az/125*(W/2-12),60+OY-p.alt*.66];
- if(sun.alt>-4){const [x,y]=place(sun),low=sun.alt<9;
+ if(sun.alt>-4&&w.kind!=='storm'){const [x,y]=place(sun),low=sun.alt<9;
   if(w.cloud>85){disc(R,x,y,9,9,'#ffffff1c');disc(R,x,y,6,6,'#d8d4c8aa')}
   else{disc(R,x,y,14,14,'#ffffff14');disc(R,x,y,11,11,'#ffffff22');disc(R,x,y,8,8,low?'#ff9d52':'#ffdf6a');disc(R,x-1,y-1,5,5,low?'#ffbd70':'#ffef9e');disc(R,x-2,y-2,2,2,'#fffbe0')}}
- if(moon.alt>-4){const [x,y]=place(moon),ph=((moon.l-sun.l)/rad%360+360)%360,k=Math.cos(ph*rad),mx=Math.round(x),my=Math.round(y);if(night)disc(R,mx,my,11,11,'#aab4ff12');
+ if(moon.alt>-4&&w.kind!=='storm'){const [x,y]=place(moon),ph=((moon.l-sun.l)/rad%360+360)%360,k=Math.cos(ph*rad),mx=Math.round(x),my=Math.round(y);if(night)disc(R,mx,my,11,11,'#aab4ff12');
   for(let j=-8;j<=8;j++){const s=Math.round(Math.sqrt(72-j*j));for(let i=-s;i<=s;i++){const lit=ph<180?i>=k*s:i<=-k*s,cr=((i+3)**2+(j+2)**2<6)||((i-2)**2+(j-3)**2<4)||((i-4)**2+(j+3)**2<3);if(lit)R(mx+i,my+j,1,1,cr?'#cbc4b4':i>4?'#e2dccb':'#f6f1df');else if(night)R(mx+i,my+j,1,1,'#2f3665')}}}
- // as many clouds as the real sky has, blown along by the real wind
- const n=Math.round(w.cloud/100*17),dark=w.kind==='storm'||w.kind==='rain';
- const c=night?(dark?['#1e2138','#2a2d46']:['#2d3359','#3a416c']):dusk?['#e2a9ae','#fbd3c4']:dark?['#6a7084','#868ca0']:grey?['#b4bac8','#d4d8e2']:['#cfe2f4','#ffffff'];
- for(let i=0;i<n;i++){const s=.55+(i*7%5)*.17,x=(i*83+t*(.08+w.wind/70)*(1+i%3*.3))%(W+70)-35,y=8+i*31%(44+OY);
-  disc(R,x,y+4,20*s,4,c[0]);disc(R,x,y+2,19*s,4,c[1]);disc(R,x-7*s,y-1,9*s,6*s,c[1]);disc(R,x+7*s,y-3,11*s,8*s,c[1]);disc(R,x+16*s,y+2,7*s,3,c[1])}
+ drawClouds(g,t,w,sun,moon,place,night);
+ const dark=w.kind==='storm'||w.kind==='rain';
  if(!night&&!dark&&w.kind!=='snow')[[0,30],[9,35],[20,27]].forEach(([dx,y])=>{const x=(t*2+dx+190)%(W+20)-10,f=(t+dx)%4<2?1:-1;R(x,y,1,1,'#2a2438');R(x-2,y-f,2,1,'#2a2438');R(x+1,y-f,2,1,'#2a2438')});
 }
 // horizon landmarks and glowing details
@@ -102,7 +99,7 @@ function drawTown(cv,o){
  const g=cv.getContext('2d'),R=pen(g),t=o.frame,b=o.built,w=o.weather,W=VW,H=VH;
  g.imageSmoothingEnabled=false;g.setTransform(1,0,0,1,0,0);
  const sun=skyPos(o.ms,o.lat,o.lon,'sun'),moon=skyPos(o.ms,o.lat,o.lon,'moon'),night=sun.alt<-7,dusk=!night&&sun.alt<9;
- skyLayer(R,t,sun,moon,night,dusk,w);
+ skyLayer(R,t,sun,moon,night,dusk,w,g);
  const land=once('land',()=>mk(W,H)),L=land.getContext('2d'),P=pen(L);L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,W,H);L.setTransform(1,0,0,1,OX,OY);L.imageSmoothingEnabled=false;
  // from here the numbers are those of the old, smaller scene: it runs from -OX to 240+OX, and down to deep
  const deep=H-OY,right=240+OX;
@@ -243,7 +240,7 @@ function drawTown(cv,o){
   if(!away[who]&&!(inside[who]&&door))roam(who,door,c,h,off);
  });
  L.globalCompositeOperation='source-atop';
- P(-OX,-OY,W,H,night?(n<3?'rgba(16,20,68,.42)':'rgba(16,20,68,.5)'):dusk?'rgba(150,60,110,.2)':w.cloud>75?'rgba(30,34,60,.26)':'rgba(44,26,80,.14)');
+ P(-OX,-OY,W,H,night?(n<3?'rgba(16,20,68,.42)':'rgba(16,20,68,.5)'):dusk?'rgba(150,60,110,.2)':w.solid>75?'rgba(30,34,60,.26)':'rgba(44,26,80,.14)');
  L.globalCompositeOperation='source-over';g.drawImage(land,0,0);g.setTransform(1,0,0,1,OX,OY);
  // life around the edges
  twDeer(R,236,314,t);twDuck(R,48+Math.round(Math.sin(t/19)*9),309,t,0,Math.cos(t/19)<0);twDuck(R,68+Math.round(Math.sin(t/23+2)*10),317,t,1,Math.cos(t/23+2)<0);
@@ -260,16 +257,17 @@ function drawTown(cv,o){
  if(dark){disc(R,fx,fy,32+t%2,21,'#ff9a3c10');disc(R,fx,fy,22+t%2,14,'#ff9a3c18');disc(R,fx,fy,11,8,'#ffb04a34')}
  [[-4,1],[-2,3],[2,3],[4,1],[-3,-1],[3,-1]].forEach(([x,y])=>R(fx+x,fy+y,2,1,'#8d8893'));R(fx-3,fy+1,7,2,'#6b4530');
  const ht=[7,9,6,8][t%4];for(let i=0;i<ht;i++){const k=Math.max(1,Math.round(5*Math.sin(Math.PI*(i+2)/(ht+2))));R(fx-k/2+.5,fy+1-i,k,1,'#ee6426');if(i<ht*.55&&k>2)R(fx-k/2+1.5,fy+1-i,k-2,1,'#ffd24a')}
- const lean=Math.min(2.4,w.wind/14);
- for(const [x,y] of [[fx,fy-9],...smokes])for(let i=0;i<3;i++){const a=(t+i*4)%12,s=a/5;disc(R,x+a*(.3+lean*.5),y-2-a*1.8,s,s,`rgba(226,222,234,${.55-a*.042})`)}
+ const lean=Math.min(2.4,w.wind/14)*(Math.sin((w.dir??270)*rad)<0?-1:1);
+ for(const [x,y] of [[fx,fy-9],...smokes])for(let i=0;i<3;i++){const a=(t+i*4)%12,s=a/5;disc(R,x+a*(lean*.55+Math.sign(lean)*.2),y-2-a*1.8,s,s,`rgba(226,222,234,${.55-a*.042})`)}
  if(dark&&se==='summer'&&w.kind!=='rain'&&w.kind!=='storm')for(let i=0;i<22;i++){const r=hash('fly'+i),x=r%W+Math.sin((t+i*7)/9)*7-OX,y=130+(r>>>11)%(deep-140)+Math.cos((t+i*5)/11)*5;if((t+i)%5){disc(R,x,y,1,1,'#d8ff7a33');R(x,y,1,1,'#f4ffa8')}}
  // petals in spring, leaves in autumn
  if(pal.fall)for(let i=0;i<30;i++){const y=90+(i*61+t*(1+i%2))%(deep-95),x=(i*47+Math.round(Math.sin((t+i*3)/4)*5)+t)%W-OX;R(x,y,2,1,pal.fall)}
  // weather in front of everything
  g.setTransform(1,0,0,1,0,0);
  if(w.kind==='fog')for(let i=0;i<12;i++){const y=70+i*24,x=(i*97+t*(i%2?.4:-.3)+9e12)%(W+160)-80;disc(R,x,y,80,9,'rgba(214,214,230,.22)');disc(R,(x+130)%(W+160)-80,y+10,60,7,'rgba(214,214,230,.18)')}
- if(w.kind==='rain'||w.kind==='storm'){const m=Math.round(110+Math.min(1,w.precip/3)*200),slant=Math.min(3,w.wind/12);for(let i=0;i<m;i++){const y=(i*61+t*23)%H,x=((i*47-y*slant*.3)%W+W)%W;R(x,y,1,3,'#b4ccf088');R(x-slant/2,y+3,1,2,'#b4ccf066')}}
- if(w.kind==='snow')for(let i=0;i<180;i++){const y=(i*61+t*(2+i%3))%H,x=(((i*47+Math.sin((t+i)/5)*4+t*w.wind/25)%W)+W)%W;R(x,y,i%4?1:2,i%4?1:2,'#f4f7ff')}
+ if(w.kind==='rain'||w.kind==='storm'){const m=Math.round(130+Math.min(1,w.precip/3)*200),slant=Math.min(3,w.wind/12)*(Math.sin((w.dir??270)*rad)<0?1:-1);
+  for(let i=0;i<m;i++){const [dx,dy,hop]=DROPS[i],far=i%3===0,fall=dy*H+t*(far?15:23+i%4),y=fall%H,x=((dx*W+Math.floor(fall/H)%997*hop*W-y*slant*.3)%W+W)%W;R(x,y,1,far?2:3,far?'#a4bce066':'#b4ccf099');if(!far)R(x-slant/2,y+3,1,2,'#b4ccf066')}}
+ if(w.kind==='snow')for(let i=0;i<180;i++){const y=(i*61+t*(2+i%3))%H,x=(((i*47+Math.sin((t+i)/5)*4+t*w.wind/25*(Math.sin((w.dir??270)*rad)<0?-1:1))%W)+W)%W;R(x,y,i%4?1:2,i%4?1:2,'#f4f7ff')}
  if(w.kind==='storm'&&(t%57<1||t%57===3))R(0,0,W,H,'rgba(236,236,255,.45)');
  // damaged buildings burn and smoke until they are mended
  g.setTransform(1,0,0,1,OX,OY);

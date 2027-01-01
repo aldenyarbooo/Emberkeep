@@ -1,78 +1,4 @@
-// Gold, events, town, character, shop, story, weather and map controls.
-const SKY='emberkeep-sky';
-let sky={};try{sky=JSON.parse(localStorage.getItem(SKY))||{}}catch(e){}
-const keepSky=()=>{try{localStorage.setItem(SKY,JSON.stringify(sky))}catch(e){}};
-const kindOf=c=>c==null?'clear':c>=95?'storm':(c>=71&&c<=77)||c===85||c===86?'snow':c>=51?'rain':c>=45?'fog':c>=2?'cloudy':'clear';
-const hourOf=t=>+t.slice(11,13)+t.slice(14,16)/60;
-// Open-Meteo gives a computer model of the sky anywhere, and sunrise and sunset. In the US the
-// National Weather Service also gives what the nearest station actually measured, which wins when fresh.
-const getJSON=async url=>{
- const stop=new AbortController(),t=setTimeout(()=>stop.abort(),10000);
- try{const r=await fetch(url,{cache:'no-store',signal:stop.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}
-};
-const CLOUD_AMOUNT={SKC:0,CLR:0,FEW:18,SCT:44,BKN:75,OVC:100,VV:100};
-const miles=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((+a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*3959};
-// the nearest stations and the local forecast address only change when you move
-async function nearby(s){
- if(s.near)return;
- const at=s.at.map(Number),p=(await getJSON(`https://api.weather.gov/points/${at[0]},${at[1]}`)).properties;
- const list=(await getJSON(p.observationStations)).features.slice(0,4);
- s.hourly=p.forecastHourly;
- s.near=list.map(f=>({id:f.properties.stationIdentifier,n:f.properties.name||'',mi:Math.round(miles(at,[f.geometry.coordinates[1],f.geometry.coordinates[0]]))}));
-}
-async function station(s){
- await nearby(s);
- for(const st of s.near){
-  let o;try{o=(await getJSON(`https://api.weather.gov/stations/${st.id}/observations/latest`)).properties}catch(e){continue}
-  if(Date.now()-Date.parse(o.timestamp)>54e5)continue;// older than an hour and a half
-  const layers=(o.cloudLayers||[]).map(l=>CLOUD_AMOUNT[l.amount]).filter(x=>x!=null),text=o.textDescription||'';
-  if(!layers.length)continue;
-  const cloud=Math.max(...layers);
-  const code=/thunder/i.test(text)?95:/snow|sleet|ice pellets|flurr/i.test(text)?73:/rain|drizzle|shower/i.test(text)?61:/fog|mist|haze|smoke/i.test(text)?45:cloud>=30?3:0;
-  const precip=/heavy/i.test(text)?4:/light|drizzle/i.test(text)?.3:code>=51?1.5:0;
-  return{code,cloud,wind:o.windSpeed&&o.windSpeed.value,precip,from:st};
- }
- return null;
-}
-// how much cloud the forecasters expect this hour
-async function forecastCloud(s){
- await nearby(s);
- const now=Date.now(),h=(await getJSON(s.hourly)).properties.periods.find(x=>Date.parse(x.startTime)<=now&&now<Date.parse(x.endTime)),t=h?h.shortForecast:'';
- return /partly sunny/i.test(t)?60:/partly/i.test(t)?45:/mostly (sunny|clear)/i.test(t)?20:/mostly cloudy/i.test(t)?80:/cloudy|overcast/i.test(t)?95:null;
-}
-let skyBusy=false;
-async function weather(force){
- const s=sky;
- if(!s.at||skyBusy||!navigator.onLine||(!force&&s.cloud!=null&&'from' in s&&Date.now()-(s.time||0)<6e5))return;
- skyBusy=true;
- try{
-  const [model,seen]=await Promise.allSettled([
-   getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${s.at[0]}&longitude=${s.at[1]}&current=weather_code,cloud_cover,wind_speed_10m,precipitation&daily=sunrise,sunset&forecast_days=1&timezone=auto`),
-   station(s).then(async seen=>[seen,await forecastCloud(s).catch(()=>null)])]);
-  const got={from:null};
-  if(model.status==='fulfilled'){const r=model.value,c=r.current;Object.assign(got,{code:c.weather_code,cloud:c.cloud_cover,wind:c.wind_speed_10m,precip:c.precipitation,rise:hourOf(r.daily.sunrise[0]),set:hourOf(r.daily.sunset[0])})}
-  const [read,expected]=seen.status==='fulfilled'?seen.value:[null,null],modelCloud=got.cloud;
-  if(read)for(const [k,v] of Object.entries(read))if(v!=null)got[k]=v;
-  // station lasers see nothing above 12,000 feet, so a station that says clear can be under high cloud: believe whoever sees most
-  const most=[got.cloud,modelCloud,expected].filter(x=>x!=null);
-  if(most.length)got.cloud=Math.max(...most);
-  if(got.code<45)got.code=got.cloud>=30?3:0;
-  // turned off or moved while we were asking
-  if(s!==sky||got.code==null)return;
-  Object.assign(sky,got,{time:Date.now()});
-  keepSky();if(tab==='town'&&!document.body.classList.contains('fullmap'))render();
- }finally{skyBusy=false}
-}
-function locate(){
- navigator.geolocation.getCurrentPosition(
-  p=>{sky={at:[p.coords.latitude.toFixed(2),p.coords.longitude.toFixed(2)]};keepSky();skyBusy=false;render();weather(true)},
-  ()=>tell(sky.at?'Could not get your location, so the sky stays where it was.':'Location was not allowed, so the sky follows the clock only.'),
-  {maximumAge:6e4,timeout:15000});
-}
-const skyAge=()=>{const m=Math.floor((Date.now()-sky.time)/6e4);return m<1?'Updated just now':m<60?'Updated '+m+' min ago':'Updated over '+Math.floor(m/60)+' h ago'};
-
-const skyFrom=()=>sky.from?`${esc(sky.from.n||sky.from.id)} (${esc(sky.from.id)}), ${sky.from.mi<1?'under a mile':sky.from.mi+' mi'} away`:'Computer estimate for your spot, no station reading';
-const skyWord=k=>k==='clear'||k==='cloudy'?(sky.cloud==null?(k==='clear'?'Clear':'Cloudy'):sky.cloud<12?'Clear':sky.cloud<30?'Mostly clear':sky.cloud<65?'Partly cloudy':sky.cloud<88?'Mostly cloudy':'Cloudy'):{fog:'Fog',rain:'Rain',snow:'Snow',storm:'Storm'}[k];
+// Gold, events, town, character, shop, story and map controls.
 
 // ---- daily events and gold ----
 const eventFor=k=>{let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%100003;// days before the list grew keep the event they had, so gold already earned does not change
@@ -153,7 +79,7 @@ views.town=()=>{
  return `<div class="dim">${esc(rank())} on the edge of the Mossdeep · ${season()[0].toUpperCase()+season().slice(1)}</div><h2 class="first">${esc(townName())}</h2><div class="framed"><canvas id="town" width="${VW}" height="${VH}" role="img" aria-label="Your settlement"></canvas></div>
  <div class="card event" id="say" hidden></div><div class="dim">Tap a building or the fire to listen in.</div>
  ${Object.entries(S.building).map(siteCard).join('')}
- <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':skyWord(k)+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?(sky.time?skyAge()+('from' in sky?'<br>'+skyFrom():''):'Updates when online'):'Real weather and exact sun and moon. Sends your approximate location to Open-Meteo and the US National Weather Service.'}</div></span>${sky.at?'<button data-g="skyon">Update</button>':''}<button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
+ ${skyCard()}
  <h2>Residents</h2>${residents(k)}${monumentList()}
  <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas><canvas id="mapm" aria-hidden="true"></canvas><button id="mapx" data-g="mapclose" aria-label="Close the full screen map">×</button></div>
  <div class="row" style="margin:6px 0"><button data-g="world">Whole world</button><button data-g="homeview">Home</button><span class="grow"></span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
@@ -287,8 +213,7 @@ function animate(){
  const frame=calm.matches?0:Math.floor(Date.now()/150);
  const town=$('#town');
  if(town){
-  const [lat,lon]=whereAmI(),kind=kindOf(sky.code),h=heroOpts(S.hero,S.equip);
-  const cloud=sky.cloud??25;
+  const [lat,lon]=whereAmI(),h=heroOpts(S.hero,S.equip);
   const away=who=>!!S.dead[who]||(!!busy(who)&&busy(who).id!=='rest');
   const out={},inside={};
   for(const r of S.q){if(r.id==='rest'){inside[r.who]=true;continue}
@@ -296,7 +221,7 @@ function animate(){
    if(Date.now()-r.t0<18e4){const at=arrival('out:'+r.who+':'+r.t0,300);if(at&&Date.now()-at<12000)out[r.who]=at}}
   if(onRoad()&&Date.now()-S.trip.t0<18e4)for(const who of S.trip.who){const at=arrival('out:'+who+':'+S.trip.t0,300);if(at&&Date.now()-at<12000)out[who]=at}
   drawTown(town,{...townExtras(),...lifeTown(),festival:!!festival(),ms:Date.now(),frame,built:S.built,building:Object.fromEntries(Object.entries(S.building).map(([id,w])=>[id,Math.min(1,(Date.now()-w.t0)/(w.t1-w.t0))])),lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin'),brannoc:away('brannoc')},inside,leaving:out,brannoc:!!BR(),hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
-   weather:{kind,cloud,wind:sky.wind??8,precip:sky.precip??1}});
+   weather:skyNow()});
  }
  const wyrm=$('#wyrm');if(wyrm)drawWyrm(wyrm,frame);
  const me=$('#me');

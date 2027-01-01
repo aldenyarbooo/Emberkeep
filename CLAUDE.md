@@ -8,7 +8,7 @@ Story reference: `SPOILERS-story-bible.xlsx` (every scene, flag, character and o
 A home-screen web app for iPhone that works offline. No build step. GitHub Pages serves `main`. Progress is saved in localStorage under `emberkeep`.
 
 ## Files (script order in index.html matters)
-world.js (buildings, gear, places, events) · art.js, town.js, mapart.js, map.js (drawing) · story.js (Act I) · story2.js (Act II) · core.js (saved data, habits) · quests.js · play.js (quest and story engine) · extras.js (sound, letters, chronicle, dragon) · towns.js (Four Roads, neighbours, errands, festivals) · guests.js (visitor conversations) · life.js (raids, visitors, quest chains) · words.js (quest descriptions and results, newer chains) · letters.js (all mail, in order) · more.js (longer places, lore, overheard lines, festivals) · echoes.js (lines that recall earlier choices) · scenes.js (extra paragraphs for story scenes) · journeys.js · exp.js (expeditions) · game.js (town, hero, shop) · movers.js (people on the map) · sw.js (offline cache)
+world.js (buildings, gear, places, events) · art.js, town.js, clouds.js (a drawing per cloud type), mapart.js, map.js (drawing) · story.js (Act I) · story2.js (Act II) · core.js (saved data, habits) · quests.js · play.js (quest and story engine) · extras.js (sound, letters, chronicle, dragon) · towns.js (Four Roads, neighbours, errands, festivals) · guests.js (visitor conversations) · life.js (raids, visitors, quest chains) · words.js (quest descriptions and results, newer chains) · letters.js (all mail, in order) · more.js (longer places, lore, overheard lines, festivals) · echoes.js (lines that recall earlier choices) · scenes.js (extra paragraphs for story scenes) · journeys.js · exp.js (expeditions) · sky.js (real weather) · game.js (town, hero, shop) · movers.js (people on the map) · sw.js (offline cache)
 
 Every new quest needs `Q(id,...)` text in words.js. A visitor has several conversations (`T`) and moves on each time they are answered.
 
@@ -40,3 +40,6 @@ When they say not to start, discuss only. Otherwise build and publish. Plain wor
 Expeditions (`exp.js`): a `TRIPS` key that is also in `EXP` is walked in stages, with supplies, optional companions and stops; turning back keeps finds and resumes from that stop. Currently only on chapter start nodes.
 
 `journeys.js`: a chapter node listed in `TRIPS` (key `chapter.node`) is reached on foot before it is read. State: `S.trip` (walking), `S.at` (arrived, chapter open). `busy()` covers both. A new chapter or book that leaves camp needs a `TRIPS` entry; road moments are in `ROAD`.
+
+## Weather
+`sky.js` reads the sky in three layers (low, middle, high). Stations cannot see above 12,000 feet, so a station's CLR must never clear the high layer. Each source is its own request, so one failing leaves the rest. `readSky()` is pure and easy to test with made-up readings. Real weather sites cannot be reached from the workspace: mock them.
