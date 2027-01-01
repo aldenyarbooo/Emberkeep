@@ -271,7 +271,7 @@ Q('wall3','Chisel, mallet and patience. One name at a time, deep enough to be fe
 
 Object.assign(CHAIN_END,{
  bell:'You hang it from a frame of oak beside the fire. Mab comes to look, and stands a long while with her hat off. “Now when it rings,” she says, “somebody will be there to hear what for.”',
- map:'Under the cache was the stump of a waystone with the road names still on it. You dragged it home and stood it by your gate, where anyone coming up the road can read which way is which.',
+ map:'Under the cache was the stump of a waystone with the road names still on it. It stands by your gate now, where anyone coming up the road can read which way is which.',
  flock:'Bramblefield sends word that they cannot feed the whole flock this winter, and would you mind terribly. You have sheep now. They have already found the washing.',
  hive:'Bette stands with her hands on her hips and watches them going in and out. “Tell them the news,” she says. “Births, deaths, who has come. Bees like to be told.” You find yourself doing it.',
  goat:'Biscuit has eaten the sign that said BISCUIT. The girl declares that this means she is happy.',

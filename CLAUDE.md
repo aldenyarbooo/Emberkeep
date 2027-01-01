@@ -8,9 +8,9 @@ Story reference: `SPOILERS-story-bible.xlsx` (every scene, flag, character and o
 A home-screen web app for iPhone that works offline. No build step. GitHub Pages serves `main`. Progress is saved in localStorage under `emberkeep`.
 
 ## Files (script order in index.html matters)
-world.js (buildings, gear, places, events) · art.js, town.js, clouds.js (a drawing per cloud type), mapart.js, map.js (drawing) · story.js (Act I) · story2.js (Act II) · core.js (saved data, habits) · quests.js · play.js (quest and story engine) · extras.js (sound, letters, chronicle, dragon) · towns.js (Four Roads, neighbours, errands, festivals) · guests.js (visitor conversations) · life.js (raids, visitors, quest chains) · words.js (quest descriptions and results, newer chains) · letters.js (all mail, in order) · more.js (longer places, lore, overheard lines, festivals) · echoes.js (lines that recall earlier choices) · scenes.js (extra paragraphs for story scenes) · journeys.js · exp.js (expeditions) · sky.js (real weather) · game.js (town, hero, shop) · movers.js (people on the map) · sw.js (offline cache)
+world.js (buildings, gear, places, events) · art.js, town.js, clouds.js (a drawing per cloud type), mapart.js, map.js (drawing) · story.js (Act I) · story2.js (Act II) · core.js (saved data, habits) · quests.js · play.js (quest and story engine) · extras.js (sound, letters, chronicle, dragon) · towns.js (Four Roads, neighbours, errands, festivals) · guests.js (visitor conversations) · life.js (raids, visitors, quest chains) · words.js (quest descriptions and results, newer chains) · theirs.js (results told about a villager) · letters.js (all mail, in order) · more.js (longer places, lore, overheard lines, festivals) · echoes.js (lines that recall earlier choices) · scenes.js (extra paragraphs for story scenes) · journeys.js · exp.js (expeditions) · recap.js (arrivals, closing lines, story so far, who and what you know) · sky.js (real weather) · game.js (town, hero, shop) · movers.js (people on the map) · sw.js (offline cache)
 
-Every new quest needs `Q(id,...)` text in words.js. A visitor has several conversations (`T`) and moves on each time they are answered.
+Every new quest needs `Q(id,...)` text in words.js and, for any result that says “you”, a `{N}` version in theirs.js. Every new main chapter needs a `RECAP` line in recap.js, and `KNOWN()` entries for new people and ideas. A visitor has several conversations (`T`) and moves on each time they are answered.
 
 ## Every release
 1. Bump the cache name in sw.js. Add any new file to its `F` list and to index.html.
@@ -31,6 +31,7 @@ Every new quest needs `Q(id,...)` text in words.js. A visitor has several conver
 - Testing: Playwright with service workers blocked, against a local `python3 -m http.server`.
 
 ## Story rules
+Explain in plain words: who people are, how things work and why it matters, by the time the player needs it. Mystery comes from what is not known yet, never from vague writing. The settled history is on the World sheet of the bible.
 Dark and epic. Plant clues at least two chapters before a twist. Choices have later consequences. Never punish a real-life habit slip. Never assume a companion has arrived unless their building exists or the chapter requires it. Introduce every character before treating them as known, on every path.
 
 ## Working with the player

@@ -38,7 +38,6 @@ echo('d8.orrin',[if_('voice'),'“Keep it, and never let me ask you for it.” Y
  [if_('orrinKnows'),'“That is how I make my G,” he says again, very quietly. He has been putting it together since the stair.'],
  [if_('hidFromOrrin'),'“There was writing on the stair,” he says. “You stood so that I could not read it. Thank you.”']);
 echo('d8.desk',[if_('words'),'KEEP NOT. You read that much your first morning, by your own fire.']);
-echo('d9.truth',[()=>F('pipSaved')&&!F('pipLost'),'At the bottom, in smaller letters: “News is extra. Not this one.”']);
 echo('d9.barge',[if_('queenTrust'),'She sees you, and for one breath she wavers.'],
  [if_('rocked'),'Something has rocked in her east hall every night since you were too slow. She has not slept through one.'],
  [if_('brokeJars'),'Hesper has set a man with a pole between you and the jars. She remembers the chapel.']);

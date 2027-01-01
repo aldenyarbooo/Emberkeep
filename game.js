@@ -64,7 +64,7 @@ function residents(k){
   any:['Telling you, exactly and in order, what you said last week. It is not as wise as you remembered.','“You lowlanders write things down so that you may forget them. It is a strange bargain.”','Teaching two children a round and being very severe about the second entry.','“A song is learned by singing it badly many times,” says Brannoc. “I know of no other door.”','Mending a strap, slowly and perfectly, and refusing all help.']});
  const gone={brannoc:'His boots are still by the fire.',kestra:'Her bow leans against the wall where she left it.',orrin:'His chair is by the fire. His jars are still labelled.'};
  const here=[['lodge','kestra','Kestra Vane','Hunter',kestra],['herbs','orrin','Orrin Ashby','Healer',orrin],['brannoc','brannoc','Brannoc','Skarn singer',brannoc]].filter(r=>r[1]==='brannoc'?S.st.flags.brannoc:S.built[r[0]]);
- return here.length?here.map(([id,who,a,b,c])=>{const r=busy(who),line=S.dead[who]?gone[who]:r?(r.id==='rest'?'Resting.':r.id==='trip'?'Away with you, on the road.':'Away: '+questById(r.id).n.toLowerCase()+'.'):wounded(who)?'Wounded, and pretending otherwise.':c;
+ return here.length?here.map(([id,who,a,b,c])=>{const r=busy(who),line=S.dead[who]?gone[who]:r?(r.id==='rest'?'Resting.':r.id==='trip'?'Away with you, on the road.':(Date.now()>=r.t1?'Back, and waiting to tell you about it: ':campJob(r)?'Busy in camp: ':'Away: ')+questById(r.id).n.toLowerCase()+'.'):wounded(who)?'Wounded, and pretending otherwise.':c;
   return `<div class="card row">${face(id)}<div class="grow"><b>${a}</b> <span class="dim">${S.dead[who]?'Gone':b}</span><div>${line}</div></div></div>`}).join(''):'<div class="card dim">Nobody else lives here yet. Some buildings draw people in.</div>';
 }
 const buildTime=h=>[[Math.floor(h/24),'day'],[h%24,'hour']].filter(x=>x[0]).map(([n,w])=>n+' '+w+(n>1?'s':'')).join(' ');
@@ -214,9 +214,9 @@ function animate(){
  const town=$('#town');
  if(town){
   const [lat,lon]=whereAmI(),h=heroOpts(S.hero,S.equip);
-  const away=who=>!!S.dead[who]||(!!busy(who)&&busy(who).id!=='rest');
+  const away=who=>!!S.dead[who]||outNow(who);
   const out={},inside={};
-  for(const r of S.q){if(r.id==='rest'){inside[r.who]=true;continue}
+  for(const r of S.q){if(r.id==='rest'){inside[r.who]=true;continue}if(campJob(r))continue;
    // seen leaving once, and only if you look soon after sending them
    if(Date.now()-r.t0<18e4){const at=arrival('out:'+r.who+':'+r.t0,300);if(at&&Date.now()-at<12000)out[r.who]=at}}
   if(onRoad()&&Date.now()-S.trip.t0<18e4)for(const who of S.trip.who){const at=arrival('out:'+who+':'+S.trip.t0,300);if(at&&Date.now()-at<12000)out[who]=at}
@@ -262,6 +262,11 @@ setInterval(()=>{if(!document.hidden)weather()},6e4);
 views.character=withDragon(views.character);
 views.town=withLife(views.town);
 dress();
+// reports written before results knew who had gone
+for(const r of S.reports){
+ const who=Object.keys(NAMES).find(w=>w!=='hero'&&(r.r||'').startsWith(NAMES[w]+' · ')),q=who&&[...QUESTS,...STORY_QUESTS,...JOBS].find(x=>r.t.startsWith(x.n+' · ')),i=q?q.o.findIndex(o=>r.x.startsWith(o)):-1;
+ if(i>=0)r.x=r.x.replace(q.o[i],()=>questTale(q,who,i));
+}
 // quests sent in daylight under the old night rule get back what it took
 for(const q of S.q)if(!q.nf){q.nf=1;const h=(q.t1-q.t0)/36e5;if(NIGHT[q.id]<0&&q.sc!=null&&!darkAt(q.t0)&&afterDark(h,q.t0))q.sc-=NIGHT[q.id];save()}
 render();

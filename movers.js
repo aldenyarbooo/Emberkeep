@@ -35,9 +35,9 @@ const mapMovers=(()=>{
   }
   // you and yours: out on a quest, or about the camp
   const home=PLACES[0],trips=travellers(),names=[],u=size(5,dpr);
-  trips.forEach(t=>names.push([t.x,t.y,t.n,Object.keys(NAMES).find(id=>NAMES[id]===t.n),true]));
-  people().filter(id=>!S.dead[id]&&!trips.some(t=>t.n===NAMES[id])).forEach((id,i)=>{const a=now*.04*(i%2?-1:1)+i*1.7;names.push([home.x+(i%2?-1:1)*(15+(i>>1)*9)+Math.cos(a*2)*4,home.y-7+(i>>1)*3+Math.sin(a*3)*3,NAMES[id],id,!busy(id)])});
-  if(map.w<=2400)for(const [wx,wy,name,id,walking] of names){const p=put(wx,wy);if(!p)continue;
+  trips.forEach(t=>names.push([t.x,t.y,t.n,Object.keys(NAMES).find(id=>NAMES[id]===t.n),t.walking!==false]));
+  people().filter(id=>!S.dead[id]&&!trips.some(t=>t.n===NAMES[id])).forEach((id,i)=>{const a=now*.04*(i%2?-1:1)+i*1.7;names.push([home.x+(i%2?-1:1)*(15+(i>>1)*9)+Math.cos(a*2)*4,home.y-7+(i>>1)*3+Math.sin(a*3)*3,NAMES[id],id,!busy(id)||Date.now()>=busy(id).t1])});
+  for(const [wx,wy,name,id,walking] of names){if(map.w>2400&&!trips.some(t=>t.n===name))continue;const p=put(wx,wy);if(!p)continue;
    person(g,p[0],p[1],u,WHO[id]||'#e8642a',walking&&(Math.floor(now*1.5)&1),true);
    if(map.w<=420||trips.some(t=>t.n===name)){g.font=`${11*dpr}px Pixel,monospace`;g.textAlign='center';g.textBaseline='bottom';g.lineWidth=3*dpr;g.strokeStyle='#150c1a';g.fillStyle='#ffd24a';g.strokeText(name,p[0],p[1]-7*u);g.fillText(name,p[0],p[1]-7*u)}}
  }

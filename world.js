@@ -119,9 +119,10 @@ const EVENTS=[ // title, text, deeds needed (0 = a gift), gold
  ['Tracks of a white stag','A line of very large, very clean prints crosses the camp and stops in the middle of open snow. The hunters will not follow. Somebody pays to see them.',0,2],
  ['A restless night','Nobody slept well and tempers are short. Finish 2 deeds today, quietly, and the mood will turn.',2,3]];
 const PROLOGUE=[
- 'You did not choose the Mossdeep. After the lowland harvests failed you walked up the river alone, and when your legs would go no farther, you stopped beneath an oak too large to see around.',
- 'No one followed. There are white marks on the oldest trunks, old wheel ruts that lead nowhere and, at dusk, the feeling of being expected.',
- 'That night, digging a pit for the first fire, your shovel rings on stone. It bears the crest of an empire three centuries dead. Beneath the crest a name has been carefully chiseled away.',
- 'You lay the fire over it. By morning, the stone is warm.'];
+ 'Three harvests failed in a row in the lowlands. When there was nothing left to sell you put a knife and a blanket in a pack and walked north, up the river, because everyone else was walking south.',
+ 'You walked for nineteen days. People you met told you to turn back at the old forest, the Mossdeep. Nobody lives there, they said, and not one of them could tell you why. You meant to go round it. Instead you found yourself walking straight in, as if you knew the way.',
+ 'You stopped under an oak so large that you could not see round it. There were white marks painted on the oldest trunks, and cart tracks that led nowhere. It ought to have frightened you. It felt more like coming to a place where you were expected.',
+ 'That evening, digging a pit for your first fire, your shovel rang on stone. It was a slab with a crest on it, a closed eye above a sheaf of wheat. Everyone knows that crest. It belonged to Vhal, the empire that ruled all of this until one night, three hundred and twelve years ago, when it simply stopped. There was no war and no plague. People call it the Quiet, and nobody alive can tell you what caused it.',
+ 'Under the crest there had once been a name. Someone had cut it out with a chisel. You were too cold to wonder about it. You lit your fire on top of the slab and went to sleep. By morning the stone was warm.'];
 // everything costs a good deal less, so things move along
 for(const list of [BUILDINGS,WEAPONS,ARMOR,POTIONS])for(const x of Object.values(list))x.c=Math.round(x.c*.6);
