@@ -139,7 +139,7 @@ const goodOdds=(q,who)=>[1,2,3,4,5,6].filter(r=>tierOf(questScore(q,who),q.d,r)<
 // Two small jobs ride along, and those change with the time of day.
 const slotNow=(h=new Date().getHours())=>h>=5&&h<12?'m':h>=12&&h<18?'a':'e';
 const SLOT_NAMES={m:'This morning',a:'This afternoon',e:'This evening'};
-// night vigils can only be started in the evening or overnight
+// night vigils only show, and can only be started, in the evening or overnight
 const tooEarly=id=>['vigil','u5','e4'].includes(id)&&slotNow()!=='e';
 function jobsNow(){
  const d=key(day(0)),t=slotNow();
@@ -207,8 +207,8 @@ const questsView=()=>{
   return `<div class="card ${done?'event':''}"><div class="row"><div class="grow"><b>${q.n}</b><div class="dim">${NAMES[r.who]||''} · ${done?'Back, waiting for you':`<span data-until="${r.t1}">${left(r.t1)}</span> left`}</div></div>${done?`<button data-p="collect" data-i="${i}">Collect</button>`:''}</div><div class="track"><i data-from="${r.t0}" data-to="${r.t1}" style="width:${p*100}%"></i></div></div>`}).join('');
  const free=!busy(sender),today=key(day(0));
  const card=q=>{
-  const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest||tooEarly(q.id)?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
-  const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Again tomorrow':tooEarly(q.id)?'Opens at 6pm':'';
+  const rest=q.id==='rest',odds=rest?6:goodOdds(q,sender),why=rest?[]:conditions(q.id),used=!rest&&S.daily[q.id]===today;
+  const blocked=!free?NAMES[sender]+(sender==='hero'?' are':' is')+' away':!rest&&wounded(sender)?'Wounded':used?'Again tomorrow':'';
   return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':q.chain||(JOBS.includes(q)||/^e\d$/.test(q.id)?'job':q.id)))}<div class="grow"><b>${q.n}</b>${JOBS.includes(q)?`<div class="kind">Small job · ${SLOT_NAMES[q.t]}</div>`:''}${q.chain?`<div class="kind">Quest chain · ${q.cname} · ${q.part} of ${q.parts}</div>`:''}${q.ch?`<div class="kind">${q.need?'Story · the chapter waits on this':'Story · extra, gone when the chapter ends'}. Go well for +1 in it.</div>`:wanted(q.id)?'<div class="kind">Story · the chapter waits on this</div>':''}
   <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')+(longShot(odds)?tag('o1','+'+longShot(odds)+' gold if it works'):'')}</div></div>
   ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div>
@@ -216,7 +216,7 @@ const questsView=()=>{
  // one list: the story's quests, then your chains, then today's handful
  const gone=new Set(S.q.map(r=>r.id)),story=[...STORY_QUESTS.filter(openQuest),...QUESTS.filter(q=>wanted(q.id))],chains=QUESTS.filter(q=>q.chain&&openQuest(q));
  const todays=todaysBoard().map(questById).filter(q=>q&&!wanted(q.id)&&openQuest(q)),done=Object.keys(S.daily).filter(id=>S.daily[id]===today&&!gone.has(id)).length;
- const list=[...[...story,...chains].filter(q=>!gone.has(q.id)),...todays.filter(q=>!gone.has(q.id)&&S.daily[q.id]!==today)];
+ const list=[...[...story,...chains].filter(q=>!gone.has(q.id)),...todays.filter(q=>!gone.has(q.id)&&S.daily[q.id]!==today)].filter(q=>!tooEarly(q.id));
  return out
  +(people().length>1?`<div class="chips">${people().map(w=>`<button class="${w===sender?'on':''}" data-p="who" data-id="${w}">${NAMES[w]}${busy(w)?' · away':wounded(w)?' · hurt':''}</button>`).join('')}</div>`:'')
  +`<div class="dim" style="margin-bottom:8px"><span class="odds o2">Green</span> chips help you today, <span class="odds o0">red</span> ones hurt.</div>`
