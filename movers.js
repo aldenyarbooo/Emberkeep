@@ -29,8 +29,8 @@ const mapMovers=(()=>{
      for(let i=0;i<many;i++){const isCart=(i+n)%3===0,speed=isCart?1.8:1.2+(i%3)*.2,s=(now*speed+hash('way'+n+':'+i)%100000/100000*way.len*2)%(way.len*2),back=s>way.len,[x,y,dx]=along_(way,back?way.len*2-s:s),p=put(x,y+(back?1.6:-.4));
       if(!p)continue;if(isCart)cart(g,p[0],p[1],u,back?dx>0:dx<0,step,CLOTH[(i+n)%6]);else person(g,p[0],p[1],u,CLOTH[(i*3+n)%6],step)}});
     world.towns.forEach(([tx,ty,rad],n)=>{if(!put(tx,ty,rad*4*k/dpr))return;
-     for(let i=0;i<6;i++){const a=now*(.017+(i%3)*.007)*(i%2?1:-1)+i*2.1+n,r=rad*(.35+(i%4)*.3),p=put(tx+Math.cos(a)*r*1.4+Math.sin(a*2.3+i)*4,ty+Math.sin(a)*r*.8+Math.cos(a*1.7)*3);
-      if(!p)continue;if(i===0)cart(g,p[0],p[1],u,(Math.sin(a)>0)===(i%2===1),step,CLOTH[n%6]);else person(g,p[0],p[1],u,CLOTH[(i+n)%6],(step+i)&1)}});
+     for(let i=0;i<6;i++){const a=now*(.017+(i%3)*.007)*(i%2?1:-1)+i*2.1+n,r=rad*(.35+(i%4)*.3),fx=tx+Math.cos(a)*r*1.4+Math.sin(a*2.3+i)*4,fy=ty+Math.sin(a)*r*.8+Math.cos(a*1.7)*3,p=put(fx,fy);
+      if(!p||!world.at(fx,fy)||!world.at(fx-4,fy)||!world.at(fx+4,fy))continue;if(i===0)cart(g,p[0],p[1],u,(Math.sin(a)>0)===(i%2===1),step,CLOTH[n%6]);else person(g,p[0],p[1],u,CLOTH[(i+n)%6],(step+i)&1)}});
    }
   }
   // you and yours: out on a quest, or about the camp

@@ -44,3 +44,6 @@ Expeditions (`exp.js`): a `TRIPS` key that is also in `EXP` is walked in stages,
 
 ## Weather
 `sky.js` reads the sky in three layers (low, middle, high). Stations cannot see above 12,000 feet, so a station's CLR must never clear the high layer. Each source is its own request, so one failing leaves the rest. `readSky()` is pure and easy to test with made-up readings. Real weather sites cannot be reached from the workspace: mock them.
+
+## Map
+`scenery()` in map.js lays everything out from fixed seeds, in order: changing anything that draws on `r()` or blocks a space reshuffles what comes after it. To move things without that, use the tidying step at the end. It keeps land things off water and roads, and ships off land. Roads are sent round water by `walk()`, and only short river crossings become bridges. Things that belong on water need `sea:true`. `drawMap.paint(ox,oy,w,h,ppu)` returns a picture of any part, for checking.

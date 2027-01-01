@@ -31,7 +31,7 @@ const ZONES=[
 const RIVERS=[
  [[430,180],[455,265],[345,345],[390,420],[440,490],[398,505],[420,555],[610,520],[690,515],[720,535]],
  [[-175,35],[-115,175],[-250,295],[-320,425],[-430,470],[-580,500]],
- [[40,300],[125,450],[110,620],[75,760],[205,870],[150,975],[175,1120]],
+ [[40,300],[110,372],[132,455],[110,620],[75,760],[205,870],[150,975],[175,1120]],
  [[-105,10],[5,-90],[-20,-135]],[[-45,-150],[-90,-220],[-45,-300]],
  [[545,200],[640,250],[610,330],[700,300],[800,290],[920,300]],
  [[1500,185],[1565,330],[1480,480],[1600,540],[1760,560]]];
@@ -99,18 +99,18 @@ const geography=()=>once('geo',()=>{
  for(const [x,y,a,b] of ISLES)land.push(coast(Array.from({length:9},(_,i)=>[x+Math.cos(i/9*6.283)*a*(.8+r()*.45),y+Math.sin(i/9*6.283)*b*(.8+r()*.45)])));
  const water=new Path2D();
  for(const route of RIVERS){let far=0,last=null;along(route,.8,(x,y)=>{const [a,b]=widen(x,y);if(last)far+=Math.hypot(a-last[0],b-last[1]);last=[a,b];
-   const X=a+Math.sin(far/18)*4+Math.sin(far/6.6)*1.4,Y=b+Math.cos(far/26)*4+Math.cos(far/8.2),rad=Math.min(9,2.6+far/260);water.moveTo(X+rad,Y);water.arc(X,Y,rad,0,6.2832)})}
+   const X=a+Math.sin(far/18)*4+Math.sin(far/6.6)*1.4,Y=b+Math.cos(far/26)*4+Math.cos(far/8.2),rad=Math.min(9,2.6+far/260)*Math.min(1,.3+far/90);water.moveTo(X+rad,Y);water.arc(X,Y,rad,0,6.2832)})}
  for(const [x,y,a,b] of LAKES)path(Array.from({length:90},(_,i)=>{const c=Math.cos(i/90*6.2832),s=Math.sin(i/90*6.2832),q=1+(noise2((x+c*a)/18,(y+s*b)/18)-.5)*.6+(noise2((x+c*a)/5,(y+s*b)/5)-.5)*.2;return widen(x+c*a*q,y+s*b*q)}),water);
  return{land,water};
 });
 // which pixels of a rectangle are land; ox, oy is its corner in map pixels
-function landMask(W,H,ppu,ox,oy){
+function landMask(W,H,ppu,ox,oy,full){
  const c=mk(W,H),g=c.getContext('2d',{willReadFrequently:true}),geo=geography();
  g.setTransform(ppu,0,0,ppu,-MAP_X*ppu-ox,-MAP_Y*ppu-oy);g.fillStyle='#000';
  for(const p of geo.land)g.fill(p);
  g.globalCompositeOperation='destination-out';g.fill(geo.water);
  const d=g.getImageData(0,0,W,H).data,out=new Uint8Array(W*H);
- for(let i=0;i<W*H;i++)out[i]=d[i*4+3]>127?1:0;
+ for(let i=0;i<W*H;i++){out[i]=d[i*4+3]>127?1:0;if(full)full[i]=d[i*4+3]>250?1:0}
  c.width=c.height=0; // hand the memory straight back, phones are strict about it
  return out;
 }
@@ -228,8 +228,9 @@ let DENSE=null,TONES=null;
 
 // the parts of the world that are few enough to lay out all at once
 const scenery=()=>once('scenery',()=>{
- const MASK=.2,w=Math.ceil(MAP_W*MASK),h=Math.ceil(MAP_H*MASK),land=landMask(w,h,MASK,0,0),r=rnd(77),pick=a=>a[Math.floor(r()*a.length)];
+ const MASK=.2,w=Math.ceil(MAP_W*MASK),h=Math.ceil(MAP_H*MASK),full=new Uint8Array(w*h),land=landMask(w,h,MASK,0,0,full),r=rnd(77),pick=a=>a[Math.floor(r()*a.length)];
  const at=(x,y)=>{const X=Math.floor((x-MAP_X)*MASK),Y=Math.floor((y-MAP_Y)*MASK);return X>=0&&Y>=0&&X<w&&Y<h&&land[Y*w+X]===1};
+ const firm=(x,y)=>{const X=Math.floor((x-MAP_X)*MASK),Y=Math.floor((y-MAP_Y)*MASK);return X>0&&Y>0&&X<w-1&&Y<h-1&&full[Y*w+X]&&full[Y*w+X-1]&&full[Y*w+X+1]&&full[Y*w-w+X]&&full[Y*w+w+X]?true:false};
  const dry=(x,y)=>at(x,y)&&at(x-5,y)&&at(x+5,y)&&at(x,y-7)&&at(x,y+4);
  const wet=(x,y,m=24)=>[[0,0],[-m,0],[m,0],[0,-m],[0,m*.6]].every(([a,b])=>!at(x+a,y+b));
  // a coarse grid of ground already taken
@@ -237,20 +238,60 @@ const scenery=()=>once('scenery',()=>{
  const cells=(grid,x0,y0,x1,y1,set)=>{let hit=0;for(let j=Math.max(0,(y0-MAP_Y)/4|0);j<=Math.min(GH-1,(y1-MAP_Y)/4|0);j++)for(let i=Math.max(0,(x0-MAP_X)/4|0);i<=Math.min(GW-1,(x1-MAP_X)/4|0);i++){if(set)grid[j*GW+i]=1;else hit+=grid[j*GW+i]}return hit};
  const mark=(a,b,c,d)=>cells(used,a,b,c,d,true),free=(x,y)=>!cells(used,x,y,x,y);
  const things=[],reserved=[],fields=[],piers=[],towns=[],HW=2*PPU; // a sprite's half width in the world is its pixels over HW
- const put=(img,x,y,o={})=>{things.push({img,x,y,z:o.z??y,big:o.big,up:o.up});if(o.room!==false)mark(x-img.width/HW-1,y-img.height*.6/PPU,x+img.width/HW+1,y+4)};
+ const put=(img,x,y,o={})=>{things.push({img,x,y,z:o.z??y,big:o.big,up:o.up,sea:o.sea});if(o.room!==false)mark(x-img.width/HW-1,y-img.height*.6/PPU,x+img.width/HW+1,y+4)};
  const landmark=(img,x,y)=>{put(img,x,y,{big:true});reserved.push([x-img.width/HW,y-img.height/PPU,x+img.width/HW,y])};
  // placing by the small drawing: go() moves a spot out with the world; by() keeps a group together round its middle
  const go=(img,x,y,o)=>put(img,...widen(x,y),o),mark_=(img,x,y)=>landmark(img,...widen(x,y));
  const by=(ax,ay,k=1)=>{const [X,Y]=widen(ax,ay);return(x,y)=>[X+(x-ax)*k,Y+(y-ay)*k]};
 
  // roads first, so nothing grows on them
- const roads=[],routes=[];
+ let roads=[];const routes=[],stretches=[];
  // no roads through the deep forest round the camp: they stop at its edge
- const deep=(x,y)=>((x-315)/200)**2+((y-470)/160)**2<1,trail=[];
- for(const route of ROADS){let n=0,line=null;along(route,.45,(x,y)=>{n++;if(deep(x,y)){line=null;return}if(!line)routes.push(line=[]);
-  const [a,b]=widen(x,y),X=a+Math.sin(n/19)*2.5,Y=b+Math.cos(n/16)*2.5;roads.push([X,Y,!at(X,Y)]);if(n%12===1)line.push([X,Y]);cells(road,X-2,Y-2,X+2,Y+2,true);mark(X-3,Y-2,X+3,Y+4)})}
+ const deep=(x,y)=>((x-315)/200)**2+((y-470)/160)**2<1;let trail=[];const ghost=[];
+ for(const route of ROADS){let n=0,line=null;along(route,.45,(x,y)=>{n++;if(deep(x,y)){line=null;return}if(!line)stretches.push(line=[]);
+  const [a,b]=widen(x,y),X=a+Math.sin(n/19)*2.5,Y=b+Math.cos(n/16)*2.5;line.push([X,Y]);cells(road,X-2,Y-2,X+2,Y+2,true);mark(X-3,Y-2,X+3,Y+4)})}
+ // the shortest way on foot between two spots: water costs a great deal, and a bank a little
+ const walk=(from,to,pad=320)=>{
+  const U=5,x0=Math.min(from[0],to[0])-pad,y0=Math.min(from[1],to[1])-pad,nw=Math.ceil((Math.abs(from[0]-to[0])+pad*2)/U),nh=Math.ceil((Math.abs(from[1]-to[1])+pad*2)/U),N=nw*nh;
+  const cost=new Float32Array(N).fill(1e9),came=new Int32Array(N).fill(-1),price=new Float32Array(N),id=q=>Math.round((q[1]-y0)/U)*nw+Math.round((q[0]-x0)/U),A_=id(from),Z=id(to),zx=Z%nw,zy=Z/nw|0,heap=[];
+  for(let i=0;i<N;i++){const x=x0+(i%nw)*U,y=y0+(i/nw|0)*U;price[i]=!at(x,y)?26:!firm(x,y)?5:firm(x-9,y)&&firm(x+9,y)&&firm(x,y-9)&&firm(x,y+9)?1+noise2(x/60,y/60)*.5:2.4}
+  const push=(f,i)=>{let k=heap.push([f,i])-1;while(k){const q=(k-1)>>1;if(heap[q][0]<=f)break;heap[k]=heap[q];k=q}heap[k]=[f,i]};
+  const pop=()=>{const top=heap[0],e=heap.pop();if(heap.length){let k=0;for(;;){let c=k*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=e[0])break;heap[k]=heap[c];k=c}heap[k]=e}return top};
+  cost[A_]=0;push(0,A_);
+  while(heap.length){const i=pop()[1];if(i===Z)break;if(price[i]<0)continue;const x=i%nw,y=i/nw|0,here=price[i];price[i]=-here;
+   for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const X=x+a,Y=y+b;if((!a&&!b)||X<0||Y<0||X>=nw||Y>=nh)continue;const j=Y*nw+X;if(price[j]<0)continue;
+    const c=cost[i]+(here+price[j])/2*(a&&b?1.414:1);if(c<cost[j]){cost[j]=c;came[j]=i;push(c+Math.hypot(X-zx,Y-zy),j)}}}
+  if(came[Z]<0)return null;
+  let way=[];for(let i=Z;i>=0;i=came[i])way.push([x0+(i%nw)*U,y0+(i/nw|0)*U]);way.reverse();way[0]=from;way[way.length-1]=to;
+  // ease the corners out of it
+  for(let n=0;n<4;n++)way=way.map((q,i)=>i&&i<way.length-1?[(way[i-1][0]+q[0]*2+way[i+1][0])/4,(way[i-1][1]+q[1]*2+way[i+1][1])/4]:q);
+  const out=[];for(let i=0;i<way.length-1;i++){const [a,b]=way[i],[c,d]=way[i+1],n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/1.5));for(let k=0;k<n;k++)out.push([a+(c-a)*k/n,b+(d-b)*k/n])}
+  return out};
+ const moved=[];
+ for(let n=0;n<stretches.length;n++){
+  let L=stretches[n];const far=(i,j)=>{let d=0;for(let k=i;k<j;k++)d+=Math.hypot(L[k+1][0]-L[k][0],L[k+1][1]-L[k][1]);return d};
+  // stretches of water along this road, joined up when they are close together
+  const spans=[];for(let i=0;i<L.length;i++)if(!at(...L[i])){const s=spans[spans.length-1];if(s&&far(s[1],i)<70)s[1]=i;else spans.push([i,i])}
+  for(const [a,b] of spans.reverse()){
+   if(far(a,b)<26)continue; // an honest river crossing
+   const clear=q=>firm(...q)&&firm(q[0]-14,q[1])&&firm(q[0]+14,q[1])&&firm(q[0],q[1]-14)&&firm(q[0],q[1]+14);
+   let i=a,j=b;while(i>0&&!clear(L[i]))i--;while(j<L.length-1&&!clear(L[j]))j++;
+   i=Math.max(0,i-14);j=Math.min(L.length-1,j+14);
+   if(!at(...L[j]))j=L.length-1;
+   const way=at(...L[i])&&at(...L[j])&&walk(L[i],L[j]);
+   if(way){L=[...L.slice(0,i),...way,...L.slice(j)];moved.push(...way)}
+   else if(j>=L.length-1)L=L.slice(0,i)}
+  stretches[n]=L;
+ }
+ const fresh=new Uint8Array(GW*GH);
+ for(const [x,y] of moved){cells(road,x-2,y-2,x+2,y+2,true);cells(fresh,x-2,y-2,x+2,y+2,true);mark(x-3,y-2,x+3,y+4)}
+ // where a bridge is needed is judged finely, so that it starts at one bank and ends at the other
+ const close_=new Map(),fineAt=(x,y)=>{const a=Math.floor((x-MAP_X)/200),b=Math.floor((y-MAP_Y)/200),k=a+','+b;if(!close_.has(k))close_.set(k,landMask(200,200,1,a*200,b*200));return close_.get(k)[Math.floor(y-MAP_Y-b*200)*200+Math.floor(x-MAP_X-a*200)]===1};
+ for(const L of stretches){if(L.length<2)continue;
+  roads.push(...L.map(([x,y])=>[x,y,!firm(x,y)&&!(fineAt(x,y)&&fineAt(x-3,y)&&fineAt(x+3,y)&&fineAt(x,y+3)&&fineAt(x,y-3))]));
+  routes.push(L.filter((_,i)=>i%12===0))}
  // only a thin footpath, half grown over
- {let n=0;along([[330,470],[398,505],[455,455],[515,410]],.45,(x,y)=>{n++;const [a,b]=widen(x,y),X=a+Math.sin(n/11)*4+Math.sin(n/29)*5,Y=b+Math.cos(n/13)*4;trail.push([X,Y,!at(X,Y)]);mark(X-2,Y-2,X+2,Y+7)})}
+ {let n=0;along([[330,470],[398,505],[455,455],[515,410]],.45,(x,y)=>{n++;const [a,b]=widen(x,y),X=a+Math.sin(n/11)*4+Math.sin(n/29)*5,Y=b+Math.cos(n/13)*4;for(let j=(Y-2-MAP_Y)/4|0;j<=((Y+7-MAP_Y)/4|0);j++)for(let i=(X-2-MAP_X)/4|0;i<=((X+2-MAP_X)/4|0);i++)if(!used[j*GW+i]){used[j*GW+i]=1;ghost.push(j*GW+i)}})}
  for(const p of PLACES)mark(p.x-9,p.y-8,p.x+9,p.y+10);
 
  // ---- towns: many small roofs ----
@@ -264,10 +305,10 @@ const scenery=()=>once('scenery',()=>{
  mark_(A.skarn(),372,168);town(372,190,8,['brown','green'],['grey','wood'],40);mark_(A.aqueduct(),600,377);mark_(A.spire(),868,139);
  mark_(A.vhalis(),722,349);{const q=by(722,349,1.5);for(const [x,y,ht,v] of [[660,366,26,0],[672,384,20,1],[784,350,24,1],[770,388,30,0],[652,340,18,1],[796,376,16,1],[688,398,22,0],[756,404,18,1],[640,372,14,0],[808,352,20,0]])put(A.column(ht,v),...q(x,y))}
  town(716,372,10,['gold','brown'],['tan','grey'],52);
- for(let i=0;i<50;i++){go(A.S('lamp'+(i%2),7,11,R=>{disc(R,3,3,3,3,i%2?'#fff0a066':'#8affe066');R(2,2,3,3,i%2?'#fff0a0':'#8affe0');R(3,3,1,1,'#ffffff');R(3,6,1,5,'#3a4a2a')},'#00000000'),488+r()*62,600+r()*66,{room:false})}
- mark_(A.ilvane(),778,566);town(778,550,15,['blue','teal','red'],['white','tan'],46);go(A.carrack('#3f7ac0'),714,606,{room:false,big:true});go(A.fisher('#c0394a'),838,596,{room:false});piers.push([...widen(760,568),26],[...widen(792,570),32]);
+ for(let i=0;i<50;i++){go(A.S('lamp'+(i%2),7,11,R=>{disc(R,3,3,3,3,i%2?'#fff0a066':'#8affe066');R(2,2,3,3,i%2?'#fff0a0':'#8affe0');R(3,3,1,1,'#ffffff');R(3,6,1,5,'#3a4a2a')},'#00000000'),488+r()*62,600+r()*66,{room:false,sea:true})}
+ mark_(A.ilvane(),778,566);town(778,550,15,['blue','teal','red'],['white','tan'],46);go(A.carrack('#3f7ac0'),714,606,{room:false,big:true,sea:true});go(A.fisher('#c0394a'),838,596,{room:false,sea:true});piers.push([...widen(760,568),26],[...widen(792,570),32]);
  town(878,646,20,['plum','teal','gold'],['tan','wood','white'],48);{const q=by(878,655);for(let i=0;i<4;i++){const [x,y]=q(852+i*17,672+(i%2)*4);if(at(x,y))put(A.stall(['#c0394a','#3f7ac0','#e8b030','#7a5ac0'][i]),x,y)}}
- for(const [x,y] of [[846,698],[908,694],[932,648],[828,662]])go(A.rowboat(),x,y,{room:false});piers.push([...widen(858,668),30],[...widen(898,668),34]);
+ for(const [x,y] of [[846,698],[908,694],[932,648],[828,662]])go(A.rowboat(),x,y,{room:false,sea:true});piers.push([...widen(858,668),30],[...widen(898,668),34]);
  {const [mx,my]=widen(80,384);for(let i=0;i<14;i++){const a=i/14*6.283+.3;put(A.menhir(i%4),mx+Math.cos(a)*36,my+Math.sin(a)*24,{room:false})}mark(mx-42,my-32,mx+42,my+32);put(A.altar(),mx,my-4,{room:false})}
  go(A.windmill(0),224,788,{big:true});go(A.windmill(1),292,818,{big:true});go(A.windmill(0),206,886,{big:true});town(250,808,22,['red','gold'],['tan','white'],70);
  town(-170,424,20,['brown','red'],['wood','tan'],62);
@@ -335,7 +376,7 @@ const scenery=()=>once('scenery',()=>{
  for(const [x,y] of [[150,330],[590,-40],[-200,500],[260,540],[400,380],[250,480],[380,520]])herd(HART,x,y,5,90);
 
  // ---- out at sea ----
- const sea=(img,x,y,big)=>{const [X,Y]=widen(x,y);if(LAKES.some(([a,b,w,h])=>((x-a)/w)**2+((y-b)/h)**2<2.2))return;if(wet(X,Y,img.width/HW+4))put(img,X,Y,{room:false,big})};
+ const sea=(img,x,y,big)=>{const [X,Y]=widen(x,y);if(LAKES.some(([a,b,w,h])=>((x-a)/w)**2+((y-b)/h)**2<2.2))return;if(wet(X,Y,img.width/HW+4))put(img,X,Y,{room:false,big,sea:true})};
  const red='#c0394a',blue='#3f6ac0',green='#3f8a5a',plum='#7a4a9a';
  sea(A.carrack(red),968,448,true);sea(A.longship(red),1210,300,true);sea(A.longship(blue),-640,420,true);sea(A.fisher(red),640,775);sea(A.cog(blue),1180,720,true);
  sea(A.fisher(green),1330,160);sea(A.longship(red),300,-420,true);sea(A.cog(green),-690,-20,true);sea(A.longship(plum),880,1120,true);sea(A.carrack(plum),-690,-300,true);
@@ -345,7 +386,7 @@ const scenery=()=>once('scenery',()=>{
  for(const [x,y] of [[-600,240],[-590,290],[1015,335],[1038,356],[470,1040],[492,1062],[1690,880],[1262,640],[-520,960],[1010,700],[1330,1040],[-650,1030],[1750,330],[760,1070],[-540,-20],[1066,372]])
   for(let i=0;i<5;i++)sea(A.stack(pick([14,20,28]),pick([22,30,40]),Math.floor(r()*5)),x+(r()-.5)*30,y+(r()-.5)*24);
  for(const [cx,cy] of [[-520,-400],[-210,-430],[90,-470],[520,-460],[830,-420],[1080,-340],[1400,-440],[-600,-260],[300,-500],[-60,-500]])
-  for(let i=0;i<110;i++){const [x,y]=widen(cx+(r()-.5)*260,cy+(r()-.5)*130);if(wet(x,y,10))put(A.floe(pick([10,16,24,32]),i%4),x,y,{room:false})}
+  for(let i=0;i<110;i++){const [x,y]=widen(cx+(r()-.5)*260,cy+(r()-.5)*130);if(wet(x,y,10))put(A.floe(pick([10,16,24,32]),i%4),x,y,{room:false,sea:true})}
  for(const [x,y,bw,bh] of [[-430,-450,46,40],[20,-440,34,30],[620,-500,56,46],[960,-370,40,34],[1520,-420,48,42],[-640,-190,34,28],[200,-520,30,24],[-300,-520,42,30]])
   for(let i=0;i<4;i++)sea(A.berg(bw-i*7,bh-i*6,bw%7),x+i*(r()-.3)*60,y+i*(r()-.5)*36,true);
 
@@ -354,14 +395,37 @@ const scenery=()=>once('scenery',()=>{
   for(let a=0;a<32;a++){const c=Math.cos(a*.19635),s=Math.sin(a*.19635);R(cx+c*56,cy+s*56,3,3,a%4?'#8a7440':'#f4e8c0')}
   for(const [dx,dy] of [[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]])for(let i=0;i<40;i++){const k=Math.round((40-i)/9);R(cx+dx*i-k/2,cy+dy*i-k/2,k+1,k+1,'#8a7440')}
   for(let i=0;i<64;i++){const k=Math.round((64-i)/6);R(cx-k,cy-i,k+1,1,'#f8ecc8');R(cx+1,cy-i,k,1,'#b08c48');R(cx-k,cy+i,k+1,1,'#b08c48');R(cx+1,cy+i,k,1,'#f8ecc8');R(cx-i,cy-k,1,k+1,'#f8ecc8');R(cx-i,cy+1,1,k,'#b08c48');R(cx+i,cy-k,1,k+1,'#b08c48');R(cx+i,cy+1,1,k,'#f8ecc8')}
-  disc(R,cx,cy,7,7,'#c0394a');disc(R,cx,cy,3,3,'#ffe060');for(let i=0;i<14;i++){R(cx-7,4+i,3,1,'#f8ecc8');R(cx+5,4+i,3,1,'#f8ecc8');R(cx-7+i*.86,4+i,3,1,'#f8ecc8')}}),MAP_X+MAP_W-270,MAP_Y+MAP_H-150,{room:false,big:true,up:4});
+  disc(R,cx,cy,7,7,'#c0394a');disc(R,cx,cy,3,3,'#ffe060');for(let i=0;i<14;i++){R(cx-7,4+i,3,1,'#f8ecc8');R(cx+5,4+i,3,1,'#f8ecc8');R(cx-7+i*.86,4+i,3,1,'#f8ecc8')}}),MAP_X+MAP_W-270,MAP_Y+MAP_H-150,{room:false,big:true,up:4,sea:true});
+
+ // ---- tidying up: nothing that belongs on land stands in water or on a road ----
+ // the footpath crosses the river once, at the ford
+ for(const i of ghost)used[i]=0;
+ {const ford=widen(400,503),path=[...walk([330,470],ford,90)||[],...walk(ford,widen(515,410),110)||[]];
+  trail=path.map(([x,y],n)=>{const X=x+Math.sin(n/17)*1.6,Y=y+Math.cos(n/21)*1.4;return[X,Y,!fineAt(X,Y)]});
+  for(const [x,y] of trail){mark(x-2,y-2,x+2,y+7);cells(fresh,x-1,y-1,x+1,y+1,true)}}
+ const stands=(t,x,y)=>{const a=Math.max(2,t.img.width/HW*.8);return firm(x,y)&&firm(x-a,y)&&firm(x+a,y)&&firm(x,y-3)};
+ const placed=new Set(things.filter(t=>reserved.some(q=>Math.abs((q[0]+q[2])/2-t.x)<.01&&q[3]===t.y)));
+ for(let n=things.length-1;n>=0;n--){const t=things[n];if(placed.has(t))continue;
+  // ships belong on the water (the fen's small floating lamps may hang anywhere)
+  if(t.sea){const m=t.img.width/HW+3;if(t.img.width>12&&t.y<MAP_Y+MAP_H-200&&!wet(t.x,t.y,m))for(let q=6,go_=true;q<260&&go_;q+=6)for(let k=0;k<20;k++){const c=k/20*6.2832,x=t.x+Math.cos(c)*q,y=t.y+Math.sin(c)*q;if(wet(x,y,m)){t.z+=y-t.y;t.x=x;t.y=y;go_=false;break}}continue}
+  const a=t.img.width/HW,hill=t.big&&t.img.width>=22&&t.img.height<t.img.width;
+  // no peaks or hills in the middle of a town
+  if(hill&&towns.some(([x,y,q])=>((t.x-x)/(q*1.35+a*.6))**2+((t.y-y)/(q*.95+8))**2<1)){things.splice(n,1);continue}
+  const inRoad=!t.big&&cells(fresh,t.x-a,t.y-2,t.x+a,t.y+2);
+  if(stands(t,t.x,t.y)&&!inRoad)continue;
+  if(hill){if(!at(t.x-a*.6,t.y-2)||!at(t.x+a*.6,t.y-2)||!at(t.x,t.y-2))things.splice(n,1);continue}
+  // step out in widening circles to the nearest good ground
+  let to=null;for(let q=4;q<190&&!to;q+=4)for(let k=0;k<20;k++){const c=k/20*6.2832+q,x=t.x+Math.cos(c)*q,y=t.y+Math.sin(c)*q*.8;if(stands(t,x,y)&&!cells(used,x-a-1,y-4,x+a+1,y+2)){to=[x,y];break}}
+  if(!to){things.splice(n,1);continue}
+  t.z+=to[1]-t.y;[t.x,t.y]=to;mark(to[0]-a-1,to[1]-t.img.height*.6/PPU,to[0]+a+1,to[1]+4);
+ }
 
  for(const p of piers){let y=p[1];while(y<p[1]+320&&at(p[0]+3,y))y+=2;p[1]=y-6;p[2]=18}
  things.sort((a,b)=>a.z-b.z);
  const buckets=new Map();
  things.forEach((t,i)=>{const a=t.img.width/HW,b=t.img.height/PPU;
   for(let j=Math.floor((t.y-b-MAP_Y)/CELL);j<=Math.floor((t.y-MAP_Y)/CELL);j++)for(let k=Math.floor((t.x-a-MAP_X)/CELL);k<=Math.floor((t.x+a-MAP_X)/CELL);k++){const key=j*1000+k;(buckets.get(key)||buckets.set(key,[]).get(key)).push(i)}});
- return{things,buckets,routes:routes.filter(l=>l.length>1),trail,roads,fields,piers,towns,free,dry};
+ return{things,buckets,routes:routes.filter(l=>l.length>1),trail,roads,fields,piers,towns,free,dry,at};
 });
 
 // ---------- the trees, grown only where you are looking ----------
@@ -424,7 +488,7 @@ function paint(ox,oy,W,H,ppu){
    if(cliff&&cliff<=(noise2(X/19,Y/19)*7-1))col=cliff<3?C.cliff:C.cliff2;
    else if(q<=1)col=C.foam;else if(q<=3)col=C.shallow;else if(q<=6)col=C.near;else if(q<=9||(q<=11&&noise2(X/6,Y/6)>.52))col=C.shore;
    else col=C.sea[Math.min(2,Math.floor(noise2(X/80,Y/46)*2.4+noise2(X/14,Y/9)*.7))];
-   for(const [lx,ly,a,b,ice] of LAKES)if(ice&&((u0-lx)/a)**2+((v0-ly)/b)**2<1.5){const e=noise2(X/7,Y/7);col=q<=1?C.ice3:e>.62?C.ice3:e<.3?C.ice2:C.ice}
+   for(const [lx,ly,a,b,ice] of LAKES)if(ice&&((u0-lx)/a)**2+((v0-ly)/b)**2<1.85+noise2(X/12,Y/12)*.5){const e=noise2(X/7,Y/7);col=q<=1?C.ice3:e>.62?C.ice3:e<.3?C.ice2:C.ice}
   }
   const j=(y*W+x)*4;d[j]=col[0]+shade;d[j+1]=col[1]+shade;d[j+2]=col[2]+shade;d[j+3]=255;
  }
@@ -449,7 +513,10 @@ function paint(ox,oy,W,H,ppu){
   }}
  const s=ppu/PPU,S_=v=>Math.max(1,Math.round(v*s));
  for(const [x,y,a] of sc.towns){if(x<X0-a*2||x>X1+a*2||y<Y0-a*2||y>Y1+a*2)continue;const cx=px(x),cy=py(y-2);
-  disc(R,cx,cy,Math.round(a*1.3*ppu),Math.round(a*.82*ppu),'#a89a6a55');disc(R,cx,cy,Math.round(a*.8*ppu),Math.round(a*.5*ppu),'#b09c7077')}
+  
+  for(const [rx,ry,col] of [[a*1.3*ppu,a*.82*ppu,'#a89a6a55'],[a*.8*ppu,a*.5*ppu,'#b09c7077']])for(let j=Math.max(-Math.round(ry),-cy);j<=ry&&cy+j<H;j++){
+   const half=Math.round(rx*Math.sqrt(Math.max(0,1-j*j/(ry*ry))));let from=null;
+   for(let i=Math.max(cx-half,0);i<=Math.min(cx+half,W-1)+1;i++){const ok=i<=Math.min(cx+half,W-1)&&isLand(i,cy+j);if(ok&&from===null)from=i;else if(!ok&&from!==null){R(from,cy+j,i-from,1,col);from=null}}}}
  // farmland
  g.imageSmoothingEnabled=!fine;
  for(const [x,y,F] of sc.fields){if(x>X1||y>Y1||x+F.W/PPU<X0||y+F.H/PPU<Y0)continue;g.drawImage(F.img(),px(x),py(y),Math.round(F.W*s),Math.round(F.H*s))}
@@ -461,7 +528,7 @@ function paint(ox,oy,W,H,ppu){
   else if(!pass)R(a-S_(3),b-S_(2),S_(7),S_(6),'#62462c');else{R(a-S_(2),b-S_(1),S_(5),S_(4),'#b08c5c');if(fine&&hash2(a+ox,b+oy)%5===0)R(a,b,2,1,'#dcc08c')}}
  // the footpath: broken dabs of bare earth, stepping stones where it meets water
  sc.trail.forEach(([x,y,wet],n)=>{if(x<X0-4||x>X1+4||y<Y0-4||y>Y1+4)return;const a=px(x),b=py(y);
-  if(wet){if(n%5===0){R(a-S_(2),b-S_(1),S_(4),S_(3),'#8a8c90');R(a-S_(2),b-S_(1),S_(3),1,'#c4c6c8')}}
+  if(wet){if(n%2===0){R(a-S_(2),b-S_(1),S_(4),S_(3),'#8a8c90');R(a-S_(2),b-S_(1),S_(3),1,'#c4c6c8')}}
   else if(hash2(n,7)%9>0)R(a-S_(1.5),b,S_(3),S_(2.5),'#b39a6ccc')});
  // everything that stands up, north to south
  g.imageSmoothingEnabled=!fine;
@@ -569,7 +636,8 @@ function drawMap(cv,view,places,state,picked,movers=[],work=false){
 }
 drawMap.moved=0;
 // where the roads run and the towns stand, once the land has been laid out
-drawMap.life=()=>{const sc=memo.scenery;return sc?{routes:sc.routes,towns:sc.towns}:null};
+drawMap.paint=paint;
+drawMap.life=()=>{const sc=memo.scenery;return sc?{routes:sc.routes,towns:sc.towns,at:sc.at}:null};
 // the faraway picture is what shows under a moving finger, so make it while nothing is happening
 setTimeout(function backdrop(){if(!document.querySelector('#mapc')||performance.now()-drawMap.moved<2000)return setTimeout(backdrop,1500);overview()},2500);
 return drawMap;
