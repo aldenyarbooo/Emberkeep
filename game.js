@@ -15,7 +15,8 @@ async function weather(force){
 }
 
 // ---- daily events and gold ----
-const eventFor=k=>{let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%100003;return EVENTS[h%EVENTS.length]};
+const eventFor=k=>{let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%100003;// days before the list grew keep the event they had, so gold already earned does not change
+ return EVENTS[h%(k<'2027-01-02'?10:EVENTS.length)]};
 const questsOn=k=>S.habits.filter(h=>h.type!=='bad'&&(S.log[k]||{})[h.id]===1).length;
 const eventWon=k=>questsOn(k)>=eventFor(k)[2]&&Object.values(S.log[k]||{}).includes(1);
 function gold(){
@@ -58,12 +59,24 @@ function placeInfo(){
  return st==='known'?`<b>${p.n}</b><div>${p.d}</div>`:`<b>Unexplored</b><div>${p.rumor||''}</div><div class="dim">${p.days?`Your scouts will reach it after ${plural(p.days-litDays(),'more day')} of showing up.`:'You have only heard rumors of this place.'}</div>`;
 }
 function residents(k){
- const hr=hours(),night=hr<6||hr>=21,wet=['rain','storm','snow'].includes(k),n=new Date().getDate();
- const pick=a=>a[n%a.length];
- const kestra=night?'On watch. “Go to bed. The dark is my job.”':wet?'Oiling her bowstring under the eaves. “Tracks wash out. Waste of a day.”':hr<11?pick(['Already back from the snares.','“Deer moved east overnight. Something pushed them.”']):pick(['Skinning hares and pretending not to hum.','“That oak creaked at me. I did not like it.”']);
- const orrin=night?'Writing by one candle, checking each line twice.':wet?'Counting jars. Losing count. Starting over.':hr<11?pick(['Picking feverleaf before the dew goes.','“Have we met this morning? I did write it down.”']):pick(['Grinding roots and murmuring names.','“The ground under the fire is warm again.”']);
+ const hr=hours(),night=hr<6||hr>=21,wet=['rain','storm','snow'].includes(k),n=new Date().getDate()+Math.floor(hr/3);
+ const pick=a=>a[n%a.length],mood=m=>pick(night?m.night:wet?[...m.wet,...m.any.slice(0,2)]:hr<11?[...m.morning,...m.any]:m.any);
+ const kestra=mood({
+  night:['On watch, sitting where the firelight will not spoil her eyes. “Go to bed. The dark is my job. You have your own.”','Still up. She says she is only checking the fletching, and she has checked it four times. “Do not look at me like that. Sleep.”','“Owl’s gone quiet,” she says, without turning round. A long minute passes. The owl starts again, and her shoulders come down.'],
+  wet:['Oiling her bowstring under the eaves. “Tracks wash out. Waste of a day.” She pauses. “Not a waste. String wanted doing.”','Watching the weather with personal dislike. “Deer are sensible. Deer are lying down.” She does not lie down.'],
+  morning:['Already back from the snares, with frost on her shoulders. “You missed the best part of the day. There is some left.”','“Deer moved east overnight. Something pushed them.” She looks west for a long time.'],
+  any:['Skinning hares and pretending very hard not to be humming.','“That oak creaked at me. I did not like it. I said good morning and it stopped.”','“People think hunting is the shooting. It is mostly coming back tomorrow when there was nothing today.”','Showing somebody how to stand still. The lesson has been going on for some time, and neither of them has moved.','“You kept your word yesterday,” she says, not looking up. “I notice. Do not make me say it twice.”']});
+ const orrin=mood({
+  night:['Writing by one candle, checking each line twice. He looks up and smiles. “I am putting down the good things first. It was a long list tonight.”','“I cannot sleep, so I am labelling jars I have already labelled.” He holds one up. “This one is extremely labelled.”','Reading back through an old page with his finger under the words, moving his lips.'],
+  wet:['Counting jars, losing count and starting again, quite cheerfully. “It is something to do that cannot go badly wrong.”','“Damp gets into the roots. Damp gets into the paper. Damp gets into my knees.” He puts on another scarf.'],
+  morning:['Picking feverleaf before the dew goes. “It is stronger now. So are most people, though they will not believe it at this hour.”','“Have we met this morning? I did write it down.” He checks. “We have. You said porridge.”'],
+  any:['Grinding roots and murmuring the name of each one, so as not to lose it.','“The ground under the fire is warm again,” he says, and writes something, and underlines it, and closes the book.','“If you could keep only one memory of this week, which would it be?” He waits, pencil ready. He really wants to know.','Bandaging a child’s perfectly healthy finger with enormous gravity.','“Drink some water,” he says, before you have said anything at all.']});
+ const brannoc=mood({
+  night:['Reciting his mothers, very quietly, to the embers. He nods to you without losing his place.','“Sit, if you like. Do not speak until the thirteenth. She was a difficult woman and needs my attention.”'],
+  wet:['Standing out in it with his face turned up. “It is only water.” He stays there a long while.','“In the holds, weather like this we call a good reason. For what? For anything. For soup.”'],
+  morning:['Eating your breakfast without the smallest apology. “It was getting cold. I saved it from that.”','Splitting wood in time to a song, one stroke to each line. The pile is growing at the speed of a very long ballad.'],
+  any:['Telling you, exactly and in order, what you said last week. It is not as wise as you remembered.','“You lowlanders write things down so that you may forget them. It is a strange bargain.”','Teaching two children a round and being very severe about the second entry.','“A song is learned by singing it badly many times,” says Brannoc. “I know of no other door.”','Mending a strap, slowly and perfectly, and refusing all help.']});
  const gone={brannoc:'His boots are still by the fire.',kestra:'Her bow leans against the wall where she left it.',orrin:'His chair is by the fire. His jars are still labelled.'};
- const brannoc=night?'Reciting his mothers, very quietly.':wet?'Standing in it. “It is only water.”':hr<11?'Eating your breakfast without apology.':'Telling you, exactly, what you said last week.';
  const here=[['lodge','kestra','Kestra Vane','Hunter',kestra],['herbs','orrin','Orrin Ashby','Healer',orrin],['brannoc','brannoc','Brannoc','Skarn singer',brannoc]].filter(r=>r[1]==='brannoc'?S.st.flags.brannoc:S.built[r[0]]);
  return here.length?here.map(([id,who,a,b,c])=>{const r=busy(who),line=S.dead[who]?gone[who]:r?(r.id==='rest'?'Resting.':r.id==='trip'?'Away with you, on the road.':'Away: '+questById(r.id).n.toLowerCase()+'.'):wounded(who)?'Wounded, and pretending otherwise.':c;
   return `<div class="card row">${face(id)}<div class="grow"><b>${a}</b> <span class="dim">${S.dead[who]?'Gone':b}</span><div>${line}</div></div></div>`}).join(''):'<div class="card dim">Nobody else lives here yet. Some buildings draw people in.</div>';

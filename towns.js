@@ -126,7 +126,7 @@ function festivalCard(){
  const f=festival();if(!f)return'';
  const joined=(S.fest||{})[festKey(f)],can=habitsToday()>=habitsNeeded();
  const extra=f[0]!=='table'?'':F('peaceful')?' This year all four towns will sit down together.':F('uneasy')?' This year the towns have asked for separate tables.':'';
- return `<div class="card event"><div class="dim">Festival</div><b>${f[1]}</b><div>${f[4]}${extra}</div>${joined?'<div class="dim">You joined in this year.</div>':`<button data-x="fest" ${can?'':'disabled'}>${can?'Join in · a gift of 2 gold':'Finish '+habitsNeeded()+' habits today to join in'}</button>`}</div>`;
+ return `<div class="card event"><div class="dim">Festival</div><b>${f[1]}</b><div>${f[4]}${extra}</div>${joined?`<p>${FEST_DAY[f[0]]}</p><div class="dim">You joined in this year.</div>`:`<button data-x="fest" ${can?'':'disabled'}>${can?'Join in · a gift of 2 gold':'Finish '+habitsNeeded()+' habits today to join in'}</button>`}</div>`;
 }
 document.addEventListener('click',e=>{
  if(!e.target.closest('[data-x="fest"]'))return;

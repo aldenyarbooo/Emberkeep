@@ -48,12 +48,12 @@ function raidResolve(){
  // habits count for the day of the raid, even if you look later
  const late=key(day(0))!==key(new Date(r.t)),def=defense()-(late?habitsOn(key(day(0)))-habitsOn(key(new Date(r.t))):0),[name]=RAIDERS[r.kind],roll=die6(S.seed+'fight'+r.day);
  S.raid=null;
- if(def+roll>=r.str+2){earn(3);report(name+' at the gates · Success','Your town held. They left quicker than they came, and dropped a few things on the way.','+3 gold')}
+ if(def+roll>=r.str+2){earn(3);report(name+' at the gates · Success','Your town held. '+RAID_END[r.kind][0],'+3 gold')}
  else{
   const up=Object.keys(S.built).filter(id=>S.built[id]&&!damaged(id));let lost;
   if(up.length&&hash(S.seed+'hit'+r.day)%3){const id=up[hash(S.seed+'which'+r.day)%up.length];S.damage=S.damage||{};S.damage[id]=true;lost=BUILDINGS[id].n+' was damaged. Repair it in the Town tab.'}
   else{const n=Math.max(0,Math.min(2,gold()));S.spent=(Number(S.spent)||0)+n;lost=n?'They got away with '+n+' gold.':'There was nothing worth taking.'}
-  report(name+' at the gates · Went badly','They broke through before you could drive them off. Everyone is safe.',lost);
+  report(name+' at the gates · Went badly','They broke through. '+RAID_END[r.kind][1]+' Nobody was lost, and what was broken can be mended.',lost);
  }
  save();return true;
 }

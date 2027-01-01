@@ -138,11 +138,12 @@ const LETTERS=[
   c:[['Yes. There will be a place','She has written the date she turns sixteen on the wall, in large letters.'],['Learn everything you can first','“That is a lot of things,” she writes. “I have started.”']]}
 ];
 const letter=id=>LETTERS.find(l=>l.id===id);
-// one comes at once, then another after every three days you show up
+const letterText=t=>t.split('\n\n').map(p=>`<p>${p}</p>`).join('');
+// one comes at once, then another after every two days you show up
 function mailCheck(){
  const m=S.mail;m.done=m.done||{};
- if(m.open||(m.last&&Object.entries(S.log).filter(([k,d])=>k>m.last&&Object.values(d).includes(1)).length<3))return;
- const next=LETTERS.find(l=>m.done[l.id]==null&&!(l.until&&S.st.done[l.until])&&(!l.need||m.done[l.need]!=null||S.st.done[l.need]));
+ if(m.open||(m.last&&Object.entries(S.log).filter(([k,d])=>k>m.last&&Object.values(d).includes(1)).length<2))return;
+ const next=LETTERS.find(l=>m.done[l.id]==null&&!(l.until&&S.st.done[l.until])&&(!l.need||m.done[l.need]!=null||S.st.done[l.need])&&(!l.when||l.when()));
  if(next){m.open=next.id;save()}
 }
 function answer(i){
@@ -153,13 +154,13 @@ function answer(i){
 }
 function mailCard(){
  const m=S.mail,shown=m.show&&letter(m.show),l=m.open&&letter(m.open);
- if(shown){const c=shown.c[m.done[shown.id]];return `<div class="card event"><div class="dim">${shown.from}</div><div>${c[1]}</div>${c[2]?`<div class="dim">${c[2]>0?'+'+c[2]:'−'+-c[2]} gold</div>`:''}<button data-x="put">Put it away</button></div>`}
+ if(shown){const c=shown.c[m.done[shown.id]];return `<div class="card event"><div class="dim">${shown.from}</div><div class="dim">You wrote: ${c[0]}</div><p>${c[1]}</p>${c[2]?`<div class="dim">${c[2]>0?'+'+c[2]:'−'+-c[2]} gold</div>`:''}<button data-x="put">Put it away</button></div>`}
  if(!l)return'';
- return `<div class="card event"><b>A letter has come</b><div class="dim">From ${l.from}</div><p>${l.t}</p>${l.c.map((c,i)=>`<button class="choice" data-x="ans" data-i="${i}" ${c[2]<0&&gold()<-c[2]?'disabled':''}><span>${c[0]}</span>${c[2]<0?`<small>${tag('o1',-c[2]+' gold')}</small>`:''}</button>`).join('')}</div>`;
+ return `<div class="card event"><b>A letter has come</b><div class="dim">From ${l.from}</div>${letterText(l.t)}${l.c.map((c,i)=>`<button class="choice" data-x="ans" data-i="${i}" ${c[2]<0&&gold()<-c[2]?'disabled':''}><span>${c[0]}</span>${c[2]<0?`<small>${tag('o1',-c[2]+' gold')}</small>`:''}</button>`).join('')}</div>`;
 }
 function letterFold(){
  const got=LETTERS.filter(l=>(S.mail.done||{})[l.id]!=null);
- return got.length?fold('letters','Letters · '+got.length,got.reverse().map(l=>`<div class="entry"><b>${l.from}</b><div class="dim">${l.t}</div><div>You: ${l.c[S.mail.done[l.id]][0]}</div><div class="dim">${l.c[S.mail.done[l.id]][1]}</div></div>`).join('')):'';
+ return got.length?fold('letters','Letters · '+got.length,got.reverse().map(l=>`<div class="entry"><b>${l.from}</b><div class="dim">${letterText(l.t)}</div><div>You: ${l.c[S.mail.done[l.id]][0]}</div><div class="dim">${l.c[S.mail.done[l.id]][1]}</div></div>`).join('')):'';
 }
 
 // ---------- the Sunday chronicle ----------
