@@ -66,7 +66,62 @@ const ROAD=[
 
 const joinNames=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const tripDef=(ch,id)=>ch&&TRIPS[ch.id+'.'+id];
-const tripParty=def=>S.at?S.at.who:['hero',...def.who.filter(w=>here(w))];
+const expKey=def=>Object.keys(TRIPS).find(k=>TRIPS[k]===def),expOf=def=>EXP[expKey(def)];
+const COMRADES=['kestra','orrin','brannoc'];
+// on an expedition you may also bring anyone else who is around
+const tripParty=def=>S.at?S.at.who:['hero',...def.who.filter(w=>here(w)),...(expOf(def)?COMRADES.filter(w=>!def.who.includes(w)&&here(w)&&S.muster[w]):[])];
+const packRoom=()=>2+(S.habits.some(h=>val(h,0)===1)?1:0);
+const packed=()=>S.pack.filter(id=>S.supplies[id]>0).slice(0,packRoom());
+// one stage of an expedition: to the next stop, or the last stretch to the end
+function startLeg(ch,id,leg,who,from,pack){
+ const def=tripDef(ch,id),key=ch.id+'.'+id,stops=EXP[key].stops,n=stops.length+1,a=campSpot(),b=tripSpot(def.to),now=Date.now();
+ const at=i=>[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n].map(Math.round);
+ S.trip={ch:ch.id,node:id,from:from||a,xy:leg<stops.length?at(leg+1):b,to:def.to,name:leg<stops.length?stops[leg].name:def.name,t0:now,t1:now+def.h/n*36e5,h:def.h/n,far:def.h*(leg+1)/n,who,back:false,ev:[],exp:{key,leg,pack,pick:null}};
+ S.at=null;
+}
+const atStop=()=>!!(S.trip&&S.trip.exp&&!S.trip.back&&S.trip.exp.leg<EXP[S.trip.exp.key].stops.length&&Date.now()>=S.trip.t1);
+const stopNow=()=>EXP[S.trip.exp.key].stops[S.trip.exp.leg];
+const canTake=c=>(!c.need||S.trip.exp.pack.includes(c.need))&&(!c.who||S.trip.who.includes(c.who));
+function takeStop(i){
+ if(!atStop()||S.trip.exp.pick!=null)return;
+ const t=S.trip,c=stopNow().c[i];if(!c||!canTake(c))return;
+ const got=[];t.exp.pick=i;
+ if(c.need){S.supplies[c.need]--;t.exp.pack.splice(t.exp.pack.indexOf(c.need),1);got.push(SUPPLIES[c.need].n+' used')}
+ if(c.g){earn(c.g);got.push('+'+c.g+' gold');sfx('coin')}else sfx('tap');
+ if(c.p){S.prep[t.ch]=(S.prep[t.ch]||0)+c.p;got.push('+'+c.p+' on choices in this chapter')}
+ if(c.f)set(c.f);
+ t.exp.got=got.join(' · ');save();
+}
+function pushOn(){
+ if(!atStop()||S.trip.exp.pick==null)return;
+ const t=S.trip;S.expAt[t.exp.key]=t.exp.leg+1;
+ startLeg(chapterById(t.ch),t.node,t.exp.leg+1,t.who,t.xy,t.exp.pack);save();
+}
+// nothing is lost: next time you start from the stop you reached
+function turnBack(){
+ if(!atStop())return;
+ const t=S.trip,now=Date.now(),h=Math.max(.25,t.far*.75);
+ if(t.exp.pick!=null)S.expAt[t.exp.key]=t.exp.leg+1;
+ S.trip={back:true,from:t.xy,xy:campSpot(),name:'home',t0:now,t1:now+h*36e5,h,far:h,who:t.who,ev:[]};
+ S.st.cur=null;save();
+}
+function stopCards(){
+ const t=S.trip,s=stopNow(),done=t.exp.pick,ch=chapterById(t.ch),total=EXP[t.exp.key].stops.length;
+ const why=c=>c.need&&!t.exp.pack.includes(c.need)?'needs '+SUPPLIES[c.need].n.toLowerCase()+' in your pack':c.who&&!t.who.includes(c.who)?'needs '+NAMES[c.who]+' with you':'';
+ return `<div class="card story" id="scene"><div class="chap">Expedition · stop ${t.exp.leg+1} of ${total}<b>${s.name[0].toUpperCase()+s.name.slice(1)}</b></div><img class="scene" src="${sceneArt(s.art)}" alt="">
+ ${s.t(t.who).filter(Boolean).map(p=>`<p>${spoken(p)}</p>`).join('')}
+ ${done==null?s.c.map((c,i)=>`<button class="choice" data-j="stop" data-n="${i}" ${canTake(c)?'':'disabled'}><span>${c.l}</span>${why(c)?`<small>${why(c)}</small>`:''}</button>`).join('')+'<button data-j="turn">Turn back for home</button>'
+ :`<div class="dim">You chose: ${s.c[done].l}</div><p>${spoken(s.c[done].r)}</p>${t.exp.got?`<div>${tag('o2',t.exp.got)}</div>`:''}
+ <button class="main" data-j="push">Push on</button><button data-j="turn">Turn back for home</button><div class="dim">If you turn back you keep everything, and next time you start out from here.</div>`}</div>`;
+}
+function musterRows(def){
+ const extra=COMRADES.filter(w=>!def.who.includes(w)&&here(w)),room=packRoom(),pack=packed();
+ return `<div class="dim"><b>Expedition.</b> You will stop ${expOf(def).stops.length===1?'once':expOf(def).stops.length+' times'} on the way and decide whether to go on.</div>
+ ${extra.map(w=>`<div class="need"><div class="grow">${NAMES[w]}</div><button data-j="who" data-i="${w}">${S.muster[w]?'Coming':'Staying'}</button></div>`).join('')}
+ <div class="dim">Your pack holds ${room}. ${room<3?'Keep any habit today to fit one more.':'Today’s habit made room for one more.'}</div>
+ ${Object.entries(SUPPLIES).map(([id,x])=>`<div class="need"><div class="grow">${x.n}<div class="dim">${x.d} You have ${S.supplies[id]||0}.</div></div>
+ <button data-j="buy" data-i="${id}" ${gold()<x.c?'disabled':''}>Buy ${x.c}g</button><button data-j="pack" data-i="${id}" ${!S.supplies[id]||(!pack.includes(id)&&pack.length>=room)?'disabled':''}>${pack.includes(id)?'Packed':'Pack'}</button></div>`).join('')}`;
+}
 // who is still out on a quest and has to come back before you can set off
 const tripWaits=def=>tripParty(def).filter(w=>S.q.some(q=>q.who===w));
 const tripSpot=to=>{if(Array.isArray(to))return widen(...to).map(Math.round);const p=PLACES.find(x=>x.id===to);return[p.x,p.y]};
@@ -84,6 +139,8 @@ function roadMoments(key,who,n){
  return order.map((id,i)=>({id,at:(i+1)/(n+1),done:null}));
 }
 function startTrip(ch,id){
+ const key=ch.id+'.'+id;
+ if(EXP[key]&&!S.at){startLeg(ch,id,Math.min(S.expAt[key]||0,EXP[key].stops.length),tripParty(TRIPS[key]),null,packed());return}
  const def=tripDef(ch,id),who=tripParty(def),from=S.at?S.at.xy:campSpot(),now=Date.now();
  S.trip={ch:ch.id,node:id,from,xy:tripSpot(def.to),to:def.to,name:def.name,t0:now,t1:now+def.h*36e5,h:def.h,far:Math.max(def.h,S.at?S.at.h:0),who,back:false,ev:roadMoments(ch.id+id,who,def.h>=3?2:1)};
  S.at=null;
@@ -94,7 +151,8 @@ function journeyFor(ch,id){
  S.st.cur.node=id;startTrip(ch,id);return true;
 }
 function arrive(){
- const t=S.trip,cur=S.st.cur;if(!t||t.back||Date.now()<t.t1||!cur)return;
+ const t=S.trip,cur=S.st.cur;if(!t||t.back||Date.now()<t.t1||!cur||atStop())return;
+ if(t.exp)delete S.expAt[t.exp.key];
  S.at={xy:t.xy,name:t.name,who:t.who,h:t.far};S.trip=null;
  if(!Array.isArray(t.to))see(t.to);
  cur.arrived=cur.node;enter(chapterById(cur.ch),cur.node);save();
@@ -139,6 +197,7 @@ function roadCards(){
 const tripBar=()=>`<div class="track"><i data-from="${S.trip.t0}" data-to="${S.trip.t1}" style="width:${tripShare()*100}%"></i></div>`;
 const mapButton=()=>'<button data-j="map">Watch on the map</button>';
 function journeyCard(){
+ if(atStop())return stopCards();
  const t=S.trip,ch=chapterById(t.ch),there=Date.now()>=t.t1,others=t.who.filter(w=>w!=='hero').map(w=>NAMES[w]);
  return `<div class="card story" id="scene"><div class="chap">${ch.side?ch.book||'A quieter tale':chapterNo(ch)}<b>${ch.n}</b></div><img class="scene" src="${sceneArt('road')}" alt="">
  <p>${there?`You have reached ${t.name}.`:`You are on the road to ${t.name}${others.length?', with '+joinNames(others):''}.`}</p>
@@ -152,7 +211,7 @@ function homeCard(){
 // the card before a chapter that leaves camp
 function setOutCard(c){
  const def=tripDef(c,c.start),waits=tripWaits(def),others=tripParty(def).filter(w=>w!=='hero').map(w=>NAMES[w]);
- return `<p>${def.why}</p><div class="dim">About ${tripTime(def.h)} each way${others.length?'. '+joinNames(others)+' will walk with you':''}.</div>
+ return `<p>${def.why}</p>${expOf(def)?musterRows(def):''}<div class="dim">About ${tripTime(def.h)} each way${expOf(def)?', plus your stops':''}${others.length?'. '+joinNames(others)+' will walk with you':''}.</div>
  ${waits.length?`<div class="need"><div class="grow">Waiting for ${joinNames(waits.map(w=>w==='hero'?'you':NAMES[w]))} to get back from a quest.</div><button data-p="sub" data-id="quests">See</button></div>`:''}
  <button class="main" data-p="begin" data-id="${c.id}" ${waits.length?'disabled':''}>Set out</button>`;
 }
@@ -161,6 +220,12 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-j]');if(!b)return;
  const {j,i,n}=b.dataset;
  if(j==='road')answerRoad(+i,+n);
+ else if(j==='stop')takeStop(+n);
+ else if(j==='push'){pushOn();render();scrollTo(0,0);return}
+ else if(j==='turn'){ask('Turn back and walk home? You keep what you have found.',()=>{turnBack();render();scrollTo(0,0)});return}
+ else if(j==='who'){S.muster[i]=!S.muster[i];save()}
+ else if(j==='buy'){const x=SUPPLIES[i];if(gold()>=x.c){S.spent=(Number(S.spent)||0)+x.c;S.supplies[i]=(S.supplies[i]||0)+1;sfx('coin');save()}}
+ else if(j==='pack'){const p=packed();S.pack=p.includes(i)?p.filter(x=>x!==i):[...p,i].slice(0,packRoom());save()}
  else if(j==='arrive'){arrive();render();scrollTo(0,0);return}
  else if(j==='map'){
   const a=journeyTravellers()[0];tab='town';render();

@@ -52,6 +52,7 @@ CAST=[
 ('Ferro','Letters, visits after m2','Mapmaker.','Dry, fussy, kind.'),
 ('Brother Anselm','Letters, visits after m7','Keeper of a far shrine, arrives on a donkey.','Plain about faith and habit.'),
 ('Man in a grey coat','Visitor after c4','A Gleaner who left, writing down what comes back.','Careful.'),
+('Aldith Reeve','Expedition x1','Surveyor of forty years ago. Sat by the empty fire; it would not warm her.','Her book only.'),
 ('Salt Crown sailor','Visitor after Four Roads book one','Stopped being paid to count mills. Islands had two bad harvests.','Brisk.'),
 ]
 GUIDE={
@@ -165,6 +166,7 @@ JS=r"""FLAGS=>{
  const other=[...PROLOGUE.map(x=>['Prologue','',x,'']),
   ...LETTERS.map(l=>['Letter',l.id+' '+l.from,l.t,l.c.map(c=>c[0]+' → '+c[1]+(c[2]?' ('+c[2]+' gold)':'')).join('\n')+(l.need?'\n[needs '+l.need+']':'')]),
   ...VISITORS.flatMap(v=>v.talks.map((t,i)=>['Visitor',v.n+' · talk '+(i+1),t.say+(t.ask.length?'\n\n'+t.ask.map(q=>'Ask '+q[0]+' → '+q[1]).join('\n'):''),t.c.map(c=>c[0]+' → '+c[1]+(c[2]?' ('+c[2]+' gold)':'')+(c[3]?' [needs '+c[3]+' habits]':'')+(c[4]?' ['+GIFTS[c[4]][0]+']':'')).join('\n')])),
+  ...Object.entries(EXP).flatMap(([k,e])=>e.stops.map(s=>['Expedition stop',k+' · '+s.name,s.t(['hero','kestra','orrin']).filter(Boolean).join('\n'),s.c.map(c=>c.l+(c.need?' [needs '+c.need+']':'')+(c.who?' [needs '+c.who+']':'')+' → '+c.r+(c.f?' {'+c.f+'}':'')).join('\n')])),
   ...Object.entries(TRIPS).map(([k,d])=>['Journey',k+' → '+d.name,d.why,d.h+' h; with '+(d.who.join(', ')||'nobody')]),
   ...ROAD.map(m=>['Road moment',m.id,m.t,m.c.map(c=>c[0]+' → '+c[1]).join('\n')]),
   ...Object.entries(CHAIN_END).map(([k,v])=>['Chain ending',k,v,'']),
