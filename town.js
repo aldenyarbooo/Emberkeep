@@ -162,7 +162,8 @@ function drawTown(cv,o){
  if(at('shrine')){dirt([[108,176],[82,168],[60,162],[40,162]]);open.push([18,136,46,170])}
  if(at('archive'))dirt([[128,172],[134,140],[143,122]]);
  add(fOak(),12,104);
- open.push([26,294,94,344],[132,298,186,348],[176,250,206,278],[-26,280,12,308],[226,296,264,330],[126,278,144,300],[28,336,102,deep],[128,338,184,deep],[82,152,102,172]);
+ if(n>=6)open.push([132,298,186,348]); // the farm: a later unlock, once the town has grown
+ open.push([26,294,94,344],[176,250,206,278],[-26,280,12,308],[226,296,264,330],[126,278,144,300],[28,336,102,deep],[128,338,184,deep],[82,152,102,172]);
  const near=(x,y)=>paths.some(pts=>pts.some((p,i)=>{if(!i)return false;const [ax,ay]=pts[i-1],dx=p[0]-ax,dy=p[1]-ay,u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-ax-u*dx,y-ay-u*dy)<8}));
  const kinds=[tPine('#24504c','#193a40','#3a7066'),tPine('#1c3f46','#132e3a','#2f5c5c'),tPine('#2c5a48','#1f4038','#4a7c5c')];
  const trees=once('forest'+rx+Object.entries(b).sort()+'|'+Object.keys(c).sort()+'|'+(o.marks||[]).map(m=>m.k)+'|'+(o.monuments||[]).length+(o.dragon?o.dragon.stage:''),()=>{const jr=rnd(21),list=[];
@@ -181,7 +182,7 @@ function drawTown(cv,o){
  for(const y of [112,178,246,300,348])deco(twReed(),sx(y)-4-(y-90)*.025,y);
  deco(twWood(),91,171);deco(twLog(),101,194);deco(twLog(),141,188);
  if(n>=1){deco(twBarrel(),146,213);deco(twBarrel(),154,215);deco(twCrate(),150,222);deco(twSign(),135,296);deco(twLamp(),104,284);deco(twLamp(),131,322)}
- if(n>=2){deco(twCrow(),174,320);for(let x=136;x<=182;x+=9){deco(tw('post',2,6,R=>R(0,0,2,6,'#c29061')),x,305);deco(tw('post',2,6,R=>R(0,0,2,6,'#c29061')),x,335)}for(const y of [303,333])deco(tw('rail',46,1,R=>R(0,0,46,1,'#a8784c')),159,y)}
+ if(n>=6){deco(twCrow(),174,320);for(let x=136;x<=182;x+=9){deco(tw('post',2,6,R=>R(0,0,2,6,'#c29061')),x,305);deco(tw('post',2,6,R=>R(0,0,2,6,'#c29061')),x,335)}for(const y of [303,333])deco(tw('rail',46,1,R=>R(0,0,46,1,'#a8784c')),159,y)}
  if(n>=3){deco(twBoat(),sx(268)-1,274);deco(twLamp(),181,268);deco(twLamp(),98,344)}
  if(n>=4){deco(twHive(),188-28,344);deco(twHive(),172,346);deco(twCrate(),76,216)}
  if(b.lodge)deco(twRack(),188,206);
@@ -197,8 +198,8 @@ function drawTown(cv,o){
  disc(P,59,314,30,13,'#7c8c80');disc(P,59,314,27,11,'#34608c');disc(P,54,312,17,6,'#356f9a');
  for(const [x,y] of [[44,318],[50,321],[74,310],[68,320]]){disc(P,x,y,3,1,'#4a8a50');P(x,y-1,1,1,w.kind==='snow'?'#eef2fa':'#f4b8d0')}
  for(let i=0;i<5;i++)P(40+(i*17+(t>>1))%36,307+i*3,3,1,'#cdeaf7');
- // the garden patch: bare earth at first, then rows
- if(n>=2){P(137,306,45,27,'#5a4030');for(let y=309;y<331;y+=5){P(139,y+2,41,1,'#3e2c22');for(let x=141;x<178;x+=4)P(x,y,2,2,se==='winter'?'#c8d4dc':['#7fcf5a','#e8a030','#c85a8a','#d8c850'][((y-309)/5+0)%4])}}
+ // the garden patch
+ if(n>=6){P(137,306,45,27,'#5a4030');for(let y=309;y<331;y+=5){P(139,y+2,41,1,'#3e2c22');for(let x=141;x<178;x+=4)P(x,y,2,2,se==='winter'?'#c8d4dc':['#7fcf5a','#e8a030','#c85a8a','#d8c850'][((y-309)/5+0)%4])}}
  // a meadow where the camp has not spread
  {const m=rnd(31);for(let i=0;i<150;i++){const x=i%2?30+m()*70:130+m()*52,y=337+m()*(deep-339);if(Math.abs(x-116)>14){P(x,y,1,2,pal.d);if(w.kind!=='snow')P(x,y-1,i%3?1:2,1,pal.bits[i%pal.bits.length])}}}
  // the little landing on the river
@@ -228,7 +229,7 @@ function drawTown(cv,o){
  {const y=120+Math.round((Math.sin(t/41)+1)*30);twDuck(R,Math.round(sx(y)),y,t,2,false)}
  if(t%47<6){const y=232,x=Math.round(sx(y)),a=t%47;R(x-2+a,y-Math.round(Math.sin(a/5*3.14)*6),3,2,'#c4e4f4');if(a>3)R(x+2,y,4,1,'#ffffff')}
  if(n>=1&&!o.raid){const u=(t%120)/60,x=Math.round(u<1?92+u*22:114-(u-1)*22);twDog(R,x,201,t>>1,u>=1)}
- if(n>=2)[[136,338],[145,340],[127,332]].forEach(([x,y],i)=>twChick(R,x+Math.round(Math.sin((t+i*40)/23)*4),y,t,i));
+ if(n>=6)[[136,338],[145,340],[127,332]].forEach(([x,y],i)=>twChick(R,x+Math.round(Math.sin((t+i*40)/23)*4),y,t,i));
  const dark=night||dusk;
  lamps.forEach(([x,y,wd,h,c])=>{disc(R,x+wd/2,y+h/2,dark?wd+3:wd,dark?h+2:h,(c||'#ffb84a')+'26');if(dark)R(x,y,wd,h,c||'#ffd96a')});
  glows(R,t,dark,b);
