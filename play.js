@@ -95,17 +95,29 @@ const questById=id=>id==='rest'?REST:[...QUESTS,...STORY_QUESTS,...JOBS].find(q=
 const EVENT_MODS={'Strange tracks':{patrol:2,hunt:-1},'A bitter night':{forage:-2,vigil:-1},'Fallen timber':{forage:1},'Wolves at the edge':{hunt:-2,patrol:1},
  'Lights in the wood':{vigil:2,gully:-1},'The river gives':{fish:2},'A peddler passes through':{wenlow:2},'A quiet day':{vigil:1}};
 const moonFull=ms=>{const s=skyPos(ms,0,0,'sun'),m=skyPos(ms,0,0,'moon'),ph=((m.l-s.l)/rad%360+360)%360;return ph>145&&ph<215};
+// What the dark does to each quest, by id. Anything not listed (indoor and fireside work) is unchanged.
+const NIGHT={
+ // needs good light, rough ground or a long climb
+ forage:-2,gully:-2,skarn:-2,aqueduct:-2,marsh:-2,j2:-2,j4:-2,j6:-2,j12:-2,j15:-2,j17:-2,u2:-2,u4:-2,bell2:-2,bell3:-2,map2:-2,map3:-2,flock1:-2,flock3:-2,e3:-2,
+ // doable, just clumsier
+ hunt:-1,patrol:-1,wenlow:-1,capital:-1,ilvane:-1,j1:-1,j3:-1,j5:-1,j7:-1,j8:-1,j9:-1,j14:-1,j16:-1,j21:-1,t2:-1,t3:-1,t6:-1,t8:-1,t10:-1,u7:-1,u10:-1,flock2:-1,e1:-1,e2:-1,
+ // better after dark
+ vigil:2,u5:2,e4:1};
+// dark by the real sun if the sky knows where you are, otherwise by the clock
+const darkAt=ms=>sky.at?skyPos(ms,+sky.at[0],+sky.at[1],'sun').alt<-6:(h=>h<6||h>=19)(new Date(ms).getHours());
+// a quest counts as a night quest when at least half of it would happen in the dark
+const afterDark=h=>{let n=0;for(let i=0;i<12;i++)n+=darkAt(Date.now()+h*36e5*(i+.5)/12)?1:0;return n>=6};
 // what helps or hurts right now, in words
 function conditions(id){
- const out=[],add=(n,why)=>{if(n)out.push([n,why])},k=kindOf(sky.code),hr=hours(),night=hr<5||hr>=20,far=['wenlow','aqueduct','skarn','ilvane'].includes(id);
+ const out=[],add=(n,why)=>{if(n)out.push([n,why])},k=kindOf(sky.code),far=['wenlow','aqueduct','skarn','ilvane'].includes(id);
  if(k==='rain'||k==='storm')add({fish:2,forage:1,hunt:-2,patrol:-1}[id],'rain');
  if(k==='storm'&&far)add(-3,'storm');
  if(k==='snow')add(id==='hunt'?1:far?-2:0,id==='hunt'?'fresh tracks in snow':'snow');
  if(k==='fog')add({gully:1,patrol:-2}[id],'fog');
- if(night)add({hunt:-1,vigil:2}[id],'night');
  if(moonFull(Date.now()))add({vigil:2,hunt:1}[id],'full moon');
  add((EVENT_MODS[eventFor(key(day(0)))[0]]||{})[id],'today: '+eventFor(key(day(0)))[0].toLowerCase());
  const q=questById(id);
+ if(NIGHT[id]&&afterDark(hoursFor(q)))add(NIGHT[id],'night');
  add((q.sk==='wits'?lv('longhouse'):0)+(id==='patrol'?lv('palisade'):0)+(id==='hunt'?lv('lodge'):0)+(id==='forage'?lv('herbs'):0)+(q.sk==='might'?lv('smithy'):0)+(id==='patrol'||id==='gully'?lv('watch'):0)+(q.sk==='spirit'?lv('shrine'):0)+(q.sk==='lore'?lv('archive'):0)+(lv('trade')>1&&(id==='wenlow'||id==='ilvane')?1:0),'your town');
  add(rested()?1:0,'well rested');
  add(dragonBonus(),'your dragon');
