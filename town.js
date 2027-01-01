@@ -156,8 +156,7 @@ function drawTown(cv,o){
  if(b.lodge)add(tPile(),153,190);
  if(b.herbs){for(let i=0;i<4;i++){P(56,196+i*4,24,2,'#4a3038');for(let x=58;x<79;x+=4)P(x,195+i*4,2,2,['#7fcf5a','#e8627a','#f2c14e','#b39ae0'][i])}open.push([50,188,82,212])}
  if(n>=3)put(fwell(),96,156);
- if(n>=5){put(ftent(['#3f6a66','#27484a']),140,144);put(ftent(['#7a3448','#541e34']),72,142);
-  P(120,228,30,22,'#5a4030');for(let y=230;y<249;y+=4){P(121,y,28,1,'#3e2c22');for(let x=123;x<148;x+=3)P(x,y-1,1,2,'#c8a84a')}open.push([114,218,148,252])}
+ if(n>=5){put(ftent(['#3f6a66','#27484a']),140,144);put(ftent(['#7a3448','#541e34']),72,142);}
  if(!n){add(tPile(),97,184);P(128,190,9,3,'#7a4f33');P(128,190,9,1,'#a8744a')}
  if(at('shrine')){dirt([[108,176],[82,168],[60,162],[40,162]]);open.push([18,136,46,170])}
  if(at('archive'))dirt([[128,172],[134,140],[143,122]]);
@@ -210,17 +209,39 @@ function drawTown(cv,o){
   if(it.img.win)it.img.win.forEach(([x,y,wd,h,c])=>lamps.push([it.x+x+1,it.y+y+1,wd,h,c]));if(it.img.smoke)smokes.push([it.x+it.img.smoke[0],it.y+it.img.smoke[1]]);else if(it.extra==='smoke')smokes.push([it.x+it.img.width-5,it.y])}
  for(let i=0;i<60;i++){const x=cx-rx*.75+(i*47)%(rx*1.5),y=cy+ry*.35+(i*13)%(ry*.5);if(Math.abs(x-119)>12&&w.kind!=='snow')P(x,y,1,1,pal.bits[i%pal.bits.length])}
  // tiny people stroll the paths
- const folk=(x,y,c,h)=>{P(x-1,y+4,4,1,'#00000050');P(x,y,2,2,'#f0b890');P(x,y,2,1,h);P(x,y+2,2,2,c);P(x+(t%2),y+4,1,1,'#3a2418')};
- const walk=(a,z,off)=>{const u=Math.abs(((t+off)%48)/24-1);return a+(z-a)*u};
- const away=o.away||{};
+ const folk=(x,y,c,h,still)=>{P(x-1,y+4,4,1,'#00000050');P(x,y,2,2,'#f0b890');P(x,y,2,1,h);P(x,y+2,2,2,c);P(x+(still?0:t%2),y+4,1,1,'#3a2418')};
+ const away=o.away||{},inside=o.inside||{},leaving=o.leaving||{};
  // a worker hammering at every site
  for(const s of sites){const x=Math.round(s.x+s.w+2),y=Math.round(s.foot-6),up=(t+Math.round(s.x))%6<3;
   folk(x,y,'#e8642a','#ffd24a');
   if(up){P(x+2,y-2,1,4,'#8a5c3e');P(x+1,y-4,4,2,'#d8e0f0')}
   else{P(x-3,y+2,3,1,'#8a5c3e');P(x-5,y+1,2,3,'#d8e0f0');P(x-6,y-1,1,1,'#ffe08a');P(x-7,y+2,1,1,'#ffb13a');P(x-4,y-2,1,1,'#fff4c0')}}
- if(!away.hero)folk(walk(108,132,0),188,o.hero.cloak,o.hero.hair);
- if(b.lodge&&!away.kestra)folk(walk(134,170,12),walk(181,180,12),'#9a5c30','#2b1c18');
- if(b.herbs&&!away.orrin)folk(walk(80,110,30),walk(188,183,30),'#4450a0','#e8e6e4');
+ // Villagers wander: every few seconds each picks somewhere new, sometimes their own door, and goes in.
+ // Out on a quest they walk off down the south road (if you catch them leaving) and are gone.
+ const SPOTS=[[104,186],[138,187],[121,196],[107,174],[136,173],[119,205],[96,197],[145,197],[109,212],[134,209],[121,171],[99,178]];
+ const along=(pts,d)=>{for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],l=Math.hypot(bx-ax,by-ay);if(d<l)return[ax+(bx-ax)*d/l,ay+(by-ay)*d/l];d-=l}return null};
+ // go round the fire, not through it
+ const route=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],u=Math.max(0,Math.min(1,((121-p[0])*dx+(182-p[1])*dy)/(dx*dx+dy*dy||1))),mx=p[0]+dx*u-121,my=p[1]+dy*u-182,m=Math.hypot(mx,my);
+  return m<11?[p,[121+(m?mx/m:1)*14,182+(m?my/m:0)*12],q]:[p,q]};
+ const roam=(who,door,c,h,off)=>{
+  const T=o.ms/1000+off,k=Math.floor(T/10),u=T-k*10;
+  const pick=k=>{const r=hash(who+':'+k),n=r%8;if(door&&n<2)return{in:true,p:door};
+   const s=door&&n===2?[door[0]+(r>>>4)%15-7,door[1]+7]:SPOTS[(r>>>3)%SPOTS.length];return{p:[s[0]+(r>>>12)%7-3,s[1]+(r>>>16)%5-2]}};
+  const a=pick(k-1),z=pick(k),at_=along(route(a.p,z.p),u*11);
+  if(!at_&&z.in)return;
+  const [x,y]=at_||z.p;
+  folk(Math.round(x)-1,Math.round(y)-4,c,h,!at_);
+ };
+ const tent=ftent(['#5a4a78','#3a2e58']);
+ [['hero',true,b.longhouse?SPOT.longhouse:[101+Math.round(tent.width/2),166+tent.height],o.hero.cloak,o.hero.hair,0],
+  ['kestra',b.lodge,SPOT.lodge,'#9a5c30','#2b1c18',3.4],
+  ['orrin',b.herbs,SPOT.herbs,'#4450a0','#e8e6e4',6.7],
+  ['brannoc',o.brannoc,b.barracks?SPOT.barracks:null,'#a03a4a','#1c1418',5.1]].forEach(([who,here,door,c,h,off])=>{
+  if(!here)return;
+  if(leaving[who]){const p=along([[121,196],[114,222],[124,250],[116,282],[108,304],[119,324]],Math.max(0,o.ms-leaving[who])*.018);
+   if(p)folk(Math.round(p[0])-1,Math.round(p[1])-4,c,h);return}
+  if(!away[who]&&!(inside[who]&&door))roam(who,door,c,h,off);
+ });
  L.globalCompositeOperation='source-atop';
  P(-OX,-OY,W,H,night?(n<3?'rgba(16,20,68,.42)':'rgba(16,20,68,.5)'):dusk?'rgba(150,60,110,.2)':w.cloud>75?'rgba(30,34,60,.26)':'rgba(44,26,80,.14)');
  L.globalCompositeOperation='source-over';g.drawImage(land,0,0);g.setTransform(1,0,0,1,OX,OY);
@@ -241,7 +262,7 @@ function drawTown(cv,o){
  const ht=[7,9,6,8][t%4];for(let i=0;i<ht;i++){const k=Math.max(1,Math.round(5*Math.sin(Math.PI*(i+2)/(ht+2))));R(fx-k/2+.5,fy+1-i,k,1,'#ee6426');if(i<ht*.55&&k>2)R(fx-k/2+1.5,fy+1-i,k-2,1,'#ffd24a')}
  const lean=Math.min(2.4,w.wind/14);
  for(const [x,y] of [[fx,fy-9],...smokes])for(let i=0;i<3;i++){const a=(t+i*4)%12,s=a/5;disc(R,x+a*(.3+lean*.5),y-2-a*1.8,s,s,`rgba(226,222,234,${.55-a*.042})`)}
- if(dark&&w.kind!=='rain'&&w.kind!=='storm'&&w.kind!=='snow')for(let i=0;i<26;i++){const x=(i*53+Math.sin((t+i*4)/3)*5+W)%W-OX,y=130+(i*37)%(deep-140);if((t+i)%5){disc(R,x,y,1,1,'#d8ff7a33');R(x,y,1,1,'#f4ffa8')}}
+ if(dark&&se==='summer'&&w.kind!=='rain'&&w.kind!=='storm')for(let i=0;i<22;i++){const r=hash('fly'+i),x=r%W+Math.sin((t+i*7)/9)*7-OX,y=130+(r>>>11)%(deep-140)+Math.cos((t+i*5)/11)*5;if((t+i)%5){disc(R,x,y,1,1,'#d8ff7a33');R(x,y,1,1,'#f4ffa8')}}
  // petals in spring, leaves in autumn
  if(pal.fall)for(let i=0;i<30;i++){const y=90+(i*61+t*(1+i%2))%(deep-95),x=(i*47+Math.round(Math.sin((t+i*3)/4)*5)+t)%W-OX;R(x,y,2,1,pal.fall)}
  // weather in front of everything

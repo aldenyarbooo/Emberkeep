@@ -217,7 +217,11 @@ function animate(){
   const [lat,lon]=whereAmI(),kind=kindOf(sky.code),h=heroOpts(S.hero,S.equip);
   const cloud=sky.cloud??25;
   const away=who=>!!S.dead[who]||(!!busy(who)&&busy(who).id!=='rest');
-  drawTown(town,{...townExtras(),...lifeTown(),festival:!!festival(),ms:Date.now(),frame,built:S.built,building:Object.fromEntries(Object.entries(S.building).map(([id,w])=>[id,Math.min(1,(Date.now()-w.t0)/(w.t1-w.t0))])),lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin')},hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
+  const out={},inside={};
+  for(const r of S.q){if(r.id==='rest'){inside[r.who]=true;continue}
+   // seen leaving once, and only if you look soon after sending them
+   if(Date.now()-r.t0<18e4){const at=arrival('out:'+r.who+':'+r.t0,300);if(at&&Date.now()-at<12000)out[r.who]=at}}
+  drawTown(town,{...townExtras(),...lifeTown(),festival:!!festival(),ms:Date.now(),frame,built:S.built,building:Object.fromEntries(Object.entries(S.building).map(([id,w])=>[id,Math.min(1,(Date.now()-w.t0)/(w.t1-w.t0))])),lat,lon,away:{hero:away('hero'),kestra:away('kestra'),orrin:away('orrin'),brannoc:away('brannoc')},inside,leaving:out,brannoc:!!BR(),hero:{hair:h.hair,cloak:(ARMOR[S.equip.armor]||ARMOR.clothes).col[0]},
    weather:{kind,cloud,wind:sky.wind??8,precip:sky.precip??1}});
  }
  const wyrm=$('#wyrm');if(wyrm)drawWyrm(wyrm,frame);

@@ -168,20 +168,18 @@ function arrival(id,delay){
 }
 const raidNear=()=>{const r=S.raid,from=r.from||r.t-6*36e5;return Math.max(0,Math.min(1,(Date.now()-from)/(r.t-from||1)))};
 const CLOAK={moss:'#4a8a5a',crimson:'#c22e48',midnight:'#4a4ac0',gold:'#e0a030',snow:'#d0d8f0'};
+// the same small size as everyone else in the town picture; feet at y
 function person(R,x,y,v,t,walking){
- const c=CLOAK[v.cloak],kid=v.id==='child',o='#150c1a',s=walking?t%2:0,h=kid?8:10;
- y+=kid?1:0;
- R(x-2,y-1,6,1,'#00000066');
- R(x-2,y-h,5,h,o);                                       // outline
- R(x-1,y-h+1,3,3,'#f0b890');R(x-1,y-h+1,3,1,'#3a2418');
- R(x-1,y-h+4,3,h-6,c);
- R(x-1+s,y-2,1,2,'#3a2418');R(x+1-s,y-2,1,2,'#3a2418');
- if(v.id==='peddler'){R(x+2,y-8,3,4,o);R(x+2,y-7,2,2,'#a9764a')}
- if(v.id==='bard'){R(x+2,y-6,2,2,'#c29061');R(x+3,y-8,1,3,'#8a5a3a')}
- if(v.id==='soldier'){R(x+3,y-12,1,12,'#8a5a3a');R(x+3,y-13,1,2,'#e8eef8');R(x-1,y-h+1,3,1,'#b4bccc')}
- if(v.id==='pilgrim'||v.id==='shepherd'){R(x-3,y-11,1,11,'#a9764a');R(x-3,y-11,2,1,'#a9764a')}
- if(v.id==='shepherd'){R(x+4,y-3,4,3,'#f0ece4');R(x+7,y-4,2,2,'#2a2430')}
- if(v.id==='tinker'){R(x+2,y-5,2,3,'#8a96a8')}
+ const c=CLOAK[v.cloak],kid=v.id==='child',top=y-(kid?3:4);
+ R(x-1,y,4,1,'#00000050');
+ R(x,top,2,2,'#f0b890');R(x,top,2,1,'#3a2418');R(x,top+2,2,kid?1:2,c);
+ R(x+(walking?t%2:0),y,1,1,'#3a2418');
+ if(v.id==='peddler')R(x+2,top+1,2,2,'#a9764a');
+ if(v.id==='bard'){R(x+2,top+2,2,1,'#c29061');R(x+3,top+1,1,1,'#8a5a3a')}
+ if(v.id==='soldier'){R(x+3,top-2,1,7,'#8a5a3a');R(x+3,top-3,1,1,'#e8eef8');R(x,top,2,1,'#b4bccc')}
+ if(v.id==='pilgrim'||v.id==='shepherd')R(x-2,top-1,1,6,'#a9764a');
+ if(v.id==='shepherd'){R(x+4,y-2,3,2,'#f0ece4');R(x+6,y-3,1,1,'#2a2430')}
+ if(v.id==='tinker')R(x+2,top+2,1,2,'#8a96a8');
 }
 function lifeScene(R,t,o,hits,disc_){
  const now=Date.now();
@@ -195,7 +193,7 @@ function lifeScene(R,t,o,hits,disc_){
  (o.guests||[]).forEach((v,i)=>{
   const f=Math.max(0,Math.min(1,(now-arrival(v.id,i*900))/7000)),tx=i?142:96,x=Math.round(119+(tx-119)*Math.max(0,f*2-1)),y=Math.round(344+(190-344)*Math.min(1,f*2));
   person(R,x,y,v,t,f<1);
-  if(v.waiting&&f===1){const b=(t>>2)%2;R(x-1,y-18-b,3,7,'#150c1a');R(x,y-17-b,1,3,'#ffd24a');R(x,y-13-b,1,1,'#ffd24a')}
+  if(v.waiting&&f===1){const b=(t>>2)%2;R(x-1,y-13-b,3,6,'#150c1a');R(x,y-12-b,1,2,'#ffd24a');R(x,y-9-b,1,1,'#ffd24a')}
   hits.push({id:'guest'+i,n:v.n,x:x-4,y:y-14,w:10,h:16});
  });
 }
