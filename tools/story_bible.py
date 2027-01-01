@@ -44,6 +44,15 @@ CAST=[
 ('Maren Aldous','fr4','Nineteen, Lady of Lowmarch, in her father’s coat.','Dry, honest, young.'),
 ('Tobin Crane','fr4','Her steward; ran the toll to feed the keep. May be exposed, spared, kept secret or flee.','Careful, ledgers.'),
 ('The dragon','Stone found after c7','Grows with days kept. Great dragon can speak.','Rare words.'),
+('Mab','Letters, road moment, visitor, bell chain','Ferrywoman at Heron Ford, 31 years. Saw lamps going upstream.','Blunt, likes good mornings and coin.'),
+('Bette Ashe','Visitor, letter, hive chain','Beekeeper from the south hedges.','Calm on purpose.'),
+('Gorran','Visitor, letter','Cuts names in stone. Once paid to remove one and cannot remember it.','Few, heavy words.'),
+('Idony','Visitor, letter','Young scholar of Vhal, three pairs of spectacles.','Fast, earnest.'),
+('Tamsin and her gran','Letters, visits after m1','Eight-year-old of Wenlow who can read nearly all words.','Direct.'),
+('Ferro','Letters, visits after m2','Mapmaker.','Dry, fussy, kind.'),
+('Brother Anselm','Letters, visits after m7','Keeper of a far shrine, arrives on a donkey.','Plain about faith and habit.'),
+('Man in a grey coat','Visitor after c4','A Gleaner who left, writing down what comes back.','Careful.'),
+('Salt Crown sailor','Visitor after Four Roads book one','Stopped being paid to count mills. Islands had two bad harvests.','Brisk.'),
 ]
 GUIDE={
 'c1':'Stone with a chiselled name under the campfire. Grandmother Oak. Dream of a woman in a high chair.',
@@ -104,6 +113,8 @@ WISHES=[
 ('Shop','Locked items just say locked. Never hint how they unlock.'),
 ('Town','Builds take longer as the game goes on; each level looks bigger and better.'),
 ('Quests','One list refreshed daily plus chains; some required by the story; results pop up with an Exit button.'),
+('Writing','Wants much more text, clear and full, never short or vague: visitors, chains, quests, letters, story.'),
+('Journeys','Story trips are walked on the map in real time, and everything should be interactive with the story.'),
 ('Life','Visitors zero to two a day. Raids fairly common, mild cost. Monuments for streaks.'),
 ('Set aside','Real-life holidays and feast days: do not add unless asked.'),
 ]
@@ -150,10 +161,13 @@ JS=r"""FLAGS=>{
  }
  use({});
  const q=[...STORY_QUESTS.map(x=>['story',x]),...QUESTS.map(x=>[x.chain?'chain':/^e\d/.test(x.id)?'errand':'quest',x]),...JOBS.map(x=>['job',x])]
-  .map(([t,x])=>[x.id,t,x.n,x.cost,x.h,x.sk,x.d,Array.isArray(x.at)?x.at.join(', '):x.at,[x.ch&&'chapter '+x.ch,x.need&&'required',x.after&&'after '+x.after,x.req&&'needs '+x.req,x.b&&'needs '+x.b,x.cname&&x.cname+' '+x.part+'/'+x.parts].filter(Boolean).join('; '),...x.o]);
+  .map(([t,x])=>[x.id,t,x.n,x.cost,x.h,x.sk,x.d,Array.isArray(x.at)?x.at.join(', '):x.at,[QUEST_SAY[x.id]||'',x.ch&&'chapter '+x.ch,x.need&&'required',x.after&&'after '+x.after,x.req&&'needs '+x.req,x.b&&'needs '+x.b,x.cname&&x.cname+' '+x.part+'/'+x.parts].filter(Boolean).join('; '),...x.o]);
  const other=[...PROLOGUE.map(x=>['Prologue','',x,'']),
   ...LETTERS.map(l=>['Letter',l.id+' '+l.from,l.t,l.c.map(c=>c[0]+' → '+c[1]+(c[2]?' ('+c[2]+' gold)':'')).join('\n')+(l.need?'\n[needs '+l.need+']':'')]),
-  ...VISITORS.map(v=>['Visitor',v.n,v.say,[v.a,v.b].map(c=>c[0]+' → '+c[1]).join('\n')]),
+  ...VISITORS.flatMap(v=>v.talks.map((t,i)=>['Visitor',v.n+' · talk '+(i+1),t.say+(t.ask.length?'\n\n'+t.ask.map(q=>'Ask '+q[0]+' → '+q[1]).join('\n'):''),t.c.map(c=>c[0]+' → '+c[1]+(c[2]?' ('+c[2]+' gold)':'')+(c[3]?' [needs '+c[3]+' habits]':'')+(c[4]?' ['+GIFTS[c[4]][0]+']':'')).join('\n')])),
+  ...Object.entries(TRIPS).map(([k,d])=>['Journey',k+' → '+d.name,d.why,d.h+' h; with '+(d.who.join(', ')||'nobody')]),
+  ...ROAD.map(m=>['Road moment',m.id,m.t,m.c.map(c=>c[0]+' → '+c[1]).join('\n')]),
+  ...Object.entries(CHAIN_END).map(([k,v])=>['Chain ending',k,v,'']),
   ...FESTIVALS.map(f=>['Festival',f[1],f[4],f[2].join('/')+' to '+f[3].join('/')]),
   ...EVENTS.map(e=>['Daily event',e[0],e[1],'']),...RAIDERS.map(r=>['Raiders',r[0],r[1],'']),
   ...Object.values(NEIGHBOURS).map(n=>['Neighbour',n[0],n[1],'']),

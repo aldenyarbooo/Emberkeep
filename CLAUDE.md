@@ -8,7 +8,9 @@ Story reference: `SPOILERS-story-bible.xlsx` (every scene, flag, character and o
 A home-screen web app for iPhone that works offline. No build step. GitHub Pages serves `main`. Progress is saved in localStorage under `emberkeep`.
 
 ## Files (script order in index.html matters)
-world.js (buildings, gear, places, events) · art.js, town.js, mapart.js, map.js (drawing) · story.js (Act I) · story2.js (Act II) · core.js (saved data, habits) · quests.js · play.js (quest and story engine) · extras.js (sound, letters, chronicle, dragon) · towns.js (Four Roads, neighbours, errands, festivals) · life.js (raids, visitors, quest chains) · echoes.js (lines that recall earlier choices) · game.js (town, hero, shop) · movers.js (people on the map) · sw.js (offline cache)
+world.js (buildings, gear, places, events) · art.js, town.js, mapart.js, map.js (drawing) · story.js (Act I) · story2.js (Act II) · core.js (saved data, habits) · quests.js · play.js (quest and story engine) · extras.js (sound, letters, chronicle, dragon) · towns.js (Four Roads, neighbours, errands, festivals) · guests.js (visitor conversations) · life.js (raids, visitors, quest chains) · words.js (quest descriptions and results, newer chains) · letters.js (all mail, in order) · more.js (longer places, lore, overheard lines, festivals) · echoes.js (lines that recall earlier choices) · scenes.js (extra paragraphs for story scenes) · journeys.js · game.js (town, hero, shop) · movers.js (people on the map) · sw.js (offline cache)
+
+Every new quest needs `Q(id,...)` text in words.js. A visitor has several conversations (`T`) and moves on each time they are answered.
 
 ## Every release
 1. Bump the cache name in sw.js. Add any new file to its `F` list and to index.html.
