@@ -4,15 +4,53 @@ let sky={};try{sky=JSON.parse(localStorage.getItem(SKY))||{}}catch(e){}
 const keepSky=()=>{try{localStorage.setItem(SKY,JSON.stringify(sky))}catch(e){}};
 const kindOf=c=>c==null?'clear':c>=95?'storm':(c>=71&&c<=77)||c===85||c===86?'snow':c>=51?'rain':c>=45?'fog':c>=2?'cloudy':'clear';
 const hourOf=t=>+t.slice(11,13)+t.slice(14,16)/60;
-async function weather(force){
- if(!sky.at||!navigator.onLine||(!force&&sky.cloud!=null&&Date.now()-(sky.time||0)<18e5))return;
- try{
-  const r=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${sky.at[0]}&longitude=${sky.at[1]}&current=weather_code,cloud_cover,wind_speed_10m,precipitation&daily=sunrise,sunset&forecast_days=1&timezone=auto`)).json();
-  const c=r.current;
-  Object.assign(sky,{code:c.weather_code,cloud:c.cloud_cover,wind:c.wind_speed_10m,precip:c.precipitation,rise:hourOf(r.daily.sunrise[0]),set:hourOf(r.daily.sunset[0]),time:Date.now()});
-  keepSky();if(tab==='town')render();
- }catch(e){}
+// Open-Meteo gives a computer model of the sky anywhere, and sunrise and sunset. In the US the
+// National Weather Service also gives what the nearest station actually measured, which wins when fresh.
+const getJSON=async url=>{
+ const stop=new AbortController(),t=setTimeout(()=>stop.abort(),10000);
+ try{const r=await fetch(url,{cache:'no-store',signal:stop.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}
+};
+const CLOUD_AMOUNT={SKC:0,CLR:0,FEW:18,SCT:44,BKN:75,OVC:100,VV:100};
+async function station(s){
+ const [lat,lon]=s.at;
+ if(!s.station){
+  const p=await getJSON(`https://api.weather.gov/points/${+lat},${+lon}`);
+  s.station=(await getJSON(p.properties.observationStations)).features[0].properties.stationIdentifier;
+ }
+ const o=(await getJSON(`https://api.weather.gov/stations/${s.station}/observations/latest`)).properties;
+ if(Date.now()-Date.parse(o.timestamp)>54e5)return null;// older than an hour and a half
+ const layers=(o.cloudLayers||[]).map(l=>CLOUD_AMOUNT[l.amount]).filter(x=>x!=null),text=o.textDescription||'';
+ if(!layers.length&&!text)return null;
+ const cloud=layers.length?Math.max(...layers):null;
+ const code=/thunder/i.test(text)?95:/snow|sleet|ice pellets|flurr/i.test(text)?73:/rain|drizzle|shower/i.test(text)?61:/fog|mist|haze|smoke/i.test(text)?45:cloud==null?null:cloud>=30?3:0;
+ const precip=/heavy/i.test(text)?4:/light|drizzle/i.test(text)?.3:code>=51?1.5:0;
+ return{code,cloud,wind:o.windSpeed&&o.windSpeed.value,precip};
 }
+let skyBusy=false;
+async function weather(force){
+ const s=sky;
+ if(!s.at||skyBusy||!navigator.onLine||(!force&&s.cloud!=null&&Date.now()-(s.time||0)<6e5))return;
+ skyBusy=true;
+ try{
+  const [model,seen]=await Promise.allSettled([
+   getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${s.at[0]}&longitude=${s.at[1]}&current=weather_code,cloud_cover,wind_speed_10m,precipitation&daily=sunrise,sunset&forecast_days=1&timezone=auto`),
+   station(s)]);
+  const got={};
+  if(model.status==='fulfilled'){const r=model.value,c=r.current;Object.assign(got,{code:c.weather_code,cloud:c.cloud_cover,wind:c.wind_speed_10m,precip:c.precipitation,rise:hourOf(r.daily.sunrise[0]),set:hourOf(r.daily.sunset[0])})}
+  if(seen.status==='fulfilled'&&seen.value)for(const [k,v] of Object.entries(seen.value))if(v!=null)got[k]=v;
+  // turned off or moved while we were asking
+  if(s!==sky||got.code==null)return;
+  Object.assign(sky,got,{time:Date.now()});
+  keepSky();if(tab==='town'&&!document.body.classList.contains('fullmap'))render();
+ }finally{skyBusy=false}
+}
+function locate(){
+ navigator.geolocation.getCurrentPosition(
+  p=>{sky={at:[p.coords.latitude.toFixed(2),p.coords.longitude.toFixed(2)]};keepSky();skyBusy=false;render();weather(true)},
+  ()=>tell(sky.at?'Could not get your location, so the sky stays where it was.':'Location was not allowed, so the sky follows the clock only.'),
+  {maximumAge:6e4,timeout:15000});
+}
+const skyAge=()=>{const m=Math.floor((Date.now()-sky.time)/6e4);return m<1?'Updated just now':m<60?'Updated '+m+' min ago':'Updated over '+Math.floor(m/60)+' h ago'};
 
 // ---- daily events and gold ----
 const eventFor=k=>{let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%100003;// days before the list grew keep the event they had, so gold already earned does not change
@@ -93,7 +131,7 @@ views.town=()=>{
  return `<div class="dim">${esc(rank())} on the edge of the Mossdeep · ${season()[0].toUpperCase()+season().slice(1)}</div><h2 class="first">${esc(townName())}</h2><div class="framed"><canvas id="town" width="${VW}" height="${VH}" role="img" aria-label="Your settlement"></canvas></div>
  <div class="card event" id="say" hidden></div><div class="dim">Tap a building or the fire to listen in.</div>
  ${Object.entries(S.building).map(siteCard).join('')}
- <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?'Updates when online':'Real weather and exact sun and moon. Sends a rough location to Open-Meteo.'}</div></span><button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
+ <div class="card row" style="margin-top:10px"><span class="grow">${sky.at?(sky.code==null?'Waiting for your sky':words[k]+(sky.cloud!=null?' · '+sky.cloud+'% cloud':'')):'Match your real sky'}<div class="dim">${sky.at?(sky.time?skyAge():'Updates when online'):'Real weather and exact sun and moon. Sends your approximate location to Open-Meteo and the US National Weather Service.'}</div></span>${sky.at?'<button data-g="skyon">Update</button>':''}<button data-g="${sky.at?'skyoff':'skyon'}">${sky.at?'Turn off':'Turn on'}</button></div>
  <h2>Residents</h2>${residents(k)}${monumentList()}
  <h2>Orrowen</h2><div class="framed" id="map"><canvas id="mapc" role="img" aria-label="Map of Orrowen"></canvas><canvas id="mapm" aria-hidden="true"></canvas><button id="mapx" data-g="mapclose" aria-label="Close the full screen map">×</button></div>
  <div class="row" style="margin:6px 0"><button data-g="world">Whole world</button><button data-g="homeview">Home</button><span class="grow"></span><button data-g="zin" aria-label="Zoom in">+</button><button data-g="zout" aria-label="Zoom out">−</button></div>
@@ -265,11 +303,14 @@ document.addEventListener('click',e=>{
  else if(g==='mapclose'){fullMap(false);return}
  else if(g==='homeview'){map=homeView();picked='home';$('#place').innerHTML=placeInfo();panned(0,0);return}
  else if(g==='skyoff'){sky={};keepSky()}
- else if(g==='skyon'){navigator.geolocation.getCurrentPosition(p=>{sky={at:[p.coords.latitude.toFixed(1),p.coords.longitude.toFixed(1)]};keepSky();render();weather(true)},()=>tell('Location was not allowed, so the sky follows the clock only.'));return}
+ else if(g==='skyon'){locate();return}
  render();
 });
 document.addEventListener('input',e=>{const p=e.target.dataset.hero;if(p){S.hero[p]=e.target.value;save()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){weather();render()}});
+// phones do not always say when an app comes back, so look in several ways
+for(const e of ['focus','pageshow','online'])addEventListener(e,()=>weather());
+setInterval(()=>{if(!document.hidden)weather()},6e4);
 
 views.character=withDragon(views.character);
 views.town=withLife(views.town);
