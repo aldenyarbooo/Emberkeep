@@ -262,6 +262,8 @@ setInterval(()=>{if(!document.hidden)weather()},6e4);
 views.character=withDragon(views.character);
 views.town=withLife(views.town);
 dress();
+// quests sent in daylight under the old night rule get back what it took
+for(const q of S.q)if(!q.nf){q.nf=1;const h=(q.t1-q.t0)/36e5;if(NIGHT[q.id]<0&&q.sc!=null&&!darkAt(q.t0)&&afterDark(h,q.t0))q.sc-=NIGHT[q.id];save()}
 render();
 weather();
 document.fonts?.load('16px Pixel').then(render).catch(()=>{});

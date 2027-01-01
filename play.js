@@ -106,8 +106,10 @@ const NIGHT={
  vigil:2,u5:2,e4:1};
 // dark by the real sun if the sky knows where you are, otherwise by the clock
 const darkAt=ms=>sky.at?skyPos(ms,+sky.at[0],+sky.at[1],'sun').alt<-6:(h=>h<6||h>=19)(new Date(ms).getHours());
-// a quest counts as a night quest when at least half of it would happen in the dark
-const afterDark=h=>{let n=0;for(let i=0;i<12;i++)n+=darkAt(Date.now()+h*36e5*(i+.5)/12)?1:0;return n>=6};
+// would at least half of it happen in the dark?
+const afterDark=(h,from=Date.now())=>{let n=0;for(let i=0;i<12;i++)n+=darkAt(from+h*36e5*(i+.5)/12)?1:0;return n>=6};
+// night only makes a quest harder if it is already dark when they set off. Night work still gets its bonus if it runs into the dark
+const nightMod=(id,h,from=Date.now())=>!NIGHT[id]||!afterDark(h,from)||(NIGHT[id]<0&&!darkAt(from))?0:NIGHT[id];
 // what helps or hurts right now, in words
 function conditions(id){
  const out=[],add=(n,why)=>{if(n)out.push([n,why])},k=kindOf(sky.code),far=['wenlow','aqueduct','skarn','ilvane'].includes(id);
@@ -118,7 +120,7 @@ function conditions(id){
  if(moonFull(Date.now()))add({vigil:2,hunt:1}[id],'full moon');
  add((EVENT_MODS[eventFor(key(day(0)))[0]]||{})[id],'today: '+eventFor(key(day(0)))[0].toLowerCase());
  const q=questById(id);
- if(NIGHT[id]&&afterDark(hoursFor(q)))add(NIGHT[id],'night');
+ add(nightMod(id,hoursFor(q)),darkAt(Date.now())?'night':'lasts into the night');
  add((q.sk==='wits'?lv('longhouse'):0)+(id==='patrol'?lv('palisade'):0)+(id==='hunt'?lv('lodge'):0)+(id==='forage'?lv('herbs'):0)+(q.sk==='might'?lv('smithy'):0)+(id==='patrol'||id==='gully'?lv('watch'):0)+(q.sk==='spirit'?lv('shrine'):0)+(q.sk==='lore'?lv('archive'):0)+(lv('trade')>1&&(id==='wenlow'||id==='ilvane')?1:0),'your town');
  add(rested()?1:0,'well rested');
  add(dragonBonus(),'your dragon');
@@ -171,7 +173,7 @@ function sendOn(id,who){
  const hrs=hoursFor(q),bonus=id==='rest'?0:longShot(goodOdds(q,who));
  S.spent=(Number(S.spent)||0)+q.cost;
  if(id!=='rest')S.daily[id]=key(day(0));
- S.q.push({id,who,bonus,t0:Date.now(),t1:Date.now()+hrs*36e5,sc:id==='rest'?0:questScore(q,who),seed:S.seed+':'+id+':'+Date.now()});
+ S.q.push({id,who,nf:1,bonus,t0:Date.now(),t1:Date.now()+hrs*36e5,sc:id==='rest'?0:questScore(q,who),seed:S.seed+':'+id+':'+Date.now()});
  if(id!=='rest')S.luck=false;
  save();
 }
