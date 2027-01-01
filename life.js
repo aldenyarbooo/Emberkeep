@@ -24,7 +24,7 @@ const friends=()=>Object.keys(NEIGHBOURS).filter(k=>(F('f_'+k)||0)>=1&&!(k==='to
 const companions=()=>people().length-1;
 function habitsOn(k){const L=S.log[k]||{};return S.habits.filter(h=>L[h.id]===1).length}
 function defenseParts(){
- const parts=[[habitsOn(key(day(0))),'habits kept today'],[Math.floor((WEAPONS[S.equip.weapon]||WEAPONS.knife).p/3),'your weapon'],[companions(),'companions'],[2*sound_('palisade'),'palisade'],[sound_('watch'),'watchtower'],[2*sound_('towers'),'arrow towers'],[2*sound_('gate'),'gate'],[sound_('barracks')*2,'barracks'],[sound_('bell')*(1+friends()),'war bell'],[S.dragon&&dragonStage()>=2?dragonStage()-1:0,'your dragon'],[S.raid&&S.raid.traps?3:0,'traps']];
+ const parts=[[habitsOn(key(day(0))),'habits kept today'],[Math.floor((WEAPONS[S.equip.weapon]||WEAPONS.knife).p/3),'your weapon'],[companions(),'companions'],[2*sound_('palisade'),'palisade'],[sound_('watch'),'watchtower'],[2*sound_('towers'),'arrow towers'],[2*sound_('gate'),'gate'],[sound_('barracks')*2,'barracks'],[sound_('bell')*(1+friends()),'war bell'],[S.dragon&&dragonStage()>=2?dragonStage()-1:0,'your dragon'],[S.drill>Date.now()?1:0,'recent drills'],[S.raid&&S.raid.traps?3:0,'traps']];
  return parts.filter(p=>p[0]);
 }
 const defense=()=>defenseParts().reduce((n,p)=>n+p[0],0);
@@ -71,40 +71,46 @@ function raidCard(){
 const repairCards=()=>Object.keys(S.damage||{}).filter(damaged).map(id=>`<div class="card row">${icon(buildingArt(id,lv(id)),'house')}<div class="grow"><b>${BUILDINGS[id].n}</b><div class="slip">Damaged · −1 on quests until repaired</div></div><button class="buy" data-l="repair" data-id="${id}" ${gold()<repairCost(id)?'disabled':''}><span class="coin"></span>${repairCost(id)}</button></div>`).join('');
 
 // ---------- visitors ----------
-const look=(skin,hair,style,eyes,armor,cloak,more)=>({skin,hair,style,eyes,eq:{armor,weapon:'none'},cloak,...more});
-// say: what they tell you. a, b: [button, reply, gold, habits needed today]
-const V=(id,n,p,say,a,b,from)=>({id,n,p,say,a,b,from});
-const VISITORS=[
- V('odile','Odile Farrow',look(1,3,2,1,'clothes','gold'),'“I was passing. I was not passing. I made too much bread.”',['Share a meal','She leaves you half a sack and all the news.',1],['Ask for gossip','“The Redleaf miller’s son is learning the fiddle. Pray for Redleaf.”',0],'odile'),
- V('hamo','Hamo Penrose',look(2,1,0,0,'leather','moss'),'“The wheel is greased. I did not know what else to do with a free afternoon.”',['Sit with him','You say very little, and he seems to think it was a fine visit.',0],['Walk your stores with him','He shows you how to stack grain so the damp cannot reach it.',1],'hamo'),
- V('corin','Corin Vell',look(1,2,1,2,'mail','crimson'),'“Only a neighbour calling. What a fine fire. And who watches it at night?”',['Answer honestly','He thanks you warmly, and you wonder about it for hours.',2],['“Enough.”','“I am sure,” he says, smiling.',0],'corin'),
- V('maren','Maren Aldous',look(0,0,1,1,'leather','midnight'),'“Do not stand up. I have had people standing up at me all week.”',['Pour her something','She stays an hour and laughs twice.',0],['Talk about walls','She sketches a better gate in the ashes, and leaves a coin for timber.',2],'maren'),
- V('tobin','Tobin Crane',look(1,4,0,0,'clothes','snow'),'“I have grown very fond of an honest ledger. Shall I look over yours?”',['Let him','He finds two coins you had counted wrong.',2],['Decline politely','“Wise,” he says, without any offence.',0],'tobin'),
- V('peddler','A peddler',look(2,2,2,1,'leather','crimson'),'“A lucky knot, two gold. Luckier than it looks, which is not hard.”',['Buy the knot','He ties it on your doorpost. That evening you find a coin you had lost. Three, in fact.',1],['Not today','He shoulders his pack without a grudge.',0]),
- V('bard','A travelling singer',look(0,1,1,2,'robe','gold'),'“A song for supper? I know forty, and six of them end well.”',['Give supper','The song is about a town that kept its fire. It is not yet quite about yours.',0],['Ask for news','“Grain is dear downriver, and someone is buying rope. A great deal of rope.”',0]),
- V('child','A girl with a basket',look(1,0,2,1,'clothes','moss'),'“My goat is missing. She is brown and rude. Will you look?”',['Help look for her','You find the goat eating a fence. The girl pays you with great seriousness.',2,1],['Point her to the ford','She nods and marches off.',0]),
- V('soldier','An old soldier',look(2,4,0,0,'mail','snow'),'“Your watch stands all on one side. Want to hear how that ends?”',['Listen and drill','You spend the evening moving posts. It will matter.',0,2],['Feed him','He eats, salutes the fire and sleeps under the eaves.',0]),
- V('pilgrim','A pilgrim',look(0,3,0,2,'robe','midnight'),'“May I rest here? I have been walking to keep a promise.”',['Give a bed','In the morning there is a small coin on the folded blanket.',1],['Walk with them a mile','They tell you the promise. You will keep it to yourself.',1,2]),
- V('tinker','A tinker',look(1,1,0,1,'leather','moss'),'“Pots, hinges, bell clappers. I mend what you have given up on.”',['Find him something to mend','He mends three things and undercharges. You sell one.',2,1],['Nothing broken today','“Give it a week,” he says cheerfully.',0]),
- V('shepherd','A shepherd',look(2,0,0,0,'clothes','gold'),'“Wolves have been bold. Mind your south side.”',['Trade news','You tell him of the ford; he tells you where the pack sleeps.',0],['Offer water for his flock','He leaves you a good cheese.',1])];
 // some neighbours have reasons not to call
 const staysAway=k=>(k==='tobin'&&(!S.st.done.fr5||F('fled')))||(k==='corin'&&F('corinCold'));
 function visitorsToday(){
- const today=key(day(0)),roll=hash(S.seed+'guests'+today)%10,count=roll<3?0:roll<8?1:2;
- const pool=VISITORS.filter(v=>!v.from||(F('met_'+v.from)&&(F('f_'+v.from)||0)>-2&&!staysAway(v.from)));
+ const today=key(day(0));
+ if(S.guests&&S.guests.day===today)return S.guests.ids.map(id=>VISITORS.find(v=>v.id===id)).filter(Boolean);
+ const list=pickGuests(today);S.guests={day:today,ids:list.map(v=>v.id)};save();return list;
+}
+function pickGuests(today){
+ const roll=hash(S.seed+'guests'+today)%10,count=roll<2?0:roll<7?1:2;
+ const pool=VISITORS.filter(v=>(v.when?v.when():true)&&(!['odile','hamo','corin','maren','tobin'].includes(v.id)||(F('met_'+v.id)&&(F('f_'+v.id)||0)>-2&&!staysAway(v.id))));
  const list=[];
- for(let i=0;i<count;i++){const left_=pool.filter(v=>!list.includes(v));if(left_.length)list.push(left_[hash(S.seed+'who'+i+today)%left_.length])}
+ for(let i=0;i<count;i++){
+  const left_=pool.filter(v=>!list.includes(v));if(!left_.length)break;
+  // whoever has been longest without a word comes first, so new faces are seen
+  const fewest=Math.min(...left_.map(v=>(S.met||{})[v.id]||0)),fresh_=left_.filter(v=>((S.met||{})[v.id]||0)<=fewest+1);
+  list.push(fresh_[hash(S.seed+'who'+i+today)%fresh_.length]);
+ }
  return list;
 }
 const answered=id=>S.visit&&S.visit.day===key(day(0))?S.visit.done[id]:undefined;
 const waitingGuests=()=>visitorsToday().filter(v=>answered(v.id)===undefined);
 const guestFace=v=>`<span class="pic face"><img src="${url(hero(heroOpts(v.p,v.p.eq,v.p.cloak)))}" alt="" style="width:64px"></span>`;
+// which conversation a visitor is up to: the next one whose time has come
+function talkIndex(v){
+ const n=v.talks.length,from=(S.met||{})[v.id]||0;
+ for(let i=0;i<n;i++){const k=(from+i)%n;if(!v.talks[k].when||v.talks[k].when())return k}
+ return 0;
+}
+// what was answered today: {i: which reply, t: which conversation}
+const saidTo=id=>{const d=answered(id);return d===undefined?null:typeof d==='number'?{i:d,t:0}:d};
+const paras=t=>t.split('\n\n').map(p=>`<p>${spoken(p)}</p>`).join('');
 function visitorCards(){
- const list=visitorsToday();
+ const list=visitorsToday(),today=key(day(0));
  return '<h2>Visitors</h2>'+(list.length?list.map(v=>{
-  const done=answered(v.id),btn=(c,i)=>{const need_=(c[3]||0)>habitsToday();return `<button class="choice" data-l="visit" data-id="${v.id}" data-i="${i}" ${need_?'disabled':''}><span>${c[0]}</span>${need_?`<small>${tag('o1',c[3]+' habit'+(c[3]>1?'s':'')+' today')}</small>`:''}</button>`};
-  const c=done===undefined?null:[v.a,v.b][done];
-  return `<div class="card"><div class="row">${guestFace(v)}<div class="grow"><b>${v.n}</b><div>${c?c[1]:v.say}</div>${c&&c[2]?`<div class="dim">+${c[2]} gold</div>`:''}</div></div>${c?'':btn(v.a,0)+btn(v.b,1)}</div>`}).join(''):'<div class="card dim">A quiet day. Nobody has come to the fire.</div>');
+  const done=saidTo(v.id),k=done?done.t%v.talks.length:talkIndex(v),talk=v.talks[k],c=done&&talk.c[done.i];
+  const btn=(r,i)=>{const need_=(r[3]||0)>habitsToday();return `<button class="choice" data-l="visit" data-id="${v.id}" data-i="${i}" ${need_?'disabled':''}><span>${r[0]}</span>${need_?`<small>${tag('o1',r[3]+' habit'+(r[3]>1?'s':'')+' today')}</small>`:''}</button>`};
+  const got=c?[c[2]?'+'+c[2]+' gold':'',c[4]?GIFTS[c[4]][0]:''].filter(Boolean).join(' · '):'';
+  return `<div class="card visit"><div class="row">${guestFace(v)}<div class="grow"><b>${v.n}</b><div class="dim">${v.who}</div></div></div>${paras(talk.say)}
+  ${c?`<div class="dim">You chose: ${c[0]}</div>${paras(c[1])}${got?`<div>${tag('o2',got)}</div>`:''}`:talk.c.map(btn).join('')}
+  ${talk.ask.map((q,j)=>fold(['ask',today,v.id,k,j].join('-'),'Ask '+q[0],paras(q[1]))).join('')}</div>`}).join(''):'<div class="card dim">A quiet day. Nobody has come up the road to your fire. There will be other days.</div>');
 }
 
 // ---------- quest chains ----------
@@ -130,6 +136,11 @@ const markArt={
  ring:()=>sprite(17,9,R=>{for(const [x,y] of [[0,4],[3,1],[7,0],[11,1],[14,4],[12,6],[2,6]]){R(x,y,2,3,'#8e8a9c');R(x+1,y,1,3,'#62607a')}}),
  bell:()=>sprite(9,13,R=>{R(0,1,9,1,'#5f3d29');R(0,1,1,12,'#8a5a3a');R(8,1,1,12,'#8a5a3a');R(3,3,3,2,'#e8b030');R(2,5,5,3,'#e8b030');R(1,8,7,1,'#ffd24a')}),
  waystone:()=>sprite(7,12,R=>{R(1,2,5,10,'#8e8a9c');R(4,2,2,10,'#62607a');R(2,0,3,2,'#8e8a9c');R(2,4,3,1,'#ffd24a');R(3,6,1,3,'#ffd24a')}),
+ hive:()=>sprite(8,8,R=>{R(2,0,4,1,'#c29061');R(1,1,6,2,'#e8bc5a');R(0,3,8,2,'#d8a84a');R(0,5,8,2,'#b8873a');R(3,5,2,2,'#2a1612');R(1,7,6,1,'#5f3d29')}),
+ goat:()=>sprite(9,8,R=>{R(2,3,5,3,'#a9764a');R(6,1,3,3,'#a9764a');R(7,0,1,1,'#e8dcc0');R(8,2,1,1,'#150c1a');R(2,6,1,2,'#3a2418');R(6,6,1,2,'#3a2418')}),
+ well:()=>sprite(11,13,R=>{R(0,0,11,2,'#7a2f46');R(1,2,1,6,'#8a5a3a');R(9,2,1,6,'#8a5a3a');R(5,2,1,4,'#c4a870');R(0,8,11,5,'#8e8a9c');R(1,8,9,1,'#241c30');R(7,9,4,4,'#62607a')}),
+ lantern:()=>sprite(5,15,R=>{R(2,4,1,11,'#5f3d29');R(1,14,3,1,'#5f3d29');R(0,0,5,1,'#4a3038');R(1,1,3,3,'#ffd24a');R(2,2,1,1,'#fff4c0')}),
+ names:()=>sprite(17,10,R=>{R(1,1,15,8,'#8e8a9c');R(13,1,3,8,'#62607a');R(0,8,17,2,'#57546a');for(let y=2;y<8;y+=2)for(let x=2;x<13;x+=4)R(x,y,3,1,'#2a2430')}),
  sheep:()=>sprite(8,6,R=>{R(2,0,5,4,'#f0ece4');R(0,1,2,3,'#2a2430');R(3,4,1,2,'#2a2430');R(5,4,1,2,'#2a2430')})};
 const NB_COL={odile:'#e0a030',hamo:'#3a6ac0',corin:'#c0552a',maren:'#8a5ac8',tobin:'#3f8a5a'};
 // [art key, art, x, foot, name, what it remembers]
@@ -140,6 +151,11 @@ function townMarks(){
  if(F('middlefire'))add('ring',markArt.ring,121,198,'Four road stones','Set here when you took up the middle fire.');
  if(chainDone('bell'))add('bell',markArt.bell,96,182,'The drowned bell','It rings a little when the river is high.');
  if(chainDone('map'))add('way',markArt.waystone,104,262,'Waystone','The end of a torn map, kept where travellers can see it.');
+ if(chainDone('hive'))[[132,252],[143,255]].forEach(([x,y])=>add('hive',markArt.hive,x,y,'A beehive','One of Bette’s. Tell it the news.'));
+ if(chainDone('goat'))add('goat',markArt.goat,148,232,'Biscuit','She is exactly where she means to be, for now.');
+ if(chainDone('well'))add('well',markArt.well,108,236,'Your well','Cold water, and nobody has to walk to the spring for it.');
+ if(chainDone('lamp'))add('lantern',markArt.lantern,130,286,'A fen lamp','Lit when somebody is late.');
+ if(chainDone('wall'))add('names',markArt.names,146,194,'The wall of names','Your people, and room for more.');
  if(chainDone('flock'))[[58,240],[70,247],[50,250]].forEach(([x,y],i)=>add('sheep',markArt.sheep,x,y,'A sheep','Odile says you may as well keep them.'));
  return out;
 }
@@ -153,7 +169,7 @@ function mapMarks(marker,X,Y,names){
 
 // ---------- the town screen and the daily notices ----------
 const withLife=view=>()=>view().replace('<h2>Residents</h2>',raidCard()+repairCards()+visitorCards()+'<h2>Residents</h2>');
-const lifeTown=()=>({marks:townMarks(),damage:Object.keys(S.damage||{}).filter(damaged),raid:S.raid?{kind:S.raid.kind,p:raidNear(),traps:S.raid.traps}:null,guests:visitorsToday().map(v=>({id:v.id,n:v.n,cloak:v.p.cloak,waiting:answered(v.id)===undefined}))});
+const lifeTown=()=>({marks:townMarks(),damage:Object.keys(S.damage||{}).filter(damaged),raid:S.raid?{kind:S.raid.kind,p:raidNear(),traps:S.raid.traps}:null,guests:visitorsToday().map(v=>({id:v.id,n:v.n,kid:v.kid,cloak:v.p.cloak,waiting:answered(v.id)===undefined}))});
 
 // ---------- what you see in the town and on the map ----------
 const arrived={};               // when each visitor first walked into view, this sitting
@@ -170,7 +186,7 @@ const raidNear=()=>{const r=S.raid,from=r.from||r.t-6*36e5;return Math.max(0,Mat
 const CLOAK={moss:'#4a8a5a',crimson:'#c22e48',midnight:'#4a4ac0',gold:'#e0a030',snow:'#d0d8f0'};
 // the same small size as everyone else in the town picture; feet at y
 function person(R,x,y,v,t,walking){
- const c=CLOAK[v.cloak],kid=v.id==='child',top=y-(kid?3:4);
+ const c=CLOAK[v.cloak],kid=v.id==='child'||v.kid,top=y-(kid?3:4);
  R(x-1,y,4,1,'#00000050');
  R(x,top,2,2,'#f0b890');R(x,top,2,1,'#3a2418');R(x,top+2,2,kid?1:2,c);
  R(x+(walking?t%2:0),y,1,1,'#3a2418');
@@ -224,10 +240,12 @@ document.addEventListener('click',e=>{
  if(l==='traps'){if(!S.raid||S.raid.traps||gold()<TRAP_COST)return;S.spent=(Number(S.spent)||0)+TRAP_COST;S.raid.traps=true;sfx('coin')}
  else if(l==='repair'){if(!damaged(id)||gold()<repairCost(id))return;S.spent=(Number(S.spent)||0)+repairCost(id);delete S.damage[id];sfx('chime')}
  else if(l==='visit'){
-  const v=visitorsToday().find(x=>x.id===id),c=v&&[v.a,v.b][+i];
+  const v=visitorsToday().find(x=>x.id===id),k=v&&talkIndex(v),c=v&&v.talks[k].c[+i];
   if(!c||answered(id)!==undefined||(c[3]||0)>habitsToday())return;
   if(!S.visit||S.visit.day!==key(day(0)))S.visit={day:key(day(0)),done:{}};
-  S.visit.done[id]=+i;if(c[2]){earn(c[2]);sfx('coin')}else sfx('tap');
+  S.visit.done[id]={i:+i,t:k};S.met=S.met||{};S.met[id]=k+1;
+  if(c[4])GIFTS[c[4]][1]();
+  if(c[2]){earn(c[2]);sfx('coin')}else sfx('tap');
  }
  save();render();
 });

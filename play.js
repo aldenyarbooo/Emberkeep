@@ -195,8 +195,8 @@ function collect(i){
  // a story quest counts however it went; going well leaves you ready for the chapter
  if(q.ch&&tier<2&&!S.st.done[q.ch]){S.prep[q.ch]=(S.prep[q.ch]||0)+1;notes.push('+1 in the chapter ahead')}
  if(tier<3||q.ch){S.did[q.id]=(S.did[q.id]||0)+1;if(typeof q.at==='string')see(q.at)}
- if(q.prize&&tier<3){earn(8);notes.push(q.prize)}
- report(q.n+' · '+['Great success','Success','Poor luck','Went badly'][tier],q.o[tier],NAMES[who]+' · '+notes.join(' · '));
+ const ending=q.prize&&tier<3;if(ending){earn(8);notes.push(q.prize)}
+ report(q.n+' · '+['Great success','Success','Poor luck','Went badly'][tier],q.o[tier]+(ending&&CHAIN_END[q.chain]?'\n\n'+CHAIN_END[q.chain]:''),NAMES[who]+' · '+notes.join(' · '));
  save();
 }
 function report(t,x,r){S.reports.unshift({t,x,r});S.reports.length=Math.min(8,S.reports.length)}
@@ -213,9 +213,10 @@ const questsView=()=>{
   return `<div class="card quest ${used?'used':''}"><div class="row">${icon(questArt(q.ch?'story':q.chain||(JOBS.includes(q)||/^e\d$/.test(q.id)?'job':q.id)))}<div class="grow"><b>${q.n}</b>${JOBS.includes(q)?`<div class="kind">Small job · ${SLOT_NAMES[q.t]}</div>`:''}${q.chain?`<div class="kind">Quest chain · ${q.cname} · ${q.part} of ${q.parts}</div>`:''}${q.ch?`<div class="kind">${q.need?'Story · the chapter waits on this':'Story · extra, gone when the chapter ends'}. Go well for +1 in it.</div>`:wanted(q.id)?'<div class="kind">Story · the chapter waits on this</div>':''}
   <div>${rest?tag('o2','Heals wounds')+tag('',hoursFor(q)+'h'):tag('sk-'+q.sk,SKILLS[q.sk])+tag('o'+(odds>=4?2:odds>=2?1:0),oddsWord(odds))+tag('',hoursFor(q)+'h')+(longShot(odds)?tag('o1','+'+longShot(odds)+' gold if it works'):'')}</div></div>
   ${blocked?`<span class="dim">${blocked}</span>`:`<button class="buy" data-p="send" data-id="${q.id}" ${gold()<q.cost?'disabled':''}>${q.cost?'<span class="coin"></span>'+q.cost:'Rest'}</button>`}</div>
+  ${QUEST_SAY[q.id]?`<p class="about">${spoken(QUEST_SAY[q.id])}</p>`:''}
   ${why.length?`<div class="why">${why.map(([v,w])=>tag(v>0?'o2':'o0',(v>0?'+':'−')+Math.abs(v)+' '+w)).join('')}</div>`:''}</div>`};
  // one list: the story's quests, then your chains, then today's handful
- const gone=new Set(S.q.map(r=>r.id)),story=[...STORY_QUESTS.filter(openQuest),...QUESTS.filter(q=>wanted(q.id))],chains=QUESTS.filter(q=>q.chain&&openQuest(q));
+ const gone=new Set(S.q.map(r=>r.id)),story=[...STORY_QUESTS.filter(openQuest),...QUESTS.filter(q=>wanted(q.id))],chains=QUESTS.filter(q=>q.chain&&openQuest(q)).sort((a,b)=>b.part-a.part).slice(0,3);
  const todays=todaysBoard().map(questById).filter(q=>q&&!wanted(q.id)&&openQuest(q)),done=Object.keys(S.daily).filter(id=>S.daily[id]===today&&!gone.has(id)).length;
  const list=[...[...story,...chains].filter(q=>!gone.has(q.id)),...todays.filter(q=>!gone.has(q.id)&&S.daily[q.id]!==today)].filter(q=>!tooEarly(q.id));
  return out
@@ -280,7 +281,7 @@ function pick(i,sure){
 const chapterNo=c=>{const i=MAIN.indexOf(c);return i<10?'Chapter '+(i+1):'Act II · Chapter '+(i-9)};
 const chapterName=c=>c.side?(c.book||'A quieter tale')+' · '+c.n:chapterNo(c)+' · '+c.n;
 const tag=(c,t)=>`<span class="tag ${c}">${t}</span>`;
-const report_=r=>{const [n,how]=r.t.split(' · ');return `<div class="card"><b>${esc(n)}</b> ${how?tag(how==='Great success'||how==='Success'?'o2':how==='Poor luck'?'o1':'o0',esc(how)):''}<div>${esc(r.x)}</div><div class="dim">${esc(r.r)}</div></div>`};
+const report_=r=>{const [n,how]=r.t.split(' · ');return `<div class="card"><b>${esc(n)}</b> ${how?tag(how==='Great success'||how==='Success'?'o2':how==='Poor luck'?'o1':'o0',esc(how)):''}${r.x.split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('')}<div class="dim">${esc(r.r)}</div></div>`};
 const opened=new Set();
 const fold=(id,title,body)=>`<details class="card fold" data-fold="${id}" ${opened.has(id)?'open':''}><summary>${title}</summary><div class="inside">${body}</div></details>`;
 document.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id)e.target.open?opened.add(id):opened.delete(id)},true);
@@ -321,7 +322,7 @@ function chapterCard(){
 }
 function questRow(q,extra,ok=!!S.did[q.id]){
  const away=S.q.some(r=>r.id===q.id);
- return `<div class="need ${ok?'met':''}"><div class="grow">${extra?'Limited-time quest':'Quest'}: ${q.n}${extra&&!ok?'<div class="dim">Optional. Gone once this chapter ends.</div>':''}</div>${ok?'<span>Done</span>':away?'<span>Out now</span>':'<button data-p="sub" data-id="quests">Go</button>'}</div>`;
+ return `<div class="need ${ok?'met':''}"><div class="grow">${extra?'Limited-time quest':'Quest'}: ${q.n}${ok||!QUEST_SAY[q.id]?'':`<div class="dim">${QUEST_SAY[q.id]}</div>`}${extra&&!ok?'<div class="dim">Optional. Gone once this chapter ends.</div>':''}</div>${ok?'<span>Done</span>':away?'<span>Out now</span>':'<button data-p="sub" data-id="quests">Go</button>'}</div>`;
 }
 const extraRows=c=>STORY_QUESTS.filter(q=>!q.need&&q.ch===c.id).map(q=>questRow(q,true)).join('');
 function lockedCard(c){
