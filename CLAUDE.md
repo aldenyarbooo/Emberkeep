@@ -8,7 +8,7 @@ Story reference: `SPOILERS-story-bible.xlsx` (every scene, flag, character and o
 A home-screen web app for iPhone that works offline. No build step. GitHub Pages serves `main`. Progress is saved in localStorage under `emberkeep`.
 
 ## Files (script order in index.html matters)
-world.js (buildings, gear, places, events) · art.js, town.js, clouds.js (a drawing per cloud type), mapart.js, map.js (drawing) · story.js (Act I) · story2.js (Act II) · core.js (saved data, habits) · quests.js · play.js (quest and story engine) · extras.js (sound, letters, chronicle, dragon) · towns.js (Four Roads, neighbours, errands, festivals) · guests.js (visitor conversations) · life.js (raids, visitors, quest chains) · words.js (quest descriptions and results, newer chains) · theirs.js (results told about a villager) · letters.js (all mail, in order) · more.js (longer places, lore, overheard lines, festivals) · echoes.js (lines that recall earlier choices) · scenes.js (extra paragraphs for story scenes) · journeys.js · exp.js (expeditions) · recap.js (arrivals, closing lines, story so far, who and what you know) · sky.js (real weather) · game.js (town, hero, shop) · movers.js (people on the map) · sw.js (offline cache)
+world.js (buildings, gear, places, events) · art.js, town.js, clouds.js (a drawing per cloud type), mapart.js, map.js (drawing) · story.js (Act I) · story2.js (Act II) · core.js (saved data, habits) · quests.js · play.js (quest and story engine) · extras.js (sound, letters, chronicle, dragon) · towns.js (Four Roads, neighbours, errands, festivals) · guests.js (visitor conversations) · life.js (raids, visitors, quest chains) · words.js (quest descriptions and results, newer chains) · theirs.js (results told about a villager) · letters.js (all mail, in order) · more.js (longer places, lore, overheard lines, festivals) · echoes.js (lines that recall earlier choices) · scenes.js (extra paragraphs for the Four Roads and the dragon) · journeys.js · exp.js (expeditions) · recap.js (arrivals, closing lines, story so far, who and what you know) · sky.js (real weather) · game.js (town, hero, shop) · movers.js (people on the map) · sw.js (offline cache)
 
 Every new quest needs `Q(id,...)` text in words.js and, for any result that says “you”, a `{N}` version in theirs.js. Every new main chapter needs a `RECAP` line in recap.js, and `KNOWN()` entries for new people and ideas. A visitor has several conversations (`T`) and moves on each time they are answered.
 
@@ -27,10 +27,13 @@ Every new quest needs `Q(id,...)` text in words.js and, for any result that says
 - `chapterNo()` and `progress()` in play.js assume two acts of ten, and `storyView` says Act III is unwritten. Update all three for Act III. New chapters also need a `SCENE_OF` picture.
 - Side chapters with `daily:true` share the one-piece-a-day slot with the main story.
 - A chapter can wait on `quest` (must be done while the chapter is waiting), `build`, or a STORY_QUESTS entry with `need:1`.
-- Callbacks to earlier choices: `echo('chapter.node',[condition,line])` in echoes.js.
+- Callbacks to earlier choices: `echo('chapter.node',[condition,line,anchor])` in echoes.js. With an anchor (some words from a paragraph) the line goes straight after that paragraph, otherwise at the end.
+- The story was rewritten in v55 with every id, flag and check kept. `S.tale` is the version of the tale a save has seen; `retell()` in recap.js rewrites old journal lines once.
 - Testing: Playwright with service workers blocked, against a local `python3 -m http.server`.
 
 ## Story rules
+Strict fantasy: monsters, magic, oaths, swords and secrets. The player asked for no memory loss, nothing odd about time and no lessons about being kind. Keep it that way.
+Never say what time of day or season it is in the story, visitors, mail or results: text is read at any hour. Exceptions: the Quiet happened “in one night”, small jobs tied to a time slot, `vigil`, `u5` and `e4`, and town lines in a `night` list. Scene pictures take their sky from the real hour (`sceneArt`).
 Explain in plain words: who people are, how things work and why it matters, by the time the player needs it. Mystery comes from what is not known yet, never from vague writing. The settled history is on the World sheet of the bible.
 Dark and epic. Plant clues at least two chapters before a twist. Choices have later consequences. Never punish a real-life habit slip. Never assume a companion has arrived unless their building exists or the chapter requires it. Introduce every character before treating them as known, on every path.
 

@@ -327,19 +327,19 @@ const withDragon=heroView=>()=>!S.dragon?heroView():`<div class="seg">${[['you',
 const findStone=color=>{S.dragon={found:key(day(0)),color,name:'',fed:0,last:''}};
 CHAPTERS.push(
 {id:'dr1',n:'The Stone on the Stair',side:true,when:()=>!!S.st.done.c7&&!S.dragon,hint:'Go back over old ground.',start:'a',nodes:{
- a:{t:()=>['You go back up the Hollow Stair for a dropped glove. There is frost on every step but one.','Wedged in a crack there is a stone no bigger than a hen’s egg. It is warm. Deep inside, something like a live coal turns over.'],
-  c:[{l:'Carry it home and set it by the fire',to:'end',fx:()=>findStone(0)},{l:'Bed it in moss by the spring',to:'end',fx:()=>findStone(1)},{l:'Set it out under the stars',to:'end',fx:()=>findStone(2)},{l:'Keep it close against your chest',to:'end',fx:()=>findStone(3)}]},
- end:{end:true,t:()=>['That night you feel it: a second heartbeat, slow as a far drum. Whatever sleeps in there will grow as you keep your days well.','There is a new page under Hero.'],sum:()=>'You found a warm stone with a heartbeat.'}}},
+ a:{t:()=>['You find your glove on the thirtieth step. There is frost on every step but one.','Wedged in a crack in that one is a stone about the size of a hen’s egg. It is hot. Deep inside, something like a live coal turns over.'],
+  c:[{l:'Carry it home and set it by the fire',to:'end',fx:()=>findStone(0)},{l:'Bed it in moss by the spring',to:'end',fx:()=>findStone(1)},{l:'Set it high up, in the wind',to:'end',fx:()=>findStone(2)},{l:'Keep it close against your chest',to:'end',fx:()=>findStone(3)}]},
+ end:{end:true,t:()=>['Then you feel it: a second heartbeat, slow as a far drum. Whatever sleeps in there will grow as you keep your days well.','There is a new page under Hero.'],sum:()=>'You found a warm stone with a heartbeat.'}}},
 {id:'dr2',n:'What Was in the Stone',side:true,when:()=>!!S.dragon&&dragonStage()>=2,hint:'Keep the stone warm.',start:'a',nodes:{
- a:{t:()=>['You wake to a small dry crack, and then another. A wet, furious head pushes out of the stone, looks at everything, and settles on you.','It is no lizard. Lizards do not sneeze smoke.'],
-  c:[{l:'Offer it your finger',to:'bite'},{l:'Hum to it',to:'hum'},{l:'Give it your breakfast',to:'food'}]},
+ a:{t:()=>['There is a small dry crack, and then another. A wet, furious head pushes out of the stone, looks at everything, and settles on you.','It is no lizard. Lizards do not sneeze smoke.'],
+  c:[{l:'Offer it your finger',to:'bite'},{l:'Hum to it',to:'hum'},{l:'Give it your own dinner',to:'food'}]},
  bite:{t:()=>['It bites, hard enough to make a point, then wraps its whole tail around your wrist and will not let go.'],c:[{l:'Keep it',to:'end'}]},
  hum:{t:()=>['It listens with its head on one side. Then it hums back, badly, a half note higher.'],c:[{l:'Keep it',to:'end'}]},
  food:{t:()=>['It eats the lot, considers the bowl, and eats a corner of that too.'],c:[{l:'Keep it',to:'end'}]},
- end:{end:true,t:()=>['A dragon. There have been none in Orrowen for longer than anyone can say. It will need a name.'],sum:()=>'A dragon hatched beside your fire.'}}},
+ end:{end:true,t:()=>['A dragon. There have been none in Orrowen since before Vhal. Somebody hid that egg on the one stair in the world where nobody would dare to look for it. It will need a name.'],sum:()=>'A dragon hatched beside your fire.'}}},
 {id:'dr3',n:'The First Wind',side:true,when:()=>!!S.dragon&&dragonStage()>=3,hint:'Train with it.',start:'a',nodes:{
- a:{t:()=>['It has been climbing things. This morning it climbs the highest rock it can find, opens its wings, and looks back at you to make sure you are watching.'],
-  c:[{l:'Tell it you believe in it',to:'fly'},{l:'Stand underneath, ready to catch it',to:'fall'}]},
+ a:{t:()=>['It has been climbing things. Now it climbs the highest rock it can find, opens its wings, and looks back at you to make sure you are watching.'],
+  c:[{l:'Dare it to jump',to:'fly'},{l:'Stand underneath, ready to catch it',to:'fall'}]},
  fly:{t:()=>['It drops like a sack, then catches the air a hand above the grass and goes shrieking around the camp, scattering hens.'],c:[{l:'Cheer',to:'end'}]},
  fall:{t:()=>['It lands on you. On the second try it does not need you, and on the third it shows off.'],c:[{l:'Get up',to:'end'}]},
  end:{end:true,t:()=>['It comes down glowing with pride and lays its chin on your shoulder. It is getting very heavy.'],sum:()=>'Your dragon flew for the first time.'}}},
@@ -347,8 +347,8 @@ CHAPTERS.push(
  a:{t:()=>['Its shadow takes a long while to cross the camp now. It kneels on the hill behind your town and waits.','You know what it is asking.'],
   c:[{l:'Climb on',to:'ride'},{l:'Lay your hand on its brow and thank it',to:'thank'}]},
  ride:{t:()=>['The whole of Orrowen opens below you: river, forest, the far pale towers. Your fire is one bright point, and you made it that.'],c:[{l:'Come home',to:'end'}]},
- thank:{t:()=>['It closes its eyes. “You came back every time,” says a voice inside your chest, the first words it has ever given you.'],c:[{l:'Sit with it',to:'end'}]},
- end:{end:true,t:()=>['It was a stone you could close your hand around. You did this, one day at a time.'],sum:()=>'Your dragon is grown.'}}}
+ thank:{t:()=>['It closes its eyes. “I know what is under your fire,” says a voice inside your chest, the first words that it has ever given you. “My mother fought it. Keep me fed.”'],c:[{l:'Sit with it',to:'end'}]},
+ end:{end:true,t:()=>['It was a stone that you could close your hand around. You did this, one day at a time.'],sum:()=>'Your dragon is grown.'}}}
 );
 
 // ---------- shared hooks ----------

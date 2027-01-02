@@ -85,7 +85,7 @@ const QUESTS=[
   o:['Found cut steps under the fern, and a satchel beside them.','Found the place where the birds stop singing. Marked the path.','Fog, then more fog. Marked half the path.','The gully floor gave way.']},
  {id:'wenlow',n:'Trade run to Wenlow',cost:4,h:8,sk:'wits',d:7,at:'wenlow',req:'watch',loot:['penny','map'],
   o:['The miller’s wife bought everything and asked for more.','Fair prices and useful gossip.','Haggled poorly.','Robbed on the river path.']},
- {id:'aqueduct',n:'Salvage the Broken Aqueduct',cost:5,h:10,sk:'lore',d:8,at:'aqueduct',req:'watch',loot:['tile','map','notebook'],
+ {id:'aqueduct',n:'Salvage the Broken Aqueduct',cost:5,h:10,sk:'lore',d:8,at:'aqueduct',req:'watch',loot:['tile','map','letter'],
   o:['A sealed imperial strongbox, still sealed.','Good cut stone and a few old coins.','Picked over long ago.','An arch came down.']},
  {id:'skarn',n:'Climb to Skarn Hold',cost:6,h:12,sk:'might',d:9,at:'skarn',req:'watch',loot:['cord','bell'],
   o:['Guest-right, hot broth and a gift for the road home.','Traded well at the closed gate.','The gate stayed shut.','Caught by the weather below the pass.']},
@@ -93,7 +93,7 @@ const QUESTS=[
   o:['Sold to the palace itself.','A tidy profit on the quays.','Harbour fees ate nearly everything.','Wrecked on the shoals and walked home.']}];
 const REST={id:'rest',n:'Rest and mend',cost:0,h:3,d:0,at:'home'};
 const questById=id=>id==='rest'?REST:[...QUESTS,...STORY_QUESTS,...JOBS].find(q=>q.id===id);
-const EVENT_MODS={'Strange tracks':{patrol:2,hunt:-1},'A bitter night':{forage:-2,vigil:-1},'Fallen timber':{forage:1},'Wolves at the edge':{hunt:-2,patrol:1},
+const EVENT_MODS={'Strange tracks':{patrol:2,hunt:-1},'A bitter cold':{forage:-2,vigil:-1},'Fallen timber':{forage:1},'Wolves at the edge':{hunt:-2,patrol:1},
  'Lights in the wood':{vigil:2,gully:-1},'The river gives':{fish:2},'A peddler passes through':{wenlow:2},'A quiet day':{vigil:1}};
 const moonFull=ms=>{const s=skyPos(ms,0,0,'sun'),m=skyPos(ms,0,0,'moon'),ph=((m.l-s.l)/rad%360+360)%360;return ph>145&&ph<215};
 // What the dark does to each quest, by id. Anything not listed (indoor and fireside work) is unchanged.
@@ -288,7 +288,7 @@ const report_=r=>{const [n,how]=r.t.split(' · '),who=Object.values(NAMES).find(
 const opened=new Set();
 const fold=(id,title,body)=>`<details class="card fold" data-fold="${id}" ${opened.has(id)?'open':''}><summary>${title}</summary><div class="inside">${body}</div></details>`;
 document.addEventListener('toggle',e=>{const id=e.target.dataset?.fold;if(id)e.target.open?opened.add(id):opened.delete(id)},true);
-const SCENE_OF={c1:'fire',c2:'road',c3:'fire',c4:'felled',c5:'lamps',c6:'oak',c7:'stair',c8:'fire',c9:'snow',c10:'oak',d1:'barge',d2:'road',d3:'lamps',d4:'palace',d5:'felled',d6:'snow',d7:'oak',d8:'city',d9:'city',d10:'tower',s1:'fire',s2:'hearth',s3:'hearth',s4:'oak',s5:'river',s6:'hearth',s7:'road',
+const SCENE_OF={c1:'fire',c2:'road',c3:'fire',c4:'felled',c5:'lamps',c6:'oak',c7:'stair',c8:'fire',c9:'fire',c10:'oak',d1:'barge',d2:'road',d3:'lamps',d4:'palace',d5:'felled',d6:'fire',d7:'oak',d8:'city',d9:'city',d10:'tower',s1:'fire',s2:'hearth',s3:'hearth',s4:'oak',s5:'river',s6:'hearth',s7:'road',
  'c1.oak':'oak','c1.named':'oak','c1.heard':'oak','c1.silent':'oak','c1.dream':'tower','c10.end':'tower','d9.barge':'barge','d9.grieve':'barge','d9.sangdown':'barge','d9.lostb':'barge','d9.broken':'barge','d9.tore':'barge','d9.smashed':'barge'};
 const picture=(ch,node)=>ch.startsWith('dr')?`<div class="lair"><img class="scene dragon" src="${url(scaled(dragonArt(ch==='dr1'?0:+ch[2],S.dragon?S.dragon.color:0),5))}" alt=""></div>`:`<img class="scene" src="${sceneArt(SCENE_OF[ch+'.'+node]||SCENE_OF[ch]||'fire')}" alt="">`;
 const CAST=[['lodge','Kestra',/Kestra/],['herbs','Orrin',/Orrin/],['pip','Pip',/\bPip\b/],['sefa','Sefa',/Sefa/],['seraphe','Seraphe',/Seraphe|the queen/i],['hesper','Hesper',/Hesper/],['brannoc','Brannoc',/Brannoc/]];
@@ -340,18 +340,19 @@ function lockedCard(c){
  return `<div class="card story"><div class="chap">${chapterNo(c)} · Locked<b>???</b></div>${lastTime(c)}${need_.join('')}${extraRows(c)}</div>`;
 }
 const storyView=()=>{
+ retell();
  let main='';
  const c=S.st.cur?chapterById(S.st.cur.ch):null,next=nextMain();
  if(S.st.cur)main=onRoad()?journeyCard():chapterCard();
  if(!S.st.cur){
-  if(!next)main='<div class="card story"><div class="chap">The end, for now<b>Act II is complete</b></div><p>Act III has not been written into the world yet. Your keeper, your choices and your dead will be remembered.</p></div>';
+  if(!next)main='<div class="card story"><div class="chap">The end, for now<b>Act II is complete</b></div><p>Act III has not been written into the world yet. Your choices and your dead will be remembered.</p></div>';
   else if(waiting(next).length)main=lockedCard(next);
   else main=`<div class="card story"><div class="chap">${chapterNo(next)}<b>${next.n}</b></div>${picture(next.id,next.start)}${lastTime(next)}${extraRows(next)}${tripDef(next,next.start)?setOutCard(next):`<button class="main" data-p="begin" data-id="${next.id}">Begin</button>`}</div>`;
   main+=S.trip?'':sideReady().sort((a,b)=>(b.id[0]==='a')-(a.id[0]==='a')).map(s=>tripDef(s,s.start)?`<div class="card story"><div class="chap">${s.book||'A quieter tale'}<b>${s.n}</b></div>${setOutCard(s)}</div>`:`<div class="card event row"><div class="grow"><div class="dim">${s.book||'A quieter tale'}</div><b>${s.n}</b></div><button data-p="begin" data-id="${s.id}">Listen</button></div>`).join('');
  }
  const found=Object.keys(RELICS).filter(r=>S.relics[r]),lore=Object.entries(BUILDINGS).filter(([id])=>S.built[id]);
  const entry=(t,x)=>`<div class="entry"><b>${t}</b><div class="dim">${x}</div></div>`;
- return progress(c&&!c.side?c:next)+(S.st.cur?'':homeCard()+mailCard())+main+'<h2>Your book</h2>'+bookFolds()
+ return retoldCard()+progress(c&&!c.side?c:next)+(S.st.cur?'':homeCard()+mailCard())+main+'<h2>Your book</h2>'+bookFolds()
  +(S.st.log.length?fold('journal','Journal · '+S.st.log.length,S.st.log.slice().reverse().map(([t,x])=>entry(esc(t),esc(x))).join('')):'')+letterFold()
  +fold('relics','Curiosities · '+found.length+' of '+Object.keys(RELICS).length,found.length?found.map(r=>entry(RELICS[r][0],RELICS[r][1])).join(''):'<div class="dim">Quests and choices turn things up.</div>')
  +fold('lore','Lore of the world · '+lore.length,lore.length?lore.map(([,b])=>entry(b.lore[0],b.lore[1])).join(''):'<div class="dim">Build in the Town tab to learn more about the world.</div>')
@@ -393,6 +394,7 @@ document.addEventListener('click',e=>{
  else if(p==='collect'){const before=S.reports[0];collect(+i);if(S.reports[0]!==before)questPop(S.reports[0])}
  else if(p==='begin'){begin(id);render();scrollTo(0,0);return}
  else if(p==='pick'){pick(+i);render();scrollTo(0,0);return}
+ else if(p==='retold'){S.retoldNote=false;save();render();scrollTo(0,0);return}
  else if(p==='close'){S.st.cur=null;save();render();scrollTo(0,0);return}
  else if(p==='go'){tab='story';ssub=id;scrollTo(0,0)}
  else if(p==='sub'){ssub=id;scrollTo(0,0)}

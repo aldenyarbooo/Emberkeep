@@ -254,11 +254,13 @@ const face=id=>{const p=PEOPLE[id];return `<span class="pic face"><img src="${ur
 // ---------- story scenes and quest pictures ----------
 function sceneArt(kind){
  const me=heroOpts(S.hero,S.equip);
- return once('scene'+kind+JSON.stringify(me),()=>{
+ // open-air pictures have the sky that is really outside, so a scene never looks like the wrong time of day
+ const open_=['fire','road','felled','lamps','oak','snow','wood','hills','river','barge','palace','city'].includes(kind),dark=darkAt(Date.now()),lit=open_&&!dark,dusky=dark&&['road','river','barge','palace','city'].includes(kind);
+ return once('scene'+kind+lit+dusky+JSON.stringify(me),()=>{
   const c=mk(112,52),g=c.getContext('2d'),R=pen(g),r=rnd(kind.length*31+kind.charCodeAt(0));
-  const sky=cols=>cols.forEach((col,i)=>R(0,i*8,112,i===cols.length-1?52-i*8:8,col));
+  const sky=cols=>(lit?['#4f93d8','#74aee4','#9cc9ee','#cbe4f4']:dusky?['#0d0f26','#141834','#1c2244','#2c3158']:cols).forEach((col,i,cols)=>R(0,i*8,112,i===cols.length-1?52-i*8:8,col));
   const ground=(col,edge,y=38)=>{R(0,y,112,52-y,col);R(0,y,112,1,edge);for(let i=0;i<60;i++)R(r()*112,y+2+r()*(50-y),1,1,edge)};
-  const stars=n=>{for(let i=0;i<n;i++)R(r()*112,r()*18,1,1,'#e8e4ff')};
+  const stars=n=>{for(let i=0;i<n;i++){const x=r()*112,y=r()*18;if(!lit)R(x,y,1,1,'#e8e4ff')}if(lit)for(const [x,y,w] of [[14,5,16],[58,9,20],[88,3,13]]){R(x,y,w,2,'#eef6fc');R(x+3,y-1,w-8,1,'#eef6fc');R(x-2,y+2,w+3,1,'#dcebf7')}};
   const pines=(y,n,col=['#16333a','#0f2229','#2a5458'])=>{for(let i=0;i<n;i++)g.drawImage(tPine(...col),Math.round(i*112/n+r()*5-4),y-12+Math.round(r()*4))};
   const fire=(x,y)=>{disc(R,x,y,11,6,'#ff9a3c22');disc(R,x,y,7,4,'#ff9a3c33');R(x-4,y+1,9,2,'#4a2a20');R(x-2,y-3,5,4,'#ff7a28');R(x-1,y-6,3,4,'#ffb13a');R(x,y-8,1,3,'#fff0a0')};
   const lamp=(x,y,col='#ffd24a')=>{disc(R,x,y,4,4,col+'2a');R(x-1,y-2,3,4,col);R(x-1,y-3,3,1,'#2a1a14');R(x-1,y+2,3,1,'#2a1a14')};
@@ -272,6 +274,8 @@ function sceneArt(kind){
   if(kind==='lamps'){sky(['#070a18','#0a1022','#0e162c','#121c36']);stars(10);pines(32,12,['#0e2230','#091824','#173444']);water(33,'#0f2234','#2a4a68');[[44,30],[56,22],[66,34],[76,18],[86,29],[97,23],[104,36],[52,42],[90,43]].forEach(([x,y],i)=>{const col=i%3?'#ffd24a':'#8ef0ff';lamp(x,y,col);R(x-1,y+8,3,1,col+'66')});R(4,42,34,4,'#3a2420');R(8,46,26,2,'#241610');stand=[8,15]}
   if(kind==='oak'){sky(['#101636','#1a2a52','#24406a','#366080']);stars(16);ground('#1f3a30','#345a44',40);g.drawImage(fOak(),55,-3);for(let i=0;i<22;i++)R(45+r()*64,6+r()*40,1,1,i%2?'#8ef0ff':'#b7ff8a');R(48,45,30,2,'#4a3038');stand=[26,22]}
   if(kind==='stair'){sky(['#05050c','#080812','#0b0b18','#0e0e1e']);for(let i=0;i<12;i++){const x=38+i*6,y=12+i*3.2;R(x,y,9,3,'#6a6780');R(x,y,9,1,'#9a97b0');R(x,y+3,9,52,'#2a283a');if(i%3===2)R(x+2,y+1,5,1,'#2a1020')}for(let i=0;i<14;i++)R(r()*112,r()*16,1,2,'#3f5a3a');disc(R,104,48,16,8,'#8ef0ff22');disc(R,106,49,8,4,'#8ef0ff44');R(0,35,40,17,'#2a283a');R(0,35,40,1,'#6a6780');stand=[6,8]}
+  if(kind==='wood'){sky(['#0d1424','#142034','#1b2c40','#243a4a']);stars(14);pines(33,15);ground('#22382c','#35503c',36);pines(42,7,['#1c4038','#143029','#3a6a58']);R(0,46,112,6,'#1c3026');stand=[46,22]}
+  if(kind==='hills'){sky(['#1c2448','#2e3a66','#465584','#6a7aa6']);stars(14);peak(26,12,30,'#4a5a5e','#8a98a0');peak(84,6,36,'#56666a','#9aa8ae');pines(38,10,['#1f4038','#163029','#3a6256']);ground('#4a5c40','#647a54');for(let y=40;y<52;y++)R(60-(y-40)*1.6,y,8+(y-40)*2,1,'#7a6a50');R(84,30,4,12,'#8a87a0');R(84,30,2,12,'#b4b0c8');stand=[18,20]}
   if(kind==='snow'){sky(['#1c2448','#2e3a66','#465584','#6a7aa6']);peak(30,10,30,'#3c466e','#e8eefc');peak(84,4,36,'#4a547e','#f4f7ff');pines(38,11,['#1c3a44','#132a34','#c8d8ec']);ground('#c8d4ea','#eef3ff');fire(60,42);for(let i=0;i<70;i++)R(r()*112,r()*50,1,1,'#ffffff');stand=[30,20]}
   if(kind==='tower'){sky(['#160a26','#2a1240','#4a1c50','#7a2c56']);stars(20);peak(16,22,26,'#2a1838');peak(100,18,30,'#2a1838');ground('#160e22','#2c1e3c',42);R(68,6,11,38,'#1a1028');R(66,4,15,4,'#2a1a3c');R(72,0,3,5,'#1a1028');R(72,14,3,5,'#c9a0ff');disc(R,73,16,6,6,'#c9a0ff22');R(72,28,3,3,'#c9a0ff');stand=[28,22]}
   if(kind==='barge'){sky(['#20305a','#3a5080','#6a80a8','#c0a898']);water(34,'#22486a','#5a8ab0');R(52,34,48,7,'#5a3424');R(56,41,40,3,'#3a2018');R(52,34,48,2,'#8a5c3e');R(74,4,2,31,'#3a2420');R(60,8,30,20,'#f4efe2');R(60,8,30,2,'#c8c0b0');R(73,14,4,7,'#8a90a8');R(71,13,3,2,'#8a90a8');R(68,14,3,1,'#c29a52');R(74,21,1,4,'#8a90a8');for(let x=56;x<98;x+=7)R(x,40,1,8,'#c29a62');R(0,40,34,12,'#3f5a3a');R(0,40,34,1,'#56764a');stand=[8,13]}

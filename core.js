@@ -1,7 +1,7 @@
 // Habit tracking: saved data, today's list, progress, habit editing and backup.
 const KEY='emberkeep';
 const TRIGGERS=['Stressed','Bored','Tired','Lonely','Late night','Phone'];
-const fresh=()=>({v:2,habits:[
+const fresh=()=>({v:2,tale:2,retold:false,retoldNote:false,habits:[
  {id:'a',name:'Work out',type:'good',goal:3},
  {id:'b',name:'Read',type:'good',goal:7},
  {id:'c',name:'Study',type:'good',goal:5},
@@ -14,6 +14,8 @@ const fresh=()=>({v:2,habits:[
  met:{},guests:null,drill:0,seed:Math.floor(Math.random()*1e9),trip:null,at:null,road:{},supplies:{},pack:[],muster:{},expAt:{},q:[],did:{},daily:{},earned:0,hurt:{},dead:{},relics:{},seen:{},reports:[],st:{done:{},cur:null,flags:{},log:[]}});
 // older saves and backups keep their history and gain the new fields
 function upgrade(d){
+ // tale 2: the story was rewritten in January 2027. retell() in recap.js rewrites the journal once
+ if(d.tale==null)d.retold=true;
  const f=fresh();for(const k in f)if(d[k]==null)d[k]=f[k];
  // cloaks are gone: hand back the gold spent on them
  for(const [id,cost] of Object.entries({crimson:8,midnight:8,gold:18,snow:12,lamp:15}))if(d.owned[id]){d.spent-=cost;delete d.owned[id]}
